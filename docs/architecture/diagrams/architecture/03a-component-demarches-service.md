@@ -1,7 +1,8 @@
 # Component diagram — architecture — demarches-service, before and after ADR-0001
 
 > **Feature**: architecture — Linear ISM-116 (under ISM-111)
-> **Related ADRs**: ADR-0001
+> **Related ADRs**: ADR-0001, ADR-0002 (proposed;
+> `user-service` owns accounts and authentication)
 > **Realises**: no use case yet (style decision) · **See also**: `03b-component-ai-service.md`,
 > `03c-component-gateway-discovery.md`
 
@@ -47,7 +48,7 @@ flowchart LR
   Repo -.->|"runtime: SQL, schema demarches"| Pg[("PostgreSQL")]
 ```
 
-## Diagram — target (ADR-0001, after steps 2 to 4)
+## Diagram — target (ADR-0001 steps 2 to 4; ADR-0002 step 2)
 
 ```mermaid
 ---
@@ -59,7 +60,7 @@ flowchart LR
     ExH["GlobalExceptionHandler — maps domain exceptions to ProblemDetail"]
   end
   subgraph Shared ["iadaf-security (shared Maven module)"]
-    Jwt["InternalJwt + CurrentUser"]
+    Jwt["InternalJwt + CurrentUser; RS256 via JWKS (ADR-0002)"]
   end
   subgraph App ["application"]
     Svc["service/DemarcheService(userId, …) — thin orchestration"]
@@ -81,15 +82,18 @@ flowchart LR
   Ent --> Enum
   Repo --> Ent
   Repo -.->|"runtime: SQL, schema demarches"| Pg[("PostgreSQL")]
+  Jwt -.->|"runtime: JWKS (ADR-0002)"| US["user-service"]
 ```
 
 ## Notes
 
 - Three edges disappear (`service → SecurityContextHolder`, `service → mapper`,
-  `mapper → entity`); the shared module and the domain-exception edges appear; nothing else
-  moves. `DemarcheDTO.of(entity)`
+  `mapper → entity`); the shared module, the domain-exception edges and the JWKS fetch
+  appear; nothing else moves. `DemarcheDTO.of(entity)`
   (a static factory, as `document-service` does) replaces the mapper bean. The exception
   handler is not an edge from the controller: Spring wires it at runtime.
+- ADR-0002 (proposed), step 2: `InternalJwt` also verifies RS256 access tokens via the JWKS,
+  and HS256 until ADR-0002 step 6; the class keeps its name (glossary).
 - No port on the repository: Spring Data's interface is already the seam, and there is one
   persistence technology. The ADR names the trigger that would add one.
 - `document-service` has the same shape and the same identity defect

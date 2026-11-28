@@ -2,6 +2,8 @@
 
 - **Status**: accepted (weights, outcome and the three decisions validated by Ismail on 2026-11-05)
 - **Date**: 2026-11-05
+- **Amended by**: [ADR-0002](0002-user-service-owns-accounts-and-authentication.md), driver D2,
+  rule 3, step 1, step 2 and the Consequences
 - **Deciders**: Ismail (product owner, tech lead), Corentin, Benoît
 - **Linear**: ISM-116 (under ISM-111)
 - **Diagrams**: `../diagrams/architecture/03a-component-demarches-service.md`,
@@ -48,7 +50,7 @@ the reader swap and the prompt format a fine-tuned chat model needs (role-tagged
 | Driver | Why it matters here |
 |---|---|
 | D1 — Business rules testable without mocks | Verdict rules and procedure invariants are the product; they must be unit-tested with plain values. |
-| D2 — Migration cost before May 2027 | Three part-time contributors, 1,350 lines slated for deletion (#142, #144); a big-bang restructure would consume the schedule. |
+| D2 — Migration cost before May 2027 | Three part-time contributors, 1,350 lines slated for deletion at decision time (#142, #144; ~550 since ADR-0002 keeps `user-service`); a big-bang restructure would consume the schedule. |
 | D3 — Readiness for the fine-tuned model and the vision reader | Swapping the document reader, or moving to role-tagged prompts, must be one adapter, not a rewrite. |
 | D4 — Readability for a newcomer | Teammates and school reviewers must find their way without a tour. |
 | D5 — Dependency rule enforced | Web and security types never reach the services or the domain; the rule is checked by a test, not only in review. |
@@ -82,8 +84,8 @@ Three rules, no package reshuffle in the Java services:
    `@Data` setters); rules in `ai-service` stay in `app/documents` and consume frozen facts.
 3. **A port only on a named trigger**: a second implementation exists or is scheduled, or a
    boundary must be replaced in tests. Today that is three ports in `ai-service` (`ChatModel`,
-   `DocumentReader`, optional `Retriever`) and none in the Java services; `DocumentStore` is
-   added the day the MinIO migration starts, not before.
+   `DocumentReader`, optional `Retriever`) and none in the Java services (ADR-0002 adds
+   `PaymentProvider`); `DocumentStore` is added the day the MinIO migration starts, not before.
 
 - Pro: fixes the five findings with the smallest diff; the reader swap and the prompt format
   change become one adapter each; rules stay reviewable as a checklist.
@@ -127,8 +129,8 @@ D2 > 3 × D1 + 2 × D3 + 4 × D5, that is when migration cost outweighs every ot
 
 | Step | Scope | Issue |
 |---|---|---|
-| 1 | Delete before refactoring: `user-service`, the analytics aggregator, gateway circuit breaker, fallback, `X-Gateway`, `CorsConfig` (after checking the browser never calls `:8080`), unused cache and `WebClient` beans. With the aggregator go the `services.*.url` properties and the `*_SERVICE_URL` compose variables; any future call between backend services (calls through the gateway excluded) resolves through discovery (`lb://` or a `@LoadBalanced` client), never a fixed URL (decision 1). The 8 `demarches` endpoints without a caller and the overdue query stay (decision 2) | #142, #144, new |
-| 2 | Shared `iadaf-security` module (`InternalJwt`, `CurrentUser`), `ProblemDetail` everywhere (domain exceptions replace `ResponseStatusException` in `DocumentService`), delete the dead 401 handlers and the three `ErrorResponse` classes; rule 1 checked by ArchUnit and `import-linter` (rule 1 above); the known violations of `DemarcheService` and `DocumentService` are frozen (ArchUnit `FreezingArchRule`) and step 3 empties the freeze store | #145 |
+| 1 | Delete before refactoring: the analytics aggregator, gateway circuit breaker, fallback, `X-Gateway`, `CorsConfig` (checked at `c0c70d8`: the browser calls only the front, which relays server-side; see [ADR-0002 § Où le site web garde les jetons](0002-user-service-owns-accounts-and-authentication.md#où-le-site-web-garde-les-jetons)), unused cache and `WebClient` beans. With the aggregator go the `services.*.url` properties and the `*_SERVICE_URL` compose variables; any future call between backend services (calls through the gateway excluded) resolves through discovery (`lb://` or a `@LoadBalanced` client), never a fixed URL (decision 1). The 8 `demarches` endpoints without a caller and the overdue query stay (decision 2). Not `user-service`: kept by ADR-0002 (#142, to be re-scoped) | #144, new |
+| 2 | Shared `iadaf-security` module (`InternalJwt`, `CurrentUser`; RS256 added by ADR-0002), `ProblemDetail` everywhere (domain exceptions replace `ResponseStatusException` in `DocumentService`), delete the dead 401 handlers and the three `ErrorResponse` classes; rule 1 checked by ArchUnit and `import-linter` (rule 1 above); the known violations of `DemarcheService` and `DocumentService` are frozen (ArchUnit `FreezingArchRule`) and step 3 empties the freeze store | #145 |
 | 3 | Identity at the controller in `demarches-service` and `document-service`; services take `String userId` | new (audit M1) |
 | 4 | Invariants on `Demarche` (`@Data` replaced by getters, status and end date set only through `changeStatut`); every write path goes through the entity; unit tests on the rules. Full scope (decision 2): `POST` and `PUT /{id}` go through `changeStatut()` | #143 |
 | 5 | `ai-service`: `ChatModel` port and `OpenAICompatibleChatModel`; messages with roles; `ModelUnavailable` instead of error text; objects built in `lifespan`; one LLM configuration (`LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY`) | new |
@@ -157,7 +159,8 @@ Steps 1–4 and 5–7 are independent and can proceed in parallel.
 
 - Positive: the fine-tuned model lands as a configuration change plus role-tagged prompts and
   an evaluation set; the vision reader is a third `DocumentReader` adapter; procedure rules get
-  real unit tests; ~30 % of the Java code disappears before any refactoring.
+  real unit tests; ~13 % of the Java code disappears before any refactoring (~30 % before
+  ADR-0002 kept `user-service`).
 - Negative: ArchUnit tests and an `import-linter` contract to write and maintain, with a
   freeze store until step 3 (step 2); rules 2 and 3 are still applied in review; the port trigger
   list in this ADR must be updated when a port is added or refused.

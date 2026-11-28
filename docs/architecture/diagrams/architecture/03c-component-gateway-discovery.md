@@ -1,7 +1,8 @@
 # Component diagram — architecture — gateway and service discovery, two options
 
 > **Feature**: architecture — Linear ISM-116 (under ISM-111)
-> **Related ADRs**: ADR-0001 (decision 1: keep Eureka)
+> **Related ADRs**: ADR-0001 (decision 1: keep Eureka), ADR-0002 (proposed;
+> `user-service` owns accounts and authentication)
 > **Realises**: no use case yet (style decision) · **See also**:
 > `03a-component-demarches-service.md`, `03b-component-ai-service.md`
 
@@ -26,7 +27,7 @@ flowchart LR
     Routes["GatewayConfig — 5 routes, lb://NAME"]
     Sec["SecurityConfig + UserIdentityFilter — verifies the internal JWT, sets X-User-Id"]
     CB["Resilience4j + FallbackController — configured, no route uses them"]
-    Cors["CorsConfig — probably unused (browser talks to the front)"]
+    Cors["CorsConfig — not needed: the browser calls only the front"]
   end
   Eureka["discovery-service (Eureka, 1 instance)"]
   User["user-service"]
@@ -62,7 +63,7 @@ flowchart LR
     Routes["GatewayConfig — 5 routes, http://service-name:port"]
     Sec["SecurityConfig + UserIdentityFilter"]
   end
-  User["user-service — slated for deletion (#142)"]
+  User["user-service — accounts and authentication (ADR-0002)"]
   Dem["demarches-service"]
   Doc["document-service"]
   Ana["analytics-service"]
@@ -88,15 +89,20 @@ flowchart LR
 - Decision (ADR-0001, decision 1): keep `discovery-service`. Service discovery is a core pattern
   of the microservices architecture the project is built on and must demonstrate (school
   requirement), next to the API gateway. Use it consistently: the two `Ana` fixed-URL edges of
-  the first diagram leave with the analytics aggregator (step 1, #144); any future call between
+  the first diagram left with the analytics aggregator (step 1, #144); any future call between
   backend services (calls through the gateway excluded) resolves through the registry like the
   gateway's routes.
-- Done in ISM-109: the analytics aggregator, its fixed URLs, the circuit breaker, the fallback
-  controller and `X-Gateway` are removed; `CorsConfig` remains (pending the `:8080` check).
+- ADR-0001 step 1, partly done in ISM-109: the analytics aggregator, its fixed URLs, the circuit
+  breaker, the fallback controller and `X-Gateway` are removed, independent of the Eureka
+  decision. `CorsConfig` remains:
+  [ADR-0002 § Où le site web garde les jetons](../../decisions/0002-user-service-owns-accounts-and-authentication.md#où-le-site-web-garde-les-jetons)
+  records that the browser never calls the gateway; its removal is still to do.
 - The registry-free option stays documented in case the school requirement goes away.
-- Independent of the Eureka decision, step 1 of ADR-0001 deletes the circuit-breaker
-  configuration, the fallback controller, the `X-Gateway` header and, after one check that the
-  browser never calls `:8080` directly, `CorsConfig`.
 - The gateway's JWT verification is the fifth copy of the contract; step 2 (`iadaf-security`)
-  shares `InternalJwt` while each service keeps its own filter chain (WebFlux here, servlet
-  elsewhere).
+  shares `InternalJwt` among the Java services while each keeps its own filter chain (WebFlux
+  here, servlet elsewhere); `ai-service` (Python) keeps its own verification.
+- ADR-0002 (proposed) keeps `user-service`: it owns accounts and authentication and publishes
+  the JWKS that the gateway and the services use to verify RS256 access tokens (the gateway
+  from ADR-0002 step 3). The gateway is also published on `api.<domaine>` for the mobile app
+  and Stripe. The target components are drawn in
+  `../authentication/03-component.md`.
