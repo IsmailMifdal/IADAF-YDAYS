@@ -82,7 +82,7 @@ aussitôt.
 | Nonce d'effacement (UC7) | 5 minutes, ou jusqu'à son usage |
 | Compteurs de débit (empreintes HMAC), dans chaque service | 48 heures (plus que la plus longue fenêtre, 24 heures) |
 | Tâche du second passage (identifiant du compte) | jusqu'à sa réussite ; si l'échec dure, jusqu'à l'effacement à la main (UC7, 7a) |
-| Journal des effacements (identifiant, date) | 30 jours au moins, plus que les 14 jours des sauvegardes |
+| Journal des effacements (identifiant, date) | 30 jours (plus que les 14 jours des sauvegardes), puis purgé |
 | Adresse de prospection | 3 ans après le dernier consentement |
 | Registre des ventes (sans identité directe) | 10 ans (Code de commerce, L123-22), puis purgé ; hors de l'effacement d'un compte |
 
