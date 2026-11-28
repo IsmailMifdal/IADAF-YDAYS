@@ -260,6 +260,7 @@ ce lien est retiré à l'étape 3.
 | Le site et la gateway restent séparés (35) | 5 : autre origine, sans CORS : ses réponses ne s'ouvrent pas dans celle du site, et les cookies du site, sans `Domain`, n'y vont pas ; la CSP des pages (`connect-src 'self'`, `form-action`, `front/src/proxy.ts`) bloque leurs appels `fetch` et leurs formulaires vers la gateway | 1 : même origine : ce que renvoie la gateway s'ouvre dans l'origine du site, sans la CSP du front (celle de Caddy n'a pas de `script-src`) ; les cookies du site (les jetons, à l'étape 5) partent vers la gateway, sauf si leur attribut `Path` l'exclut | 5 : la gateway n'est pas publiée |
 | Simplicité (30) | 4 : un enregistrement DNS (Domain Name System) et un bloc Caddy, certificat automatique ; taille de requête (pièces de 10 Mo), en-têtes et journal à recopier | 4 : une directive `handle_path` dans le bloc du site ; ni DNS ni certificat de plus ; préfixe à part, car `/api/*` est pris par le front | 2 : rien à déployer, mais le front relaie chaque route du mobile |
 | **Total /500** | **470** | **330** | **235** |
+
 Proposé : le sous-domaine `api.<domaine>`. Le mobile et Stripe ne dépendent pas du front, et les
 pages du site ne peuvent pas appeler la gateway par `fetch` ni par formulaire. Sensibilité :
 aucune option ne le dépasse sur un critère ; aucun poids ne fait passer une autre option devant

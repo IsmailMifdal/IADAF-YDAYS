@@ -67,7 +67,7 @@ or `user-service`, is an open question of ADR-0002.
 
 | Path | What it holds |
 |---|---|
-| `decisions/` | Architecture decision records. Start with `0001-adopt-proportional-clean-architecture.md`. |
+| `decisions/` | Architecture decision records. Start with `0001-adopt-proportional-clean-architecture.md`, then `0002-user-service-owns-accounts-and-authentication.md`. |
 | `diagrams/architecture/` | Component diagrams of the target structure (gateway and discovery, `demarches-service`, `ai-service`). |
 | `diagrams/authentication/` | Use cases, then sequences, components, the refresh-token state machine, the personal-data flow and the production deployment, of accounts, sign-in, purchases and consent (ADR-0002). |
 | `specs/` | Business rules and use-case texts, each written once (`authentication-use-cases.md`). |

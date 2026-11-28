@@ -14,7 +14,8 @@ IADAF entier. UC8 et UC9 y figurent parce que l'ADR-0002 les change (jeton anony
 `user-service`). Achats, prospection et export : `01b-use-case-billing-and-consent.md`.
 
 Le renouvellement de session et le second passage d'effacement ne sont pas des cas d'utilisation :
-personne ne les déclenche. Le premier relève du succès d'UC1, UC2 et UC3 ; le second est un pas d'UC7.
+personne ne les déclenche. Le premier relève du succès d'UC1, UC2 et UC3 ; le second est un pas
+d'UC7.
 
 ## Diagramme
 

@@ -47,7 +47,7 @@ flowchart LR
     D7[("D7 registre des ventes — T2")]
     D3[("D3 prospection — T4")]
     D4[("D4 compteurs de débit — T5")]
-    D5[("D5 journal des effacements et second passage")]
+    D5[("D5 journal des effacements et second passage — T8")]
     D6[("D6 données des autres services — T3, T3 bis, T6")]
   end
 

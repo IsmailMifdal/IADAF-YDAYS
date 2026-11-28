@@ -30,7 +30,7 @@ Chaque cas d'utilisation relié à ses règles, sa réalisation, ses composants 
 | UC6 Se déconnecter de tous ses appareils | spec § Jetons et sessions | cas simple (ligne de 01a) ; états du jeton : `05-state-refresh-token.md` | front, gateway, `user-service` | à venir, étape 3 | prévu |
 | UC7 Effacer son compte | spec UC7, § Jetons et sessions, § Limitation de débit, § Conservation | `02-sequence-account-erasure.md` ; états du jeton : `05-state-refresh-token.md` ; preuve Google : voir Écarts | front, gateway, `user-service`, Google, `ai-service`, `demarches-service`, `document-service` | à venir, étapes 3, 3 bis et 4 | prévu |
 | UC8 Utiliser l'assistant sans compte | spec § Jetons et sessions, § Limitation de débit, ADR-0002 (Jeton anonyme ; Routes du jeton anonyme ; Limitation de débit, pour `ai-service`) | `02-sequence-anonymous-token.md` | front, gateway, `user-service`, `ai-service`, fournisseur LLM | à venir, étapes 3 et 4 | prévu |
-| UC9 Restaurer une sauvegarde sans faire revenir les comptes effacés | spec § Conservation, spec UC7 (Relations), ADR-0002 (rejeu) | `02-sequence-account-erasure.md` (pas 4 et 5) | `user-service`, gateway, `ai-service`, `demarches-service`, `document-service` | à venir, étape 3 | prévu |
+| UC9 Restaurer une sauvegarde sans faire revenir les comptes effacés | spec § Conservation, spec UC7 (Relations), ADR-0002 (rejeu) | `02-sequence-account-erasure.md` (pas 4 et 5) | `user-service`, gateway, `ai-service`, `demarches-service`, `document-service` | à venir, étapes 3 et 4 | prévu |
 | UC10 Se déconnecter de cet appareil | spec § Jetons et sessions | cas simple (ligne de 01a) ; états du jeton : `05-state-refresh-token.md` | front, gateway, `user-service` | à venir, étape 3 | prévu |
 | UC11 Consulter et modifier son profil | 01a (ligne UC11) | cas simple (ligne de 01a) | front, gateway, `user-service` | à venir, étape 3 | prévu |
 | UC12 Acheter un pack | spec UC12, § Conservation | à décider (voir Écarts) | front, gateway, `user-service` (`PaymentProvider`), Stripe | à venir, étape 3 bis | prévu |
@@ -45,9 +45,10 @@ Source de chaque ligne : ISM-107 (GitHub #142).
 
 ## Écarts
 
-- UC4 et UC12 ont un texte dans la spec mais pas de diagramme de séquence annoncé ; à décider
-  avec les diagrammes de séquence de l'étape 1 (ADR-0002).
+- UC4 et UC12 ont un texte dans la spec mais pas de diagramme de séquence ; il sera dessiné avec
+  le code de leur étape : 3 pour UC4, 3 bis pour UC12 (ADR-0002).
 - UC3, et UC7 pour sa preuve Google : leur séquence attend la question ouverte « qui conduit
   l'échange avec Google » (ADR-0002).
-- UC9 : la commande de rejeu est testée à l'étape 3 mais ne sert qu'à partir de l'étape 5
-  (comptes copiés) ; d'ici là, `deploy/replay-erasures.sh` rejoue.
+- UC9 : la commande de rejeu est testée aux étapes 3 (démarches, documents) et 4 (`ai-service`),
+  mais ne sert qu'à partir de l'étape 5 (comptes copiés) ; d'ici là, `deploy/replay-erasures.sh`
+  rejoue.

@@ -1,7 +1,8 @@
 # Diagramme de cas d'utilisation — authentication — achats, prospection et droits sur les données
 
 > **Feature** : ISM-107 (sous ISM-111), GitHub #142
-> **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC12 ; § Règles communes pour UC14 et UC15)
+> **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC12 ;
+> § Règles communes pour UC14 et UC15)
 > **ADR liés** : ADR-0002 (étape 3 bis : packs, prospection et ventes passent à `user-service`)
 > **Voir aussi** : `01a-use-case-account.md`, `03-component.md`
 
