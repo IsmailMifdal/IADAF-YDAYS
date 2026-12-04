@@ -1,35 +1,75 @@
 # Glossary
 
 Every term used in the diagrams and decision records, defined once. English headword; the French
-word used in the code or the UI follows in parentheses when it differs.
+word used in the code, the UI or the French documents follows in parentheses when it differs.
 
 | Term | Definition | Source |
 |---|---|---|
+| Access token (jeton d'accès) | The RS256 JWT `user-service` issues at sign-in and at each refresh: short-lived, `sub` = account UUID, verified with the JWKS. Replaces the internal JWT (ADR-0002 step 6). | ADR-0002, `authentication-use-cases.md` |
 | Adapter | A class at the edge of a service that implements a port with one concrete technology (an HTTP client, a database, a library). Replaceable without touching the application services. | ADR-0001 |
+| Anonymous token (jeton anonyme) | A short-lived RS256 token without `sub`, `scope=anonymous`, accepted only on the assistant routes listed in ADR-0002. Lets a visitor use the assistant without an account. | ADR-0002, `authentication-use-cases.md` |
+| API host (`api.<domaine>`) | The public host name of the gateway for the clients outside the browser: the mobile app and Stripe. The site still goes through the front. | ADR-0002 |
 | Application service | A thin orchestration of one user goal: resolve inputs, call the domain, call the ports, return a typed result. Holds no business rule. Called "use case module" in `ai-service`; distinct from a UML use case. | ADR-0001 |
 | ArchUnit | A Java library that turns architecture rules into unit tests (for example: no Spring Security import in a `service` package). Checks rule 1 in the Java services. | ADR-0001 |
+| Caddy | The reverse proxy of the production stack, its only published entry: terminates TLS and sets `X-Forwarded-For` to the real client address. ADR-0002 adds the `api.<domaine>` block, without CORS or `/actuator`. | `deploy/Caddyfile`, ADR-0002 |
 | ChatModel | The port of `ai-service` through which application services send a list of role-tagged messages to a language model and receive a completion or a stream. One adapter: the OpenAI-compatible client. | `03b-component-ai-service.md` |
 | Circuit breaker | A proxy that stops calling a failing dependency for a while instead of piling up timeouts (Resilience4j in the gateway). Was configured, used by no route; removed by ADR-0001 step 1 (ISM-109). | `03c-component-gateway-discovery.md` |
 | Composition root | The one place where a service builds its concrete objects and wires them together: `main.py` (`lifespan`) in `ai-service`, Spring's application context in the Java services. | ADR-0001 |
 | Conversation store | The `ai-service` persistence of chat conversations and messages in PostgreSQL (schema `ai`). Plain dependency, no port. | `03b-component-ai-service.md` |
-| CurrentUser | The helper of the shared `iadaf-security` module that reads the user id from a verified internal JWT at the controller. | ADR-0001 |
+| CORS | Cross-Origin Resource Sharing: the response headers by which a server lets a page from another origin read its responses (and send non-simple requests). Not needed on the gateway: the browser calls only the front. | ADR-0001, ADR-0002, `03c-component-gateway-discovery.md` |
+| CurrentUser | The helper of the shared `iadaf-security` module that reads the user id from the verified token (see iadaf-security) at the controller. | ADR-0001, ADR-0002 |
 | Dependency rule | Source code dependencies point inward only: web and security code may depend on the application services and the domain, never the reverse. A service class that reads the HTTP security context breaks it. Persistence annotations and Spring Data repositories are the accepted seam. | ADR-0001 |
 | Document facts (`DocumentFacts`) | The frozen, technology-free record a document reader produces from a file: detected kind, dates, identifiers, source. Rules consume facts, never raw text. | `03b-component-ai-service.md` |
 | DocumentReader | The port of `ai-service` that turns file bytes into document facts. Adapters: PDF text extraction, OCR; a vision model is planned. | `03b-component-ai-service.md` |
 | Domain | The code that expresses IADAF's business rules with no web or security framework import: the JPA entities and enums of a Java service, `app/documents/{rules,facts}` in `ai-service`. | ADR-0001 |
+| Dummy hash (hash factice) | A bcrypt hash of no real password, at the same cost as the real ones: sign-in checks against it when the address has no account or no password, so the answer takes the same time either way. | `authentication-use-cases.md` § Comptes et mots de passe, UC2 |
+| E-mail service (service d'e-mail) | The SMTP relay that sends reset and alert e-mails. | ADR-0002 |
+| End user (utilisateur) | The actor role of a person who holds a session. | `01a-use-case-account.md` |
 | Entity invariant | A rule an entity enforces itself on every write path, for example "a procedure moved to TERMINEE gets its end date stamped". Requires that the fields it protects have no public setter. | ADR-0001 |
-| iadaf-security | The shared Maven module planned by #145: `InternalJwt` (token verification) and `CurrentUser`. Each service keeps its own filter chain. | ADR-0001 |
+| Erasure journal (journal des effacements; "journal des suppressions" in the GDPR register) | The list of erased account ids and dates, replayed after a backup restore so that no erased account comes back. | `authentication-use-cases.md` UC7 and § Conservation; `01a-use-case-account.md` UC9; `registre-des-traitements.md` T8 |
+| Erasure proof (preuve d'identité, preuve d'effacement) | What an end user gives before an erasure (UC7): the password typed again or, for an account without one, a fresh Google identity token for the signed-in account, carrying the nonce `user-service` created. | `authentication-use-cases.md` UC7 |
+| Erasure token (jeton `account:erase`) | The 60-second RS256 token, `scope=account:erase`, that `user-service` signs for each call asking a service to erase an account's data. | ADR-0002, `02-sequence-account-erasure.md` |
+| Google (identity provider; fournisseur d'identité) | The external identity provider: authenticates a person and signs the Google identity token. Secondary actor of UC3 and UC7. | `01a-use-case-account.md` |
+| Google identifier (identifiant Google, `google_sub`) | The id of a person at Google (the `sub` of the identity token); an account never holds both it and a password. | `authentication-use-cases.md` UC3, § Comptes et mots de passe; ADR-0002; `02-sequence-account-erasure.md` |
+| Google identity token (jeton d'identité, jeton Google) | The signed token Google issues after authenticating a person; `user-service` verifies it with Google's JWKS to sign in (UC3) or to prove identity before an erasure (UC7). | `authentication-use-cases.md` UC3, UC7 |
+| HMAC fingerprint (empreinte HMAC) | The keyed hash a rate-limit counter stores in place of its key (an IP address, an e-mail address or an account id), computed with the service's HMAC key. | `authentication-use-cases.md` § Limitation de débit; `registre-des-traitements.md` T5 |
+| HMAC key (clé HMAC) | The secret behind the HMAC fingerprints: one per service that rate-limits, read from the configuration; replaces `AUTH_SECRET`. | ADR-0002 |
+| HS256 | HMAC (keyed hash) with SHA-256: one shared secret signs and verifies a token, so whoever can verify can also sign. Used by the internal JWT. | ADR-0002 |
+| iadaf-security | The shared Maven module planned by #145: `InternalJwt` (token verification) and `CurrentUser`. Verifies the access token with the JWKS, and the internal JWT until ADR-0002 step 6. Used by the Java services, each keeping its own filter chain; `ai-service` keeps its own verification. | ADR-0001, ADR-0002 |
 | import-linter | A Python tool that fails the build when a module imports a package a contract forbids. Checks rule 1 in `ai-service`. | ADR-0001 |
-| Internal JWT | The signed token (JSON Web Token) the front issues for each request and every backend service verifies; its subject is the user id. | `api-gateway/.../SecurityConfig.java` |
+| Internal JWT | The HS256 token the front signs for each request, valid 60 seconds, that every backend service verifies; its subject is the user id, absent for a visitor. Removed at ADR-0002 step 6. | `api-gateway/.../SecurityConfig.java`, `front/src/app/lib/aiService.ts`, ADR-0002 |
+| JWKS | JSON Web Key Set: the public keys that verify a signed token. IADAF's, served at `GET /api/auth/.well-known/jwks.json`, verifies access, anonymous and erasure tokens; Google's verifies Google identity tokens. | ADR-0002, `authentication-use-cases.md` UC3 |
+| JWT | JSON Web Token (RFC 7519): a compact signed token carrying claims, for example `sub` (subject), `iss` (issuer), `aud` (audience), `scope` and `exp` (expiry), each optional per token. Signed with HS256 or RS256 here. | ADR-0002 |
 | Knowledge index | The `ai-service` adapter that embeds the knowledge base and answers `Retriever` searches from ChromaDB. | `03b-component-ai-service.md` |
 | LLM | Large language model: the text-generation model behind the chat, the translation and the verdict explanations. | ADR-0001 |
+| Mobile app (application mobile) | The planned second client (ISM-40, ISM-41): calls `api.<domaine>` and keeps its tokens in secure storage. | ADR-0002 |
 | MRZ | Machine-readable zone: the two or three bottom lines of an identity document, parsed by `mrz.py`. | ADR-0001 |
+| Nonce | The value a Google identity token must carry back, tying it to the one request that asked for it: a sign-in (UC3) or an erasure proof (UC7: created by `user-service`, single use). | `authentication-use-cases.md` UC3, UC7, § Conservation |
+| OAuth 2.1 | The revision of the OAuth 2.0 authorization framework (RFC 6749) that folds in its security best practices; an IETF draft, not yet an RFC. A client obtains access tokens from an authorization server through registered clients, flows and a sign-in page. Option C of ADR-0002 (Spring Authorization Server), not chosen. | ADR-0002 |
 | OCR | Optical character recognition: turns an image into text. An external provider today. | `03b-component-ai-service.md` |
+| Operator (exploitant) | The actor role of whoever runs production. Primary actor of UC9 (restores a backup without bringing erased accounts back); secondary actor of UC7 (alerted when the second erasure pass fails) and UC12 (told when a payment must be refunded). | `01a-use-case-account.md`, `01b-use-case-billing-and-consent.md` |
 | Pack (pack de démarche) | A guided set of steps and expected documents for one administrative procedure (for example a residence permit renewal), identified by a slug. | `demarches-service` |
+| Pack entitlement (droit au pack) | An account's access to a paid pack, opened when the payment provider confirms the payment. | `authentication-use-cases.md` UC12 |
+| Password hash (empreinte du mot de passe, empreinte du compte) | The bcrypt hash an account stores instead of its password. | `authentication-use-cases.md` § Comptes et mots de passe, UC2; `02-sequence-sign-in-and-refresh.md` |
+| Payment session (session de paiement, session Stripe) | The Stripe Checkout session `user-service` creates for one purchase (UC12); the sale and the pack entitlement are keyed by it. Not a sign-in session. | `authentication-use-cases.md` UC12 |
+| PaymentProvider | The port of `user-service` that creates a payment session and turns a provider notification into a neutral event. One adapter: Stripe. | ADR-0002 |
+| Person (personne) | Someone using the site or the mobile app: a visitor before signing in, an end user after. | `01a-use-case-account.md` (Contexte, Notes) |
 | Port | An interface the application services declare and the adapters implement, introduced only on a named trigger (a second implementation, or a boundary that tests must replace). | ADR-0001 |
 | ProblemDetail | Spring's implementation of the RFC 9457 error body; the one error shape every service returns once #145 lands. | ADR-0001 |
 | Procedure (démarche) | A user's instance of a pack: status, priority, steps, comments. The aggregate of `demarches-service`. | `demarches-service` |
+| Prospecting address (adresse de prospection) | An e-mail address a visitor leaves, with consent, to receive information e-mails (retention: `authentication-use-cases.md` § Conservation). | `authentication-use-cases.md` § Prospection |
 | RAG | Retrieval-augmented generation: passages found by the `Retriever` are added to the prompt before the LLM answers. | `03b-component-ai-service.md` |
+| Refresh token (jeton de rafraîchissement) | An opaque random token, stored hashed and used once: each use returns a new one in the same token family. | `authentication-use-cases.md` § Jetons et sessions |
 | Retriever | The optional port of `ai-service` that returns knowledge-base passages relevant to a question. One adapter: the knowledge index. | `03b-component-ai-service.md` |
+| RS256 | RSA signature with SHA-256: the holder of the private key signs; anyone with the public key, published in a JWKS, verifies but cannot sign. Used by every JWT `user-service` signs. | ADR-0002, `02-sequence-sign-in-and-refresh.md`, `02-sequence-anonymous-token.md`, `02-sequence-account-erasure.md` |
 | Rule-based verdict | The completeness, validity or expiry status (`ok`, `warning`, `error`, `unknown`) that deterministic rules compute from document facts. The language model explains a verdict; it never produces one. | ADR-0001 |
+| Sales record (registre des ventes) | Every confirmed sale (a purchase, achat, on the buyer's side), kept for accounting without direct identity; outside account erasure (retention: `authentication-use-cases.md` § Conservation). | `authentication-use-cases.md` § Conservation |
+| Second erasure pass (second passage d'effacement) | A re-run of the erasure in the services once the erased account's access tokens have expired. | `authentication-use-cases.md` UC7 |
 | Service discovery | A registry (Eureka) where services announce themselves so that clients resolve them by name. Compose DNS gives the same resolution without a registry when each service has one instance. | `03c-component-gateway-discovery.md` |
+| Session | What one sign-in opens: a token family, its account and its dates, stored by `user-service`. Each refresh issues a new token with its own lifetime; the session ends when revoked or when its last token expires. | `authentication-use-cases.md` § Jetons et sessions |
+| SMTP | Simple Mail Transfer Protocol: how the service that sends e-mails (the front until ADR-0002 step 5, `user-service` from step 3) hands them to the e-mail service, set by `SMTP_URL`; in production over TLS (SMTPS, port 465). | ADR-0002, `08-deployment-prod.md`, `deploy/generate-secrets.sh` |
+| Stripe | The external payment provider (secondary actor of UC12): hosts the payment and sends `user-service` a signed notification of its outcome. Reached through the `PaymentProvider` port. | ADR-0002, `authentication-use-cases.md` UC12 |
+| TLS | Transport Layer Security: the encryption under HTTPS and SMTPS. Caddy ends TLS for the public hosts, with Let's Encrypt certificates. | `08-deployment-prod.md`, `deploy/Caddyfile` |
+| Token family (famille) | The refresh tokens issued from one sign-in. Reusing a spent token revokes the whole family. | `authentication-use-cases.md` § Jetons et sessions |
+| UUID | Universally Unique Identifier (RFC 9562): a 128-bit identifier; an account gets a random one (version 4, PostgreSQL `gen_random_uuid()`), kept by ADR-0002 and carried as `sub` in its tokens. | ADR-0002, `front/src/app/lib/users.ts` |
+| Visitor (visiteur) | The actor role of a person without a session. | `01a-use-case-account.md` |

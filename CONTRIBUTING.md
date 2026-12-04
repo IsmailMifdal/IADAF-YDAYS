@@ -180,13 +180,18 @@ into `main`, then tags the release. Updating the server: [DEPLOYMENT.md § 8](DE
   one.
 - **TypeScript**: no `any`, UI texts in the 4 languages.
 - **Python**: no blocking call inside an `async` function.
-- **Language**: code, comments, commits, issues, PRs and docs in English. Two
-  exceptions: the product's translated UI texts, and the legal and GDPR documents
-  (`docs/rgpd`, the DPIA, the legal pages), which stay in French.
+- **Language**: code, comments, commits, issues, PRs and docs in English. Three
+  exceptions: the product's translated UI texts, in the 4 languages; and, in French,
+  the legal and GDPR documents (`docs/rgpd`, the DPIA, the legal pages) and the ADRs,
+  specs and diagrams (`docs/architecture/decisions`, `specs`, `diagrams`).
+  `docs/architecture/README.md` and `glossary.md` stay in English; ADR-0001 and
+  `diagrams/architecture/` predate the rule (2026-11-29) and are still in English.
+  File names stay in English; code identifiers are quoted as they appear in the code.
 
 > **Why?** Simple code reads fast and can be picked up by anyone, even from another
 > team. One language for the repository keeps it searchable and consistent; legal
-> documents are written for French authorities and users.
+> documents are written for French authorities and users. ADRs, specs and diagrams in
+> French: team rule approved by Ismail (2026-11-29).
 
 ## 10. AI assistants
 
