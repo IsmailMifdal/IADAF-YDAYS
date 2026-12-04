@@ -2,8 +2,8 @@
 
 Liste de chaque route REST du backend et du front Next.js sur `dev_v1` à `c0c70d8`
 (2026-11-19) : appelant, rôle requis, données personnelles, cible. Point de départ de l'epic
-PIL-21 ; alimente ISM-147 (entrée et authentification de l'API mobile) et ISM-142 (conventions
-d'API).
+PIL-21 ; alimente ISM-142 (conventions d'API). Entrée et authentification du mobile : ADR-0002
+(ISM-107).
 
 ## Lecture
 
@@ -17,7 +17,8 @@ d'API).
   - `ai` : `ai-service` ;
   - `ops` : `deploy/replay-erasures.sh`, rejeu des effacements après une restauration ;
   - `e2e` : `tests/e2e` ; `test` : tests unitaires ou d'intégration ;
-  - aucun appelant mobile : l'entrée du mobile est décidée par ISM-147.
+  - aucun appelant mobile : le mobile appellera la passerelle sur `api.<domaine>` à partir de
+    l'étape 3 de l'ADR-0002.
 - **Rôle** : tous les services Spring et `ai-service` exigent le jeton interne HS256 (60 s,
   `iss=iadaf-frontend`, `aud=iadaf-backend`) signé par Next.js. `jeton` = jeton valide sans
   scope ; `propriétaire` = l'identifiant vient du `sub` et filtre les données.
@@ -76,8 +77,8 @@ organisme concerné, notes (texte libre), date d'échéance, commentaires.
 Table `profiles.users` ; les comptes réels vivent dans le schéma `users` du front. Aucun service
 Spring n'a d'OpenAPI.
 
-Cible : l'ADR-0001 (étape 1) supprime le service ; l'ADR-0002 (proposé, ISM-107, pas encore
-sur `dev_v1`) le garderait et le referait (étape 3) : les comptes et l'authentification y
+Cible : l'ADR-0001 (étape 1) le supprimait ; l'ADR-0002 (accepté le 2026-11-29, ISM-107, pas
+encore sur `dev_v1`) le garde et le refait (étape 3) : les comptes et l'authentification y
 arrivent, ces 8 routes et `profiles.users` disparaissent.
 
 | Méthode | Chemin | Appelant | Rôle | Données personnelles | Cible |
@@ -148,7 +149,7 @@ title: DFD — qui appelle quoi, quelles données
 ---
 flowchart LR
   nav["Navigateur"] -->|"session Auth.js"| next["Next.js : route handlers et lib serveur"]
-  mob["Mobile (futur)"] -.->|"entrée décidée par ISM-147"| next
+  mob["Mobile (futur)"] -.->|"api.#lt;domaine#gt;, jeton RS256, étape 3 (ADR-0002)"| gw
   ops["deploy/replay-erasures.sh"] -->|"effacements, jeton account:erase"| gw
   next -->|"JWT interne 60 s"| gw["api-gateway"]
   next --- db[("PostgreSQL, compte iadaf_frontend : comptes, achats, prospects")]
@@ -159,7 +160,7 @@ flowchart LR
   gw -->|"pièces d'identité"| doc["document-service"]
   gw -->|"statistiques sans donnée personnelle"| ana["analytics-service"]
   gw -->|"message, résumé du dossier"| ai["ai-service"]
-  gw -.->|"profils, e-mail dans l'URL, e2e seulement"| usr["user-service (ADR-0002 proposé)"]
+  gw -.->|"profils, e-mail dans l'URL, e2e seulement"| usr["user-service (refait par l'ADR-0002, étape 3)"]
   ai -->|"lecture du fichier, résultats de contrôle"| gw
   ai -->|"message, résumé"| llm["Fournisseur LLM"]
   ai -.->|"image de la pièce, si activé"| ocr["OCR Mistral"]
