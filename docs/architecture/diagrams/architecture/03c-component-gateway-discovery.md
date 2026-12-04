@@ -1,7 +1,7 @@
 # Component diagram — architecture — gateway and service discovery, two options
 
 > **Feature**: architecture — Linear ISM-116 (under ISM-111)
-> **Related ADRs**: ADR-0001 (decision 1: keep Eureka), ADR-0002 (proposed;
+> **Related ADRs**: ADR-0001 (decision 1: keep Eureka), ADR-0002 (accepted;
 > `user-service` owns accounts and authentication)
 > **Realises**: no use case yet (style decision) · **See also**:
 > `03a-component-demarches-service.md`, `03b-component-ai-service.md`
@@ -101,7 +101,7 @@ flowchart LR
 - The gateway's JWT verification is the fifth copy of the contract; step 2 (`iadaf-security`)
   shares `InternalJwt` among the Java services while each keeps its own filter chain (WebFlux
   here, servlet elsewhere); `ai-service` (Python) keeps its own verification.
-- ADR-0002 (proposed) keeps `user-service`: it owns accounts and authentication and publishes
+- ADR-0002 keeps `user-service`: it owns accounts and authentication and publishes
   the JWKS that the gateway and the services use to verify RS256 access tokens (the gateway
   from ADR-0002 step 3). The gateway is also published on `api.<domaine>` for the mobile app
   and Stripe. The target components are drawn in

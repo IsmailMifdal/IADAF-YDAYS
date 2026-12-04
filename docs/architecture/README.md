@@ -41,27 +41,28 @@ May 2027. ADR-0002 adds one: a single backend authentication for the web front a
 
 ```mermaid
 ---
-title: System context — IADAF
+title: Contexte système — IADAF
 ---
 flowchart LR
-  Person["Person: visitor or end user (non-French speaker)"]
+  Person["Personne : visiteur ou utilisateur final (non francophone)"]
   Front["front (Next.js, :3000)"]
-  Backend["IADAF backend (gateway, services, ai-service)"]
-  LLM["LLM provider (OpenAI-compatible API)"]
-  OCR["OCR provider (optional)"]
+  Backend["Backend IADAF (gateway, services, ai-service)"]
+  LLM["Fournisseur de LLM (API compatible OpenAI)"]
+  OCR["Fournisseur d'OCR (facultatif)"]
   Pg[("PostgreSQL")]
   Person --> Front
-  Front -->|"runtime: HTTP /api on the compose network, internal JWT"| Backend
+  Front -->|"runtime: HTTP /api sur le réseau compose, JWT interne"| Backend
   Backend -->|"runtime: HTTPS"| LLM
   Backend -->|"runtime: HTTPS"| OCR
-  Backend -->|"runtime: SQL, one schema per service"| Pg
+  Backend -->|"runtime: SQL, un schéma par service"| Pg
 ```
 
-ADR-0002 (proposed, to be validated by Ismail) makes the mobile app and Stripe direct clients of
-the gateway (`api.<domaine>`), moves the Google identity check and the sending of e-mails from
-the front to `user-service`, and replaces the internal JWT with `user-service` access tokens; this
-diagram is redrawn as its steps 3 and 5 ship. Who runs the sign-in exchange with Google, the client
-or `user-service`, is an open question of ADR-0002.
+ADR-0002 (accepted) makes the mobile app and Stripe direct clients of the gateway
+(`api.<domaine>`), moves the Google identity check and the sending of e-mails from the front to
+`user-service`, and replaces the internal JWT with `user-service` access tokens; this diagram is
+redrawn as its steps 3 and 5 ship. Who runs the sign-in exchange with Google, the client or
+`user-service`, is an open question of ADR-0002. The diagram labels are in French, like ADR-0002,
+the authentication spec and diagrams (`CONTRIBUTING.md` § 9).
 
 ## How to read the folder
 

@@ -35,10 +35,14 @@ Run the commands for the area you touched before proposing a commit.
 
 ## Always
 
-- Write everything in English: code, comments, commits, issues, PRs, docs. Two
-  exceptions: the translated UI texts (`front/src/app/i18n/messages/*.ts`), and the
-  legal and GDPR documents (`docs/rgpd`, the DPIA, the legal pages), which stay in
-  French.
+- Write everything in English: code, comments, commits, issues, PRs, docs. Three
+  exceptions: the translated UI texts (`front/src/app/i18n/messages/*.ts`), in the 4
+  languages; and, in French, the legal and GDPR documents (`docs/rgpd`, the DPIA, the
+  legal pages) and the ADRs, specs and diagrams (`docs/architecture/decisions`,
+  `specs`, `diagrams`). `docs/architecture/README.md` and `glossary.md` stay in
+  English; ADR-0001 and `diagrams/architecture/` predate the rule (2026-11-29) and are
+  still in English. File names stay in English; code identifiers are quoted as they
+  appear in the code.
 - Start from a Linear task; branch from an up-to-date `dev_v1`, named
   `<type>/ism-<n>-<short-slug>`.
 - Commit `<type>(<scope>): <imperative subject>`; the PR title (squash-merged into `dev_v1`) must

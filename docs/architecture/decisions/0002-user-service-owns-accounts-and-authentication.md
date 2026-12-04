@@ -1,10 +1,10 @@
 # ADR-0002 — user-service porte les comptes et l'authentification
 
-- **Statut** : proposé (à valider par Ismail)
+- **Statut** : accepté (validé par Ismail le 2026-11-29)
 - **Date** : 2026-11-18
 - **Décideurs** : Ismail (product owner, tech lead), Corentin, Benoît
 - **Linear** : ISM-107 (sous ISM-111), GitHub #142
-- **Modifie, s'il est accepté** : l'ADR-0001, critère D2 (lignes de code à supprimer), règle 3
+- **Modifie** : l'ADR-0001, critère D2 (lignes de code à supprimer), règle 3
   (port `PaymentProvider`), étape 1 (`user-service` gardé), étape 2 (`iadaf-security` vérifie
   aussi le RS256 via JWKS) et conséquences (part du code supprimée)
 - **Règles métier** : `../specs/authentication-use-cases.md` (écrites une seule fois, là)
@@ -63,7 +63,7 @@ passent devant que si « Web, mobile, révocation, Google » pèse plus de 50.
 
 ## Décision
 
-Option A (435/500), proposée par Benoît le 2026-11-18, à valider par Ismail.
+Option A (435/500), proposée par Benoît le 2026-11-18, acceptée par Ismail le 2026-11-29.
 
 | Sujet | Décision |
 |---|---|
@@ -95,7 +95,8 @@ règle ; un achat intégré au mobile, s'il est décidé, en serait une seconde 
 
 ## Choix secondaires
 
-Un tableau par choix, notes de 0 à 5 avec leur raison ; proposés par Benoît, à valider par Ismail.
+Un tableau par choix, notes de 0 à 5 avec leur raison ; proposés par Benoît, acceptés par Ismail
+le 2026-11-29.
 
 ### Où limiter le débit
 
@@ -111,7 +112,7 @@ ne le font ; pas de Redis dans la stack.
 | Étapes du plan qui changent (25) | 3 : trois étapes (3, 3 bis, 4) | 4 : une étape (3) | 4 : une étape (3) |
 | **Total /500** | **400** | **275** | **255** |
 
-Proposé : chaque service. Il connaît ses routes et ses clés (IP, adresse e-mail, compte) ; ses
+Retenu : chaque service. Il connaît ses routes et ses clés (IP, adresse e-mail, compte) ; ses
 compteurs sont dans sa base et survivent à un redémarrage, comme aujourd'hui. Sensibilité :
 déplacer le poids d'un critère vers un autre ne change pas le premier ; une option gateway ne
 passe devant que si « Étapes du plan qui changent » pèse plus de 66 sur 100, les autres poids
@@ -140,7 +141,7 @@ requête, sauf `users.app_users`, créée à l'installation (`docker/postgres/in
 | Simplicité (25) | 4 : un fichier SQL et une procédure | 2 : doit marcher sans les tables du front (installation neuve) ; non modifiable après fusion | 2 : un échec de la copie bloque le démarrage de toute la stack | 1 : code et tests à écrire, puis à retirer |
 | **Total /500** | **455** | **260** | **245** | **245** |
 
-Proposé : le script. Il ne donne aucun droit de plus aux services et l'exploitant choisit le
+Retenu : le script. Il ne donne aucun droit de plus aux services et l'exploitant choisit le
 moment. Sensibilité : déplacer le poids d'un critère vers un autre ne change pas le premier ; la
 migration Flyway ne passe devant que si « Un compte effacé ne revient pas » pèse plus de 72 sur
 100, les autres poids réduits en proportion.
@@ -156,7 +157,7 @@ notée au tableau, et un compte effacé dans `user-service` qui reste dans le fr
 | Simplicité (25) | 4 : une table d'une ligne | 4 : une instruction de plus, sans table de passage | 3 : un délai à suivre | 5 : rien à écrire |
 | **Total /500** | **355** | **415** | **380** | **260** |
 
-Proposé : la sauvegarde, puis la copie et le vidage. Sensibilité : il reste en tête tant que
+Retenu : la sauvegarde, puis la copie et le vidage. Sensibilité : il reste en tête tant que
 « Un compte effacé ne reste pas dans le front » pèse au moins 12, « Retour arrière possible »
 au plus 31 et « Simplicité » au plus 70 sur 100, les autres poids réduits en proportion.
 Écarté aussi : sauter les comptes effacés depuis la première copie, car le journal peut oublier
@@ -186,7 +187,7 @@ toutes les sessions d'un compte à la fois, par une date (`sessions_revoked_at`,
 | Simplicité (30) | 3 : une table ; un délai de grâce à prévoir pour deux rafraîchissements en même temps (onglets), question ouverte | 5 : une table, rien d'autre | 4 : aucune table ; une signature et ses contrôles | 2 : comme l'opaque renouvelé, plus une signature et ses contrôles |
 | **Total /500** | **440** | **325** | **155** | **410** |
 
-Proposé : opaque, renouvelé à chaque usage. Avec le JWT renouvelé, ce sont les deux seuls à
+Retenu : opaque, renouvelé à chaque usage. Avec le JWT renouvelé, ce sont les deux seuls à
 fermer la session d'un seul appareil et à repérer un vol ; l'opaque est le plus simple des deux.
 Sensibilité : l'opaque jamais renouvelé ne passe devant que si « Simplicité » pèse plus de 55 sur
 100, les autres poids réduits en proportion ; aucun JWT ne passe premier.
@@ -226,7 +227,7 @@ API sans cookie.
 | Simplicité (30) | 4 : le relais existe ; reste à poser et lire deux cookies, et à les renouveler (deux requêtes en même temps : délai de grâce, question ouverte) | 1 : pas de relais, mais CORS et CSP (`connect-src 'self'`, `front/src/proxy.ts`) à ouvrir ; les pages rendues par le serveur ne connaissent plus l'utilisateur ; renouvellement dans le navigateur | 1 : CORS avec cookies et CSP à ouvrir ; les pages rendues par le serveur ne voient pas un cookie posé par `api.<domaine>` | 2 : le front garde une base, que l'étape 6 supprime |
 | **Total /500** | **470** | **100** | **240** | **410** |
 
-Proposé : cookies `httpOnly` posés par le front, qui relaie. Le JavaScript ne lit pas les jetons,
+Retenu : cookies `httpOnly` posés par le front, qui relaie. Le JavaScript ne lit pas les jetons,
 la gateway reste fermée aux navigateurs et le relais existe déjà. Sensibilité : aucune option ne
 le dépasse sur un critère ; aucun poids ne fait passer une autre option devant (la session en
 base l'égale seulement si « Simplicité » pèse 0).
@@ -235,8 +236,9 @@ Limite : dans toutes les options, un script injecté agit au nom de l'utilisateu
 est ouverte ; `httpOnly` l'empêche seulement d'emporter les jetons. La première défense reste la
 CSP du front (`front/src/proxy.ts`).
 
-Reste à l'équipe Web (étape 5) : les attributs des cookies (`Secure`, `SameSite`, chemin ; sans
-`Domain`, pour qu'ils n'aillent pas à `api.<domaine>`) et la protection CSRF des routes du front.
+À l'étape 5 (Back, avec Web), restent à fixer : les attributs des cookies (`Secure`, `SameSite`,
+chemin ; sans `Domain`, pour qu'ils n'aillent pas à `api.<domaine>`) et la protection CSRF des
+routes du front.
 Elle ne repose pas sur `SameSite` seul : `api.<domaine>` est une autre origine, mais le même site.
 
 Écarté avant le tableau :
@@ -261,7 +263,7 @@ ce lien est retiré à l'étape 3.
 | Simplicité (30) | 4 : un enregistrement DNS (Domain Name System) et un bloc Caddy, certificat automatique ; taille de requête (pièces de 10 Mo), en-têtes et journal à recopier | 4 : une directive `handle_path` dans le bloc du site ; ni DNS ni certificat de plus ; préfixe à part, car `/api/*` est pris par le front | 2 : rien à déployer, mais le front relaie chaque route du mobile |
 | **Total /500** | **470** | **330** | **235** |
 
-Proposé : le sous-domaine `api.<domaine>`. Le mobile et Stripe ne dépendent pas du front, et les
+Retenu : le sous-domaine `api.<domaine>`. Le mobile et Stripe ne dépendent pas du front, et les
 pages du site ne peuvent pas appeler la gateway par `fetch` ni par formulaire. Sensibilité :
 aucune option ne le dépasse sur un critère ; aucun poids ne fait passer une autre option devant
 (le chemin du même domaine l'égale seulement si le deuxième critère pèse 0 ; le relais par le
@@ -295,7 +297,7 @@ n'a ni file de messages ni bibliothèque de tâches.
 | Un échec se voit et se rejoue (25) | 5 : essais comptés dans la tâche | 1 : les essais sont perdus au redémarrage | 5 : essais gardés en base | 4 : nouvel essai à republier avec son délai ; essais comptés dans le message |
 | **Total /500** | **465** | **240** | **355** | **220** |
 
-Proposé : la tâche en base. Elle ne peut pas exister sans la suppression du compte, ni l'inverse,
+Retenu : la tâche en base. Elle ne peut pas exister sans la suppression du compte, ni l'inverse,
 et n'ajoute aucun outil. Sensibilité : le minuteur en mémoire ne passe devant que si
 « Simplicité » pèse plus de 80 sur 100, les autres poids réduits en proportion ; aucune autre
 option ne dépasse la tâche en base sur un critère.
@@ -323,7 +325,7 @@ pendant les appels.
 | 3 | `user-service` refait ; routes publiques ; `document-service` et `analytics-service` limitent leurs routes ; la gateway accepte aussi le RS256, publiée sur `api.<domaine>` ; le `depends_on` de Caddy sur le front est retiré (`docker-compose.prod.yml`) | Back |
 | 3 bis | Packs, prospection et ventes dans `user-service` ; ancienne table `public.lead_emails` supprimée, non copiée (sans preuve de consentement) ; bascule Stripe ; livrée avec l'étape 5 | Back, avec Web |
 | 4 | `ai-service` vérifie aussi le RS256 et limite les appels au LLM et les analyses de pièces | Back / IA |
-| 5 | Front : Auth.js et ses limites de débit retirés, relais `/api/auth/*`, session lue depuis le cookie ; le front ne lit ni n'écrit plus aucune table de `users`, `billing`, `erasures` ou `ratelimit` (données passées à `user-service`, étape 3 bis ; débit : ligne « Limitation de débit »), condition du vidage ; front arrêté, copie des données, bascule | Web, avec Back |
+| 5 | Front : Auth.js et ses limites de débit retirés, relais `/api/auth/*`, session lue depuis le cookie ; le front ne lit ni n'écrit plus aucune table de `users`, `billing`, `erasures` ou `ratelimit` (données passées à `user-service`, étape 3 bis ; débit : ligne « Limitation de débit »), condition du vidage ; front arrêté, copie des données, bascule | Back, avec Web |
 | 6 | E2E réécrits ; `front/scripts/dev-token.mjs` signé en RS256 avec la clé locale ; DDL des comptes du front, schémas `users`, `billing`, `ratelimit`, `erasures`, `INTERNAL_JWT_SECRET` retirés | Back, avec Web |
 
 - **Deux jetons jusqu'à l'étape 6** : la gateway (à partir de l'étape 3) et les services

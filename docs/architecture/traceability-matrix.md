@@ -2,10 +2,10 @@
 
 Chaque cas d'utilisation relié à ses règles, sa réalisation, ses composants et ses tests.
 
-- **Format réduit** (choix de Benoît, à valider par Ismail) : écart au format complet du
-  dossier de conception, sans identifiants `REQ-<n>` ni paires exigence → réalisation → test ;
-  règles citées par section ; source en pied de tableau. Les tests de l'étape 3 pourront
-  numéroter les règles qu'ils vérifient.
+- **Format réduit** (choix de Benoît, validé par Ismail le 2026-11-29 avec la PR #196) : écart
+  au format complet du dossier de conception, sans identifiants `REQ-<n>` ni paires exigence →
+  réalisation → test ; règles citées par section ; source en pied de tableau. Les tests de
+  l'étape 3 pourront numéroter les règles qu'ils vérifient.
 - **Documents** : spec `specs/authentication-use-cases.md` ; diagrammes
   `diagrams/authentication/` ; composants `03-component.md` ; états du jeton de rafraîchissement
   `05-state-refresh-token.md` ; flux de données `06-data-flow.md` ; déploiement en production

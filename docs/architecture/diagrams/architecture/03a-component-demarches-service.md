@@ -1,7 +1,7 @@
 # Component diagram — architecture — demarches-service, before and after ADR-0001
 
 > **Feature**: architecture — Linear ISM-116 (under ISM-111)
-> **Related ADRs**: ADR-0001, ADR-0002 (proposed;
+> **Related ADRs**: ADR-0001, ADR-0002 (accepted;
 > `user-service` owns accounts and authentication)
 > **Realises**: no use case yet (style decision) · **See also**: `03b-component-ai-service.md`,
 > `03c-component-gateway-discovery.md`
@@ -92,7 +92,7 @@ flowchart LR
   appear; nothing else moves. `DemarcheDTO.of(entity)`
   (a static factory, as `document-service` does) replaces the mapper bean. The exception
   handler is not an edge from the controller: Spring wires it at runtime.
-- ADR-0002 (proposed), step 2: `InternalJwt` also verifies RS256 access tokens via the JWKS,
+- ADR-0002, step 2: `InternalJwt` also verifies RS256 access tokens via the JWKS,
   and HS256 until ADR-0002 step 6; the class keeps its name (glossary).
 - No port on the repository: Spring Data's interface is already the seam, and there is one
   persistence technology. The ADR names the trigger that would add one.
