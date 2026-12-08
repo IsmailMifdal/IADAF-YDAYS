@@ -1,8 +1,11 @@
 package com.iadaf.security;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -25,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Spring (RFC 6750, RFC 9728) est conservé ; il porte le motif du refus, sauf
  * quand le jeton est absent.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class ProblemDetailSecurityHandlersTest {
 
     /** Motif du refus : absent du corps, présent dans {@code WWW-Authenticate}. */
@@ -93,6 +97,22 @@ class ProblemDetailSecurityHandlersTest {
 
         assertProblem(503, "Service Unavailable");
         assertThat(response.getHeader(HttpHeaders.WWW_AUTHENTICATE)).isNull();
+    }
+
+    /** Sans trace, chaque jeton RS256 recevrait 503 sans que l'exploitant sache pourquoi. */
+    @Test
+    void logsAnOutageAsAWarning(CapturedOutput output) throws Exception {
+        handlers.commence(request, response, new AuthenticationServiceException("JWKS unreachable"));
+
+        assertThat(output).containsPattern("WARN .*Token verification unavailable: JWKS unreachable");
+    }
+
+    /** Un jeton refusé n'est pas journalisé : un client ne doit pas pouvoir remplir les journaux. */
+    @Test
+    void doesNotLogARefusedToken(CapturedOutput output) throws Exception {
+        handlers.commence(request, response, new InvalidBearerTokenException(INTERNAL_REASON));
+
+        assertThat(output.getAll()).isEmpty();
     }
 
     @Test

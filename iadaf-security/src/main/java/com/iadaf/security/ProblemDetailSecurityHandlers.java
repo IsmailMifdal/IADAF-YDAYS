@@ -2,6 +2,8 @@ package com.iadaf.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -27,6 +29,9 @@ import java.io.IOException;
  */
 final class ProblemDetailSecurityHandlers implements AuthenticationEntryPoint, AccessDeniedHandler {
 
+    /** Journal des pannes ; les jetons refusés n'y vont pas. */
+    private static final Logger log = LoggerFactory.getLogger(ProblemDetailSecurityHandlers.class);
+
     /** Pose le statut de l'erreur Bearer (400 ou 401) et {@code WWW-Authenticate} (RFC 6750, RFC 9728). */
     private final BearerTokenAuthenticationEntryPoint bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
 
@@ -42,14 +47,16 @@ final class ProblemDetailSecurityHandlers implements AuthenticationEntryPoint, A
      * @param request   requête refusée
      * @param response  réponse à écrire
      * @param exception cause du refus ; {@link AuthenticationServiceException}
-     *                  signale une panne (JWKS injoignable), pas un jeton invalide
+     *                  signale une panne (JWKS injoignable), pas un jeton invalide ;
+     *                  elle est journalisée en WARN, sans le jeton
      * @throws IOException si l'écriture de la réponse échoue
      */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException exception) throws IOException {
         if (exception instanceof AuthenticationServiceException) {
-            // Le client doit réessayer, pas se reconnecter.
+            // Le client doit réessayer, pas se reconnecter ; l'exploitant doit le savoir.
+            log.warn("Token verification unavailable: {}", exception.getMessage());
             response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
         } else {
             bearerEntryPoint.commence(request, response, exception);
