@@ -21,9 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Refus de la couche sécurité au format ProblemDetail (RFC 9457), sans détail
- * dans le corps ; pour 401 et 403, l'en-tête {@code WWW-Authenticate} de Spring
- * (RFC 6750, RFC 9728) est conservé ; pour un jeton invalide, il contient le
- * motif du refus.
+ * dans le corps. Pour 400, 401 et 403, l'en-tête {@code WWW-Authenticate} de
+ * Spring (RFC 6750, RFC 9728) est conservé ; il porte le motif du refus, sauf
+ * quand le jeton est absent.
  */
 class ProblemDetailSecurityHandlersTest {
 
