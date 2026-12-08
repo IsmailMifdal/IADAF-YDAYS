@@ -8,15 +8,35 @@ LangChain wrappers it replaces brought a large dependency tree, and its
 vulnerabilities, for three function calls.
 """
 
+import time
 from typing import AsyncIterator, Optional
 
 import httpx
 from loguru import logger
-from openai import AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from app.core.config import settings
 
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+
+class LLMUnavailableError(Exception):
+    """No answer could be generated: no backend, or the backend failed.
+
+    Raised instead of returning an error text: a string would be shown, stored
+    and translated as if it were the answer. Mapped to HTTP 503 in main.py.
+    """
+
+    def __init__(self, user_message: str, reason: str = "") -> None:
+        super().__init__(reason or user_message)
+        self.user_message = user_message
+
+
+def _describe(exc: BaseException) -> str:
+    """Log line for a provider error: its type and status, never its body
+    (which can echo the prompt, hence user data)."""
+    status = getattr(exc, "status_code", None)
+    return f"{type(exc).__name__}" + (f" (HTTP {status})" if status else "")
+
 
 UNAVAILABLE_MESSAGE = (
     "⚠️  Le service IA n'est pas encore disponible. "
@@ -134,40 +154,50 @@ class LLMService:
     async def agenerate(self, prompt: str) -> str:
         """Generate a text response for *prompt*.
 
-        Returns a user-friendly error message when no backend is available
-        instead of raising an exception (degraded-mode behaviour).
+        Raises :class:`LLMUnavailableError` when no backend is configured or
+        the backend fails.
         """
         if self._client is None:
-            return UNAVAILABLE_MESSAGE
+            raise LLMUnavailableError(UNAVAILABLE_MESSAGE, "no LLM backend")
 
         try:
             completion = await self._client.chat.completions.create(**self._request(prompt, False))
             return completion.choices[0].message.content or ""
-        except Exception as exc:  # noqa: BLE001
-            # Windows AppLocker sometimes blocks the OpenAI SDK's jiter DLL;
+        except (APITimeoutError, APIStatusError) as exc:
+            # A timeout, or an answer from the provider (401, 429, 400…):
+            # asking again over HTTP would double the wait and the bill.
+            logger.error(f"LLM generation error: {_describe(exc)}")
+            raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, _describe(exc)) from None
+        except APIConnectionError as exc:
+            # Windows AppLocker sometimes blocks the OpenAI SDK's transport;
             # retry once over plain HTTP so local llama.cpp keeps working.
-            logger.warning(f"LLM SDK error ({exc}); retrying via httpx…")
+            logger.warning(f"LLM SDK connection error ({_describe(exc)}); retrying via httpx…")
             try:
                 return await self._agenerate_httpx(prompt)
             except Exception as exc2:  # noqa: BLE001
-                logger.error(f"LLM generation error: {exc2}")
-                return GENERATION_ERROR_MESSAGE
+                logger.error(f"LLM generation error: {_describe(exc2)}")
+                raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, _describe(exc2)) from None
 
     async def astream(self, prompt: str) -> AsyncIterator[str]:
         """Yield the response to *prompt* piece by piece, as it is generated.
 
-        Without a backend, yields the degraded-mode message. A backend error
+        Raises :class:`LLMUnavailableError` without a backend. A backend error
         mid-answer is raised, not swallowed: the caller must tell the user
-        the answer is incomplete. A reader that stops early (the visitor left)
-        closes the upstream request, and the generation billed with it.
+        the answer is incomplete. The SDK timeout bounds each read only, so
+        the whole answer is also bounded (``OPENAI_STREAM_MAX_SECONDS``): a
+        backend trickling tokens forever would otherwise hold the connection.
+        A reader that stops early (the visitor left) closes the upstream
+        request, and the generation billed with it.
         """
         if self._client is None:
-            yield UNAVAILABLE_MESSAGE
-            return
+            raise LLMUnavailableError(UNAVAILABLE_MESSAGE, "no LLM backend")
 
+        deadline = time.monotonic() + settings.openai_stream_max_seconds
         stream = await self._client.chat.completions.create(**self._request(prompt, True))
         try:
             async for chunk in stream:
+                if time.monotonic() > deadline:
+                    raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, "stream exceeded its time budget")
                 piece = chunk.choices[0].delta.content if chunk.choices else None
                 if piece:
                     yield piece

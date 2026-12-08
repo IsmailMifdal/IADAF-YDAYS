@@ -159,7 +159,7 @@ def test_text_pdf_identity_expired():
 def test_text_pdf_recent_address_proof_is_ok():
     pdf = pdf_with_text("EDF - Facture", "Facture emise le 01/10/2026", "Montant : 54,20 EUR a payer")
     result = run(pdf, "application/pdf", "Justificatif de domicile")
-    assert by_id(result) == {"readable": "ok", "recency": "ok"}
+    assert by_id(result) == {"format": "ok", "readable": "ok", "recency": "ok", "type_coherence": "ok"}
     assert result.status == "ok"
 
 
@@ -189,3 +189,26 @@ def test_bad_photos_are_flagged():
 
 def test_corrupted_image_is_an_error():
     assert run(b"\x89PNG\r\n\x1a\nbroken", "image/png", "RIB").status == "error"
+
+
+# ---------------------------------------------------------------------------
+# Format, SIRET, image-quality summary
+# ---------------------------------------------------------------------------
+
+
+def test_format_comes_from_the_content_type():
+    assert [c.status for c in rules.file_format_checks(None, "application/pdf")] == ["ok"]
+    assert [c.status for c in rules.file_format_checks(None, "application/zip")] == ["error"]
+    assert rules.file_format_checks(None, None) == []
+
+
+def test_siret_is_not_built_from_dates():
+    text = "Titre de sejour  Né le 12/03/1990  Expire le 01/02/2026  N 1234567"
+    assert rules.siret_checks(text) == []
+    # Digits only, but no SIRET named: nothing to check either.
+    assert rules.siret_checks("Facture 73282932000074 du 01/10/2026") == []
+
+
+def test_siret_named_and_valid_or_not():
+    assert rules.siret_checks("SIRET : 732 829 320 00074")[0].status == "ok"
+    assert rules.siret_checks("SIRET : 732 829 320 00075")[0].status == "warning"

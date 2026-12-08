@@ -7,15 +7,25 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-# ai-service/app/skills → repo root IADAF-YDAYS/chemins/registry.json
-_REGISTRY = Path(__file__).resolve().parents[3] / "chemins" / "registry.json"
+# Copy of the repository's chemins/registry.json shipped inside the image (the
+# Docker build context is ai-service/ only). tests/test_chemins_registry.py
+# fails when the two drift apart.
+_REGISTRY = Path(__file__).resolve().parents[1] / "data" / "chemins" / "registry.json"
 
 
 @lru_cache(maxsize=1)
 def load_registry() -> Dict[str, Any]:
+    """Load the registry; a missing or empty one is a deployment error.
+
+    Without it every dossier would look complete (no required documents), so
+    the service refuses to start rather than answer wrongly.
+    """
     if not _REGISTRY.is_file():
-        return {"version": 0, "chemins": []}
-    return json.loads(_REGISTRY.read_text(encoding="utf-8"))
+        raise RuntimeError(f"Chemin registry not found: {_REGISTRY}")
+    data = json.loads(_REGISTRY.read_text(encoding="utf-8"))
+    if not data.get("chemins"):
+        raise RuntimeError(f"Chemin registry is empty: {_REGISTRY}")
+    return data
 
 
 def list_chemins() -> List[Dict[str, Any]]:

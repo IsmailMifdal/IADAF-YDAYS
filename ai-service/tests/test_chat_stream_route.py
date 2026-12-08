@@ -38,8 +38,8 @@ def events(body: str):
 def client(monkeypatch):
     calls = []
 
-    async def fake_stream(message, conversation_id, language="FR", user_id=None):
-        calls.append({"message": message, "language": language, "user_id": user_id})
+    async def fake_stream(message, conversation_id, language="FR", user_id=None, **context):
+        calls.append({"message": message, "language": language, "user_id": user_id, **context})
         yield "meta", {"conversation_id": "c-1"}
         yield "token", {"text": "## Étapes\n1. "}
         yield "token", {"text": "Prendre rendez-vous"}

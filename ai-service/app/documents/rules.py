@@ -5,6 +5,7 @@ testable, and the same for everyone. "unknown" means the rule could not be
 applied (nothing readable) — it is never reported as a pass.
 """
 
+import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -100,12 +101,23 @@ def bank_checks(content_text: str) -> list[Check]:
 
 
 _ALLOWED_SUFFIXES = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
+_ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp", "image/tiff"}
 
 
-def file_format_checks(filename: Optional[str]) -> List[Check]:
-    """Accept common admin upload formats only."""
+def file_format_checks(filename: Optional[str], content_type: Optional[str] = None) -> List[Check]:
+    """Accept common admin upload formats only.
+
+    The content type the document service returns is authoritative; the file
+    name is a fallback. With neither, no check is reported: an "unknown" here
+    would only ever downgrade the overall result.
+    """
+    if content_type and content_type.lower() in _ALLOWED_TYPES:
+        return [Check("format", "ok", "Format accepté pour dépôt.")]
     if not filename:
-        return [Check("format", "unknown", "Nom de fichier absent : formats attendus PDF/JPEG/PNG/WebP.")]
+        if content_type:
+            return [Check("format", "error",
+                          "Format de fichier non accepté : utilisez PDF, JPEG, PNG ou WebP.")]
+        return []
     lower = filename.lower().strip()
     dot = lower.rfind(".")
     suffix = lower[dot:] if dot >= 0 else ""
@@ -136,21 +148,27 @@ def type_coherence_checks(document_type: str, content_text: str) -> List[Check]:
     return [Check("type_coherence", "ok", "Cohérence apparente entre le type déclaré et le contenu lu.")]
 
 
+# 14 digits, written either solid or grouped 3-3-3-5 as on invoices and Kbis.
+_SIRET_RE = re.compile(r"(?<!\d)(\d{3}[ .]?\d{3}[ .]?\d{3}[ .]?\d{5})(?!\d)")
+
+
 def siret_checks(content_text: str) -> List[Check]:
-    """Optional SIRET (14 digits) Luhn-like INSEE check when present (Pro / entreprise)."""
-    digits = "".join(c for c in (content_text or "") if c.isdigit())
-    candidates = []
-    for i in range(0, max(0, len(digits) - 13)):
-        chunk = digits[i : i + 14]
-        if chunk.startswith("000"):
-            continue
-        candidates.append(chunk)
+    """Check the SIRET key (Luhn) when the document actually names a SIRET.
+
+    Only a 14-digit number standing on its own counts, and only in a text that
+    mentions "SIRET": stitching every digit of the page together (dates,
+    amounts, references) would "validate" numbers that are not there.
+    """
+    if "siret" not in _norm(content_text or ""):
+        return []
+    candidates = [re.sub(r"[ .]", "", m) for m in _SIRET_RE.findall(content_text)]
+    candidates = [c for c in candidates if not c.startswith("000")]
     if not candidates:
         return []
     for siret in candidates[:5]:
         if _siret_valid(siret):
             return [Check("siret", "ok", f"SIRET {siret[:3]}***{siret[-3:]} : clé de contrôle valide.")]
-    return [Check("siret", "warning", "Un numéro type SIRET a été lu mais la clé de contrôle est invalide.")]
+    return [Check("siret", "warning", "Le numéro SIRET lu a une clé de contrôle invalide : vérifiez-le.")]
 
 
 def _siret_valid(siret: str) -> bool:

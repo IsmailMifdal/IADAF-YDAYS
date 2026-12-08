@@ -9,19 +9,26 @@ Startup sequence:
 """
 
 import asyncio
+import sys
 from contextlib import asynccontextmanager, suppress
 from typing import AsyncIterator
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from loguru import logger
 
 from app.api.routes import chat, document, document_analysis, health, skills, translate, users
 from app.core.config import settings
 from app.core.security import check_secret, frontend_claims
 from app.models.database import purge_expired_conversations, run_migrations
-from app.services.llm_service import llm_service
+from app.services.llm_service import LLMUnavailableError, llm_service
 from app.services.rag_service import rag_service
+from app.skills.chemins import load_registry
+
+# Loguru logs at DEBUG by default; production stays at LOG_LEVEL (INFO).
+logger.remove()
+logger.add(sys.stderr, level=settings.log_level.upper())
 
 
 # ---------------------------------------------------------------------------
@@ -34,6 +41,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown lifecycle."""
     logger.info(f"🚀 Starting {settings.app_name} v{settings.app_version}…")
     check_secret()
+    # Product data the skills cannot work without: fail now, not per request.
+    load_registry()
 
     # 1. Bring the database schema up to date
     await run_migrations()
@@ -99,7 +108,7 @@ def _register_eureka() -> None:
                 app_name=settings.eureka_app_name,
                 instance_port=settings.app_port,
                 instance_host=host,
-                health_check_url=f"http://{host}:{settings.app_port}/ai/health",
+                health_check_url=f"http://{host}:{settings.app_port}/ai/health/ready",
                 status_page_url=f"http://{host}:{settings.app_port}/docs",
             )
 
@@ -131,10 +140,17 @@ def create_app() -> FastAPI:
             "IA-DAF — Assistant IA pour les démarches administratives françaises. "
             "Powered by FastAPI + LangChain + ChromaDB + Mistral."
         ),
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url="/docs" if settings.api_docs_enabled else None,
+        redoc_url="/redoc" if settings.api_docs_enabled else None,
+        openapi_url="/openapi.json" if settings.api_docs_enabled else None,
         lifespan=lifespan,
     )
+
+    @application.exception_handler(LLMUnavailableError)
+    async def llm_unavailable(_request: Request, exc: LLMUnavailableError) -> JSONResponse:
+        # Not a 200 carrying an error text: callers must not store, show or
+        # translate it as an answer.
+        return JSONResponse(status_code=503, content={"detail": exc.user_message})
 
     # CORS — restricted to known origins.
     #
@@ -144,7 +160,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization"],
     )
 

@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     app_version: str = "1.0.0"
     app_host: str = "0.0.0.0"
     app_port: int = 8086
+    # Interactive API docs (/docs, /redoc, /openapi.json): development only.
+    api_docs_enabled: bool = False
+    # DEBUG logs prompts metadata and sources: never in production.
+    log_level: str = "INFO"
 
     # Eureka discovery
     eureka_server_url: str = "http://localhost:8761/eureka"
@@ -44,6 +48,8 @@ class Settings(BaseSettings):
     openai_temperature: float = 0.1
     openai_max_tokens: int = 1000
     openai_timeout_seconds: float = 60
+    # Whole streamed answer, beyond the per-read timeout above.
+    openai_stream_max_seconds: float = 180
 
     # ChromaDB vector store
     chroma_persist_dir: str = "./app/data/vectorstore"

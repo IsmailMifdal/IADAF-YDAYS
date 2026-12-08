@@ -31,7 +31,7 @@ RUN useradd --create-home --uid 10001 app \
 EXPOSE 8086
 
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-  CMD curl -f http://localhost:8086/ai/health || exit 1
+  CMD curl -f http://localhost:8086/ai/health/ready || exit 1
 
 # Database migrations (Alembic) run at application startup.
 ENTRYPOINT ["docker-entrypoint.sh"]

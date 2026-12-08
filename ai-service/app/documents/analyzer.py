@@ -58,7 +58,7 @@ async def analyze(
     checks: list[Check] = []
     text: Optional[str] = None
 
-    checks += rules.file_format_checks(filename)
+    checks += rules.file_format_checks(filename, content_type)
     checks += rules.chemin_label_checks(document_type, allowed_labels)
 
     if content_type == "application/pdf":
@@ -75,6 +75,7 @@ async def analyze(
             return Analysis(kind, "error", [Check("readable", "error",
                                                   "Image illisible ou endommagée : déposez-en une autre.")])
         checks.append(Check("readable", "ok", "Fichier lisible."))
+        before_quality = len(checks)
         if measured.too_small:
             checks.append(Check("resolution", "warning",
                                 "Image de faible résolution : le texte risque d'être illisible pour l'administration."))
@@ -84,7 +85,7 @@ async def analyze(
             checks.append(Check("lighting", "warning", "Image trop sombre : reprenez la photo à la lumière du jour."))
         elif measured.overexposed:
             checks.append(Check("lighting", "warning", "Image surexposée ou avec reflet : évitez le flash."))
-        if len(checks) <= 3:
+        if len(checks) == before_quality:  # no resolution/sharpness/lighting warning
             checks.append(Check("quality", "ok", "Netteté, lumière et résolution correctes."))
 
     if text is None:

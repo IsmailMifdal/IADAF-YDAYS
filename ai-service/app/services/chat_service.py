@@ -1,5 +1,6 @@
 """Chat service — manages conversation sessions and delegates to RAG."""
 
+import re
 import uuid
 from typing import AsyncIterator, Dict, List, Optional, Tuple
 
@@ -15,31 +16,32 @@ from app.skills.faq_overlay import faq_overlay
 from app.skills.service import run_skill
 
 
+_EN_WORDS = frozenset(
+    "the is are my what how can do does i you your to for with and of "
+    "please where when which need have".split()
+)
+_FR_WORDS = frozenset(
+    "le la les un une des de du mon ma mes est sont je vous pour avec et "
+    "comment quel quelle quand ou dois faut".split()
+)
+
+
 def _detect_language(message: str, fallback: str = "FR") -> str:
-    """Lightweight EN/FR detection for prompt templates (admin Q often EN)."""
-    text = (message or "").strip()
-    if not text:
+    """Answer in English when a French-interface user writes in English.
+
+    Only the default (FR) is ever overridden: a language the user chose
+    explicitly (EN, ES, AR) is kept. Whole words are counted — substrings
+    such as "is" in "permiso" or "a" in French without accents never count.
+    """
+    fallback = (fallback or "FR").upper()
+    if fallback != "FR":
         return fallback
-    # Explicit Latin admin phrases
-    lower = text.lower()
-    en_markers = (
-        "what is",
-        "how do",
-        "how can",
-        "i just",
-        "can i",
-        "do i",
-        "please",
-        "account on",
-    )
-    if any(m in lower for m in en_markers):
+    words = re.findall(r"[a-z']+", (message or "").lower())
+    en = sum(1 for w in words if w in _EN_WORDS)
+    fr = sum(1 for w in words if w in _FR_WORDS)
+    if en >= 2 and en > fr:
         return "EN"
-    # Heuristic: many ASCII words and few French accents → EN
-    ascii_letters = sum(1 for c in text if "a" <= c.lower() <= "z")
-    fr_marks = sum(1 for c in text if c in "àâäéèêëïîôùûüçÀÂÄÉÈÊËÏÎÔÙÛÜÇ")
-    if ascii_letters > 12 and fr_marks == 0 and any(w in lower for w in ("the", "is", "my", "a ")):
-        return "EN"
-    return fallback or "FR"
+    return fallback
 
 STREAM_ERROR_MESSAGE = (
     "La réponse a été interrompue par une erreur. Veuillez réessayer ; "
@@ -88,7 +90,8 @@ class ChatService:
         )
         sources: List[str] = []
         if skill_result.get("needs_llm"):
-            faq = faq_overlay.match(message)
+            # The patches are written in French: only answer French questions.
+            faq = faq_overlay.match(message) if lang == "FR" else None
             if faq:
                 answer = faq
                 sources = ["quality_v3_patches.json"]

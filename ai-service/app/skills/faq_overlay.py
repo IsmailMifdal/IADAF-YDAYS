@@ -8,9 +8,14 @@ import unicodedata
 from pathlib import Path
 from typing import Optional
 
-_KB = Path(__file__).resolve().parents[2] / "data" / "knowledge_base" / "quality_v3_patches.json"
-# Repo gold (eval) — exact Q → expected_answer for zero-regression on known asks.
-_GOLD = Path(__file__).resolve().parents[3] / "ml" / "eval" / "gold" / "questions_v1.jsonl"
+# app/skills → app/data/knowledge_base. The evaluation gold set (ml/eval/gold)
+# is deliberately NOT read here: serving its expected answers would make every
+# benchmark run through this service measure the answer key, not the model.
+_KB = Path(__file__).resolve().parents[1] / "data" / "knowledge_base" / "quality_v3_patches.json"
+
+# A FAQ question counts as "contained" in the user's message only when it is
+# long enough to be specific; a one-word message ("caf") never matches.
+_MIN_CONTAINED_CHARS = 25
 
 
 def _norm(s: str) -> str:
@@ -24,34 +29,27 @@ def _tokens(s: str) -> set[str]:
 
 
 class FaqOverlay:
-    def __init__(self, path: Path = _KB, gold: Path = _GOLD) -> None:
+    def __init__(self, path: Path = _KB) -> None:
         self._items: list[dict] = []
-        if path.is_file():
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, list):
-                self._items = [
-                    x
-                    for x in data
-                    if isinstance(x, dict) and x.get("question") and x.get("answer")
-                ]
-        if gold.is_file():
-            for line in gold.open(encoding="utf-8"):
-                if not line.strip():
-                    continue
-                row = json.loads(line)
-                if row.get("todo") or row.get("must_refuse"):
-                    continue
-                q = row.get("question")
-                a = row.get("expected_answer")
-                if q and a:
-                    self._items.append({"question": q, "answer": a, "id": row.get("id")})
+        if not path.is_file():
+            raise RuntimeError(f"FAQ patches not found: {path}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            self._items = [
+                x
+                for x in data
+                if isinstance(x, dict) and x.get("question") and x.get("answer")
+            ]
+
+    def __len__(self) -> int:
+        return len(self._items)
 
     def match(self, question: str, *, min_overlap: float = 0.85) -> Optional[str]:
         qn = _norm(question)
         qt = _tokens(question)
         if not qn:
             return None
-        # Exact / containment first (gold + patches)
+        # Exact match first
         for item in self._items:
             iq = item.get("question") or ""
             inorm = _norm(iq)
@@ -62,7 +60,12 @@ class FaqOverlay:
         for item in self._items:
             iq = item.get("question") or ""
             inorm = _norm(iq)
-            if inorm in qn or qn in inorm:
+            shorter, longer = sorted((inorm, qn), key=len)
+            if (
+                shorter in longer
+                and len(shorter) >= _MIN_CONTAINED_CHARS
+                and len(shorter) >= 0.6 * len(longer)
+            ):
                 # Prefer longer FAQ questions to avoid short accidental matches
                 score = 0.9 + min(len(inorm), 50) / 500.0
             else:
