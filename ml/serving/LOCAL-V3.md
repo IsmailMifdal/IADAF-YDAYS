@@ -10,7 +10,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
 1. Postgres embarqué via `serving/keep_pgserver.py` → runtime `ml/.tools/` (`pg_uri.txt`, logs)
-2. `llama-server` GGUF v3.1 → `http://127.0.0.1:8080/v1` (`-c 32768 -np 4 -b 2048 -ub 512 -fa on -cb`)
+2. `llama-server` GGUF v3.1 → `http://127.0.0.1:8090/v1` (`-c 32768 -np 4 -b 2048 -ub 512 -fa on -cb`)
 3. `ai-service` → `http://127.0.0.1:8086`
 
 Env type : [`../configs/serving.env.example`](../configs/serving.env.example).
@@ -37,7 +37,7 @@ Résultats : `ml/artifacts/results/current/` (`phase_gates_v3.json`, `bench_iada
 
 ```powershell
 .\ml\.venv\Scripts\Activate.ps1
-$env:OPENAI_BASE_URL = "http://127.0.0.1:8080/v1"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:8090/v1"
 $env:OPENAI_API_KEY = "iadaf-dev-local-key"
 $env:KMP_DUPLICATE_LIB_OK = "TRUE"
 $env:INTERNAL_JWT_SECRET = "iadaf-local-eval-jwt-secret-32b-min!!"

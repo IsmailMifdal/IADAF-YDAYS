@@ -15,7 +15,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "datasets" / "curated"
 RAW_V4 = ROOT / "datasets" / "raw" / "v4"
-GOLD_Q = ROOT / "eval" / "gold" / "questions_v1.jsonl"
 OUT = ROOT / "datasets" / "processed" / "instruct_train_v4.jsonl"
 
 SYSTEM = (
@@ -86,20 +85,6 @@ def upsample(pairs: list[tuple[str, str]], target: int, rng: random.Random) -> l
         i += 1
     rng.shuffle(out)
     return out
-
-
-def from_gold_replay(path: Path, target: int, rng: random.Random) -> list[dict]:
-    if not path.is_file():
-        return []
-    items = [json.loads(l) for l in path.open(encoding="utf-8") if l.strip()]
-    # Hold out: skip must_refuse false only? Keep all for anti-regression but note holdout in meta
-    pairs = []
-    for it in items:
-        q = (it.get("question") or "").strip()
-        a = (it.get("expected_answer") or "").strip()
-        if q and a:
-            pairs.append((q, a))
-    return upsample(pairs, target, rng)
 
 
 REFUSE_TMPL = (
@@ -270,7 +255,7 @@ def main() -> int:
     parser.add_argument(
         "--curated-only",
         action="store_true",
-        help="N'utilise que curated + gold replay (pas de raw HF)",
+        help="N'utilise que curated (pas de raw HF)",
     )
     parser.add_argument("--scale", type=float, default=1.0, help="Multiplie les cibles (0.25 = pilote)")
     args = parser.parse_args()
@@ -293,7 +278,9 @@ def main() -> int:
     buckets["docs_explain"] = upsample(
         load_qa_jsonl(CURATED / "docs_explain_v4.jsonl"), t("docs_explain"), rng
     )
-    buckets["replay_fr"] = from_gold_replay(GOLD_Q, t("replay_fr"), rng)
+    # No "replay" of eval/gold questions: a question the model was trained on
+    # cannot measure it (datasets/gold_guard.py also filters at train time).
+    buckets["replay_fr"] = []
 
     extras: list[dict] = []
     extras.extend(from_portals(RAW_V4 / "portals_ants_ameli_cleiss" / "portals.jsonl"))

@@ -5,10 +5,13 @@ import asyncio
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from app.services.llm_service import (
     GENERATION_ERROR_MESSAGE,
     UNAVAILABLE_MESSAGE,
     LLMService,
+    LLMUnavailableError,
 )
 
 
@@ -104,10 +107,24 @@ def test_a_stream_abandoned_by_its_reader_closes_the_request():
     assert completions.stream.closed
 
 
-def test_without_a_backend_the_user_gets_a_message_not_an_error():
-    assert asyncio.run(service(None).agenerate("q")) == UNAVAILABLE_MESSAGE
-    assert asyncio.run(collect(service(None).astream("q"))) == [UNAVAILABLE_MESSAGE]
+def test_chat_messages_are_sent_as_given():
+    completions = FakeCompletions()
+    messages = [{"role": "system", "content": "règles"}, {"role": "user", "content": "q"}]
+    asyncio.run(service(completions).agenerate(messages))
+    assert completions.requests[0]["messages"] == messages
 
 
-def test_a_backend_failure_is_reported_politely():
-    assert asyncio.run(service(FakeCompletions(fail=True)).agenerate("q")) == GENERATION_ERROR_MESSAGE
+def test_without_a_backend_an_error_is_raised_not_returned_as_an_answer():
+    with pytest.raises(LLMUnavailableError) as raised:
+        asyncio.run(service(None).agenerate("q"))
+    assert raised.value.user_message == UNAVAILABLE_MESSAGE
+    with pytest.raises(LLMUnavailableError):
+        asyncio.run(collect(service(None).astream("q")))
+
+
+def test_a_backend_failure_raises_and_is_not_retried():
+    completions = FakeCompletions(fail=True)
+    with pytest.raises(LLMUnavailableError) as raised:
+        asyncio.run(service(completions).agenerate("q"))
+    assert raised.value.user_message == GENERATION_ERROR_MESSAGE
+    assert len(completions.requests) == 1

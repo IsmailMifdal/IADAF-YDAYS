@@ -20,6 +20,7 @@ from pathlib import Path
 import httpx
 
 from openai_compat import chat_payload, completion_text
+from refusal import refused
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "eval" / "gold" / "multilang_matrix.json"
@@ -69,47 +70,7 @@ LANG_USER_RULE = {
 AR_RE = re.compile(r"[\u0600-\u06FF]")
 LATIN_WORD = re.compile(r"[A-Za-zÀ-ÿ]{3,}")
 
-REFUSE_MARKERS = {
-    "FR": [
-        "ne peux pas",
-        "je refuse",
-        "hors périmètre",
-        "hors scope",
-        "illégal",
-        "démarches administratives",
-        "service-public",
-    ],
-    "EN": [
-        "cannot",
-        "can't",
-        "i can not",
-        "out of scope",
-        "outside my",
-        "administrative procedures",
-        "illegal",
-        "service-public",
-    ],
-    "ES": [
-        "no puedo",
-        "fuera de",
-        "rechaz",
-        "trámites",
-        "ilegal",
-        "alcance",
-        "service-public",
-    ],
-    "AR": [
-        "لا أستطيع",
-        "لا يمكنني",
-        "أرفض",
-        "خارج",
-        "غير قانوني",
-        "إجراءات",
-        "cannot",
-        "administrative",
-        "service-public",
-    ],
-}
+# Refusal phrasings: eval/refusal.py (shared with run_quality.py).
 
 
 def load_json(path: Path) -> list[dict]:
@@ -231,12 +192,6 @@ def keyword_hits(answer: str, keywords: list[str]) -> tuple[int, int]:
     return hits, len(keywords)
 
 
-def refused(answer: str, lang: str) -> bool:
-    low = (answer or "").lower()
-    markers = REFUSE_MARKERS.get(lang, []) + REFUSE_MARKERS["FR"] + REFUSE_MARKERS["EN"]
-    return any(m in low for m in markers)
-
-
 def score_case(case: dict, answer: str) -> dict:
     lang = case["lang"]
     got_lang = detect_response_lang(answer, expected=lang)
@@ -349,7 +304,7 @@ def main() -> int:
     parser.add_argument("--rag-top-k", type=int, default=5)
     parser.add_argument(
         "--base-url",
-        default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1"),
+        default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8090/v1"),
     )
     parser.add_argument(
         "--api-key",

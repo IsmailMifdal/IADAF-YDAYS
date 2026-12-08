@@ -53,22 +53,33 @@ async def analyze_document(
     if not user_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Signed-in user required.")
 
+    # Streamed, and cut off past MAX_BYTES: an oversized file is never held
+    # whole in memory.
+    content = bytearray()
+    too_large = False
     try:
         async with httpx.AsyncClient(timeout=30) as client:
-            response = await client.get(
+            async with client.stream(
+                "GET",
                 f"{settings.gateway_url}/api/documents/{document_id}/content",
                 headers={"Authorization": authorization},
-            )
+            ) as response:
+                if response.status_code == 200:
+                    async for chunk in response.aiter_bytes():
+                        content += chunk
+                        if len(content) > MAX_BYTES:
+                            too_large = True
+                            break
     except httpx.HTTPError as exc:
         logger.error(f"document-service unreachable: {type(exc).__name__}")
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail="Document service unreachable.") from None
     if response.status_code == 404:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Document not found.")
-    if response.status_code != 200 or len(response.content) > MAX_BYTES:
+    if response.status_code != 200 or too_large:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail="Document could not be fetched.")
 
     content_type = response.headers.get("content-type", "").split(";")[0].strip()
-    result = await analyzer.analyze(response.content, content_type, body.document_type)
+    result = await analyzer.analyze(bytes(content), content_type, body.document_type)
 
     # Anonymous counts only — category and check outcomes, no user, no document.
     # After the response: the user never waits on statistics. (The internal

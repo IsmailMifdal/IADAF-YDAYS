@@ -33,6 +33,8 @@ services:
       # Pré-vérification des pièces active en développement (désactivée par
       # défaut en production, voir docker-compose.yml).
       - DOCUMENT_ANALYSIS_ENABLED=true
+      # Swagger (/docs) en développement seulement.
+      - API_DOCS_ENABLED=true
 
   user-service:
     ports:

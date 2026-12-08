@@ -1,5 +1,7 @@
+# Continual SFT stage-3b — sortie de stage-3 (ml/artifacts/lora_v5b_stage3) → lora_v5b_stage3b
+# Lancer : .\ml\training\run_train_v5b_stage.ps1 -Stage stage3b
 base_model: ml/artifacts/base_models/Ministral-3-14B-Instruct-2512-BF16-text
-resume_adapter: ml/artifacts/lora_v5b
+resume_adapter: ml/artifacts/lora_v5b_stage3
 output_name: iadaf-ministral3-14b-v5b
 version: v5b_stage3b
 track: quality_stage3b

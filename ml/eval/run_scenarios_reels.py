@@ -217,7 +217,7 @@ def score(scenario: dict, answer: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1"))
+    parser.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8090/v1"))
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "iadaf-dev-local-key"))
     parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "iadaf"))
     parser.add_argument("--out", type=Path, default=OUT)

@@ -3,7 +3,7 @@
 param(
     [string]$ModelPath = "",
     [string]$DraftPath = "",
-    [int]$Port = 8080,
+    [int]$Port = 8090,  # not 8080: the api-gateway listens there
     # parallel slots share the -c pool (e.g. 32768/4 = 8192 per conversation)
     [int]$Parallel = 4,
     [int]$CtxSize = 32768,
@@ -113,8 +113,13 @@ if ($DraftPath -and (Test-Path $DraftPath)) {
 }
 
 Push-Location $exeDir
+# llama-server logs to stderr. Under Windows PowerShell 5.1 with "Stop", a
+# redirected stderr line is raised as a NativeCommandError and kills the
+# server on its first log line: run it with "Continue" and check its exit code.
+$ErrorActionPreference = "Continue"
 try {
     & $exe @argsList
+    if ($LASTEXITCODE -ne 0) { Write-Error "llama-server exited with code $LASTEXITCODE" -ErrorAction Continue; exit $LASTEXITCODE }
 } finally {
     Pop-Location
 }

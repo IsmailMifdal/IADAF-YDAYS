@@ -1,4 +1,18 @@
-# ML IADAF — v3.1 (prod) · **v5A/v5B** (scaffold Ministral 3)
+# ML IADAF — v3.1 · **v5A/v5B** (Ministral 3) — aucun candidat prod validé
+
+> **État au 2026-12-08.** Les scores enregistrés (v3.1 comme v5B stage-3b)
+> ont été mesurés avec des questions `eval/gold` présentes dans le train :
+> ils ne mesurent pas la généralisation. Avant tout passage en prod :
+> 1. choisir **un** candidat (v3.1 Qwen3-8B ou v5B Ministral 14B) ;
+> 2. le réentraîner — `train_qlora.py` écarte désormais toute question gold
+>    ([`datasets/gold_guard.py`](datasets/gold_guard.py)) ;
+> 3. l'évaluer à travers ai-service (RAG actif) sur des questions jamais vues ;
+> 4. refaire les benchs de capacité avec un contexte de 8k (TRT était limité à 512).
+>
+> v5B par étapes : `.\ml\training\run_train_v5b_stage.ps1 -Stage stage2|stage3|stage3b`
+> (un adapter `lora_v5b_<stage>` par étape, jamais écrasé). L'adapter local
+> actuel `artifacts/lora_v5b` contient la sortie de stage-3b, déjà mélangée.
+> llama.cpp écoute sur **8090** (8080 = api-gateway).
 
 Guides : [`serving/LOCAL-V3.md`](serving/LOCAL-V3.md) · [`serving/LOCAL-V5.md`](serving/LOCAL-V5.md) · [`serving/ENGINES-V5.md`](serving/ENGINES-V5.md) · [`datasets/BRIEF-V5.md`](datasets/BRIEF-V5.md) · [`datasets/COMPARE-V5A-V5B.md`](datasets/COMPARE-V5A-V5B.md) · [`datasets/SCALE-CAPACITY-V5.md`](datasets/SCALE-CAPACITY-V5.md) · [`serving/RELEASE-V3.1.md`](serving/RELEASE-V3.1.md) · [`serving/TRTLLM-MONO-SCALE.md`](serving/TRTLLM-MONO-SCALE.md) · [`artifacts/README.md`](artifacts/README.md)
 
@@ -46,7 +60,7 @@ Capacité mesurée (RTX 5080 Laptop, TRT-LLM 1.4 NVFP4, ≥ 60 tok/s/user) : **3
 
 | Mode | Entrée | URL |
 |------|--------|-----|
-| Local qualité | `start-local-v3_1.ps1` / `llama-iadaf.ps1` | `http://127.0.0.1:8080/v1` → ai-service `:8086` |
+| Local qualité | `start-local-v3_1.ps1` / `llama-iadaf.ps1` | `http://127.0.0.1:8090/v1` → ai-service `:8086` |
 | Multi-user | `_wsl_serve_iadaf_nvfp4.sh` | `http://127.0.0.1:8000/v1` |
 | Env type | `configs/serving.env.example` | copier vers `ai-service/.env` |
 

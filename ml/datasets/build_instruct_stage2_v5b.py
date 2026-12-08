@@ -120,15 +120,9 @@ def main() -> int:
     ):
         pairs.extend(load_qa(CURATED / name))
 
-    # Gold docs KOs as soft targets
-    gold = ROOT / "eval" / "gold" / "documents_v3.jsonl"
-    for line in gold.read_text(encoding="utf-8").splitlines() if gold.is_file() else []:
-        row = json.loads(line)
-        if row.get("id") in {"d014", "d017", "d026", "d030", "d031", "d035"}:
-            q = (row.get("question") or "").strip()
-            a = (row.get("expected_answer") or "").strip()
-            if q and a:
-                pairs.append((q, a))
+    # eval/gold answers are NOT added here: training on the answer key made
+    # the docs eval meaningless. Curated pairs that repeat a gold question are
+    # also dropped at train time (datasets/gold_guard.py).
 
     ko_rows = upsample(pairs, args.ko_target, rng)
     v5_rows = sample_v5(V5, args.v5_sample, rng)

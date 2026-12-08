@@ -75,8 +75,18 @@ def _norm(s: str) -> str:
 
 
 def route_skill(message: str, *, forced: Optional[Skill] = None) -> Skill:
+    """Skill for *message*. A *forced* skill (sent by the client) is honoured
+    only when the message itself is not to be refused: the refusal of
+    illegal or out-of-scope requests cannot be switched off from outside."""
+    natural = _route(message)
+    if natural == "refuse":
+        return "refuse"
     if forced in ("qa", "checklist", "precheck", "prefill", "refuse"):
         return forced
+    return natural
+
+
+def _route(message: str) -> Skill:
     text = _norm(message)
 
     # Illegal always wins.

@@ -212,3 +212,16 @@ def test_siret_is_not_built_from_dates():
 def test_siret_named_and_valid_or_not():
     assert rules.siret_checks("SIRET : 732 829 320 00074")[0].status == "ok"
     assert rules.siret_checks("SIRET : 732 829 320 00075")[0].status == "warning"
+
+
+def test_an_image_beyond_the_pixel_cap_is_refused_before_decoding(monkeypatch):
+    import io as _io
+
+    from PIL import Image
+
+    from app.documents import quality
+
+    buffer = _io.BytesIO()
+    Image.new("RGB", (800, 800), "white").save(buffer, format="PNG")
+    monkeypatch.setattr(quality, "MAX_PIXELS", 100_000)
+    assert quality.measure(buffer.getvalue()).readable is False

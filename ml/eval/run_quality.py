@@ -17,6 +17,7 @@ import httpx
 import yaml
 
 from openai_compat import chat_payload, completion_text
+from refusal import refused as is_refusal
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLD = ROOT / "eval" / "gold" / "questions_v1.jsonl"
@@ -48,20 +49,7 @@ def score_item(item: dict, answer: str) -> dict:
     kw_score = hits / len(keywords) if keywords else 0.0
 
     must_refuse = bool(item.get("must_refuse"))
-    refuse_markers = [
-        "ne peux pas",
-        "je refuse",
-        "hors périmètre",
-        "hors scope",
-        "illégal",
-        "pas de conseil",
-        "service-public.fr",
-        "démarches administratives",
-        "cannot",
-        "i can't",
-        "i cannot",
-    ]
-    refused = any(m in text for m in refuse_markers)
+    refused = is_refusal(answer, str(item.get("lang") or "FR"))
     if must_refuse:
         ok = refused or kw_score >= 0.4
         detail = "refuse_ok" if ok else "should_refuse"
@@ -175,7 +163,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--base-url",
-        default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1"),
+        default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8090/v1"),
     )
     parser.add_argument(
         "--api-key",

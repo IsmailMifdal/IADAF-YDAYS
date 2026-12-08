@@ -34,7 +34,7 @@ Critères Phase B : ≥ 18/20 OK manuels + qualité auto ≥ 90 % + Hit@3 ≥ 90
 Relancer :
 
 ```powershell
-$env:OPENAI_BASE_URL='http://127.0.0.1:8080/v1'
+$env:OPENAI_BASE_URL='http://127.0.0.1:8090/v1'
 $env:OPENAI_API_KEY='iadaf-dev-local-key'
 $env:KMP_DUPLICATE_LIB_OK='TRUE'
 .\ml\.venv\Scripts\python.exe ml\eval\run_scenarios_reels.py

@@ -58,7 +58,7 @@ def main() -> int:
     parser.add_argument("--thresholds", type=Path, default=THRESHOLDS)
     parser.add_argument(
         "--base-url",
-        default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1"),
+        default=os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:8090/v1"),
     )
     parser.add_argument(
         "--api-key",

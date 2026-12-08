@@ -38,11 +38,17 @@ class FakeGateway:
     async def __aexit__(self, *exc):
         return False
 
-    async def get(self, url, headers):
+    def _document(self, url):
         doc_id = url.rsplit("/", 2)[-2]
         if doc_id not in self.documents:
             return _Response(404, b"", {})
         return _Response(200, self.documents[doc_id], {"content-type": "application/pdf"})
+
+    async def get(self, url, headers):
+        return self._document(url)
+
+    def stream(self, method, url, headers):
+        return _Streamed(self._document(url))
 
     async def post(self, url, headers, json):
         self.stats_posts.append(json)
@@ -55,6 +61,23 @@ class _Response:
 
     def raise_for_status(self):
         pass
+
+    async def aiter_bytes(self):
+        for start in range(0, len(self.content), 4096):
+            yield self.content[start:start + 4096]
+
+
+class _Streamed:
+    """``async with client.stream(...) as response``."""
+
+    def __init__(self, response):
+        self.response = response
+
+    async def __aenter__(self):
+        return self.response
+
+    async def __aexit__(self, *exc):
+        return False
 
 
 @pytest.fixture
@@ -112,3 +135,12 @@ def test_stats_carry_no_identity(client):
     assert set(sent) == {"category", "checks"}
     assert all(set(check) == {"id", "status"} for check in sent["checks"])
     assert "u1" not in str(sent) and doc_id not in str(sent) and "2031" not in str(sent)
+
+
+def test_an_oversized_document_is_cut_off(client):
+    doc_id = str(uuid.uuid4())
+    FakeGateway.documents[doc_id] = b"%PDF" + b"0" * (document_analysis.MAX_BYTES + 1)
+
+    response = analyze(client, doc_id, token("u1"))
+
+    assert response.status_code == 502

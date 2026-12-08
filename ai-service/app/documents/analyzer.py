@@ -1,5 +1,6 @@
 """Pre-check of one filed document: quality, then reading, then rules."""
 
+import asyncio
 import io
 from dataclasses import dataclass, field
 from datetime import date
@@ -62,7 +63,9 @@ async def analyze(
     checks += rules.chemin_label_checks(document_type, allowed_labels)
 
     if content_type == "application/pdf":
-        text = _pdf_text(content)
+        # pypdf and Pillow are CPU-bound: off the event loop, or every other
+        # request (health checks included) waits for this file.
+        text = await asyncio.to_thread(_pdf_text, content)
         if text is None:
             return Analysis(kind, "error", [Check("readable", "error",
                                                   "Fichier PDF illisible, protégé ou endommagé : déposez-en une autre copie.")])
@@ -70,7 +73,7 @@ async def analyze(
         if len(text.strip()) < _MIN_TEXT_CHARS:
             text = None  # a scan: only OCR can read it
     else:
-        measured = quality.measure(content)
+        measured = await asyncio.to_thread(quality.measure, content)
         if not measured.readable:
             return Analysis(kind, "error", [Check("readable", "error",
                                                   "Image illisible ou endommagée : déposez-en une autre.")])

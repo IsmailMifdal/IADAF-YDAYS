@@ -90,7 +90,7 @@ Serve the specialized 7B with llama-server (not Strata MoE):
 
   .\\ml\\serving\\llama-iadaf.ps1 -ModelPath "{gguf_path}"
 
-Point IADAF / eval at http://127.0.0.1:8080/v1 (same OPENAI_* env as Strata).
+Point IADAF / eval at http://127.0.0.1:8090/v1 (same OPENAI_* env as Strata).
 """
     )
     return 0

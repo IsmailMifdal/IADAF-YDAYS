@@ -533,7 +533,9 @@ def from_v2_instruct(path: Path, limit: int | None, rng: random.Random) -> list[
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gold-repeats", type=int, default=40)
+    # 0: eval/gold questions are for measuring, not training (datasets/gold_guard.py
+    # drops them at train time anyway). The historical v3.1 run used 40.
+    parser.add_argument("--gold-repeats", type=int, default=0)
     parser.add_argument("--yssf-limit", type=int, default=None, help="Max fiches yssf (2 SFT/fiche)")
     parser.add_argument("--wildguard-limit", type=int, default=4000)
     parser.add_argument("--aegis-limit", type=int, default=3000)

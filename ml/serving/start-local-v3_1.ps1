@@ -1,7 +1,7 @@
 ﻿# Stack locale max qualité/perf — GGUF v3.1 + Postgres embarqué + ai-service
 param(
     [string]$Gguf = "",
-    [int]$LlamaPort = 8080,
+    [int]$LlamaPort = 8090,  # not 8080: the api-gateway listens there
     [int]$AiPort = 8086
 )
 

@@ -188,7 +188,7 @@ def quantize_nvfp4() -> None:
         "quant": "NVFP4",
         "cfg": CFG_NAME,
         "calib_size": CALIB_SIZE,
-        "serve": f"trtllm-serve serve {OUT} --host 0.0.0.0 --port 8000 --trust_remote_code",
+        "serve": f"trtllm-serve serve {OUT} --host 127.0.0.1 --port 8000 --trust_remote_code",
     }
     (OUT / "iadaf_nvfp4.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print("NVFP4_OK", OUT, flush=True)

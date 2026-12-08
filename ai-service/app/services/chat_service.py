@@ -48,6 +48,25 @@ STREAM_ERROR_MESSAGE = (
     "si le problème persiste, consultez service-public.fr."
 )
 
+FAQ_SOURCE = "quality_v3_patches.json"
+
+
+def _faq_answer(message: str, lang: str, skill_result: Dict[str, object]) -> Optional[str]:
+    """Curated answer for a known question, or None.
+
+    French only (the patches are written in French), and never when the
+    question comes with a dossier state: a canned answer would ignore it.
+    """
+    if lang != "FR" or skill_result.get("prompt_state"):
+        return None
+    return faq_overlay.match(message)
+
+
+def _with_state(message: str, skill_result: Dict[str, object]) -> str:
+    """The question as the model sees it: dossier state first, when any."""
+    state_block = skill_result.get("prompt_state")
+    return f"{state_block}\n\nQuestion: {message}" if state_block else message
+
 
 class ChatService:
     """Handles multi-turn conversations using RAG for answer generation."""
@@ -90,17 +109,15 @@ class ChatService:
         )
         sources: List[str] = []
         if skill_result.get("needs_llm"):
-            # The patches are written in French: only answer French questions.
-            faq = faq_overlay.match(message) if lang == "FR" else None
+            faq = _faq_answer(message, lang, skill_result)
             if faq:
-                answer = faq
-                sources = ["quality_v3_patches.json"]
+                answer, sources = faq, [FAQ_SOURCE]
             else:
-                question = message
-                state_block = skill_result.get("prompt_state")
-                if state_block:
-                    question = f"{state_block}\n\nQuestion: {message}"
-                result = await rag_service.aquery(question=question, language=lang)
+                result = await rag_service.aquery(
+                    question=_with_state(message, skill_result),
+                    language=lang,
+                    retrieval_query=message,
+                )
                 answer = result["answer"]
                 sources = result.get("sources", [])
         else:
@@ -171,18 +188,29 @@ class ChatService:
                 }
                 return
 
+            faq = _faq_answer(message, lang, skill_result)
+            if faq:
+                # Same answer as chat(): the two routes must not disagree.
+                self._add_answer(session, conversation, faq)
+                await session.commit()
+                yield "token", {"text": faq}
+                yield "done", {
+                    "sources": [FAQ_SOURCE],
+                    "skill": skill_result.get("skill"),
+                    "dossier_state": skill_result.get("dossier_state"),
+                }
+                return
+
             pieces: List[str] = []
             try:
-                question = message
-                state_block = skill_result.get("prompt_state")
-                if state_block:
-                    question = f"{state_block}\n\nQuestion: {message}"
-                prompt, sources = await rag_service.prepare(question, lang)
+                prompt, sources = await rag_service.prepare(
+                    _with_state(message, skill_result), lang, retrieval_query=message
+                )
                 async for piece in llm_service.astream(prompt):
                     pieces.append(piece)
                     yield "token", {"text": piece}
             except Exception as exc:  # noqa: BLE001
-                logger.error(f"Chat stream error — conversation={conversation.id}: {exc}")
+                logger.error(f"Chat stream error — conversation={conversation.id}: {type(exc).__name__}")
                 yield "error", {"message": STREAM_ERROR_MESSAGE}
                 return
 

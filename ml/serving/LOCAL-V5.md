@@ -55,7 +55,7 @@ Ne pas servir un second modèle VL lourd sur le même 16 Go en parallèle du cha
 ## Eval smoke
 
 ```powershell
-$env:OPENAI_BASE_URL = "http://127.0.0.1:8080/v1"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:8090/v1"
 $env:OPENAI_API_KEY = "iadaf-dev-local-key"
 python ml/eval/run_docs.py
 python ml/eval/run_skills.py

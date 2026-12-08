@@ -16,6 +16,10 @@ BRIGHT_MEAN = 225
 BLUR_VARIANCE = 60.0
 # Measures run on a reduced copy: stable across camera resolutions, and fast.
 _ANALYSIS_SIDE_PX = 1000
+# Largest image decoded (~50 MP phones, with margin). Beyond, a file is
+# refused before decoding: a small compressed "bomb" can expand to gigabytes,
+# and the service runs with a 2 GB memory limit.
+MAX_PIXELS = 80_000_000
 
 
 @dataclass(frozen=True)
@@ -44,12 +48,17 @@ class ImageQuality:
 
 
 def measure(content: bytes) -> ImageQuality:
+    """Synchronous and CPU-bound: call it from a worker thread."""
     try:
         with Image.open(io.BytesIO(content)) as image:
+            width, height = image.size  # from the header, nothing decoded yet
+            if width * height > MAX_PIXELS:
+                return ImageQuality(readable=False)
+            # JPEG: decode directly at reduced size, a fraction of the memory.
+            image.draft("L", (_ANALYSIS_SIDE_PX * 2, _ANALYSIS_SIDE_PX * 2))
             image.load()
-            width, height = image.size
             gray = image.convert("L")
-    except (UnidentifiedImageError, OSError, ValueError):
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         return ImageQuality(readable=False)
 
     gray.thumbnail((_ANALYSIS_SIDE_PX, _ANALYSIS_SIDE_PX))

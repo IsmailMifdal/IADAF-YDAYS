@@ -20,6 +20,9 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "datasets"))
+from gold_guard import filter_rows  # noqa: E402 — after the path setup
+
 DEFAULT_CONFIG = ROOT / "configs" / "model.yaml"
 DEFAULT_DATA = ROOT / "datasets" / "processed" / "instruct_train.jsonl"
 DEFAULT_OUT = ROOT / "artifacts" / "lora"
@@ -45,6 +48,13 @@ def load_config(path: Path) -> dict:
             if c.is_dir() or c.is_file():
                 cfg["base_model"] = str(c.resolve())
                 break
+    # resume_adapter: same "ml/..." convention, whatever the working directory.
+    resume = (cfg.get("resume_adapter") or "").strip()
+    if resume and not Path(resume).is_dir():
+        rel = resume.replace("\\", "/")
+        rel = rel[3:] if rel.startswith("ml/") else rel
+        if (ROOT / rel).is_dir():
+            cfg["resume_adapter"] = str((ROOT / rel).resolve())
     return cfg
 
 
@@ -58,6 +68,12 @@ def load_jsonl_messages(path: Path) -> list[dict]:
             rows.append(json.loads(line))
     if not rows:
         raise SystemExit(f"Empty dataset: {path}. Run datasets/build_instruct.py first.")
+    # Evaluation questions never reach training (datasets/gold_guard.py).
+    if os.environ.get("IADAF_ALLOW_GOLD_OVERLAP") != "1":
+        rows, dropped = filter_rows(rows)
+        print(f"gold_guard: {dropped} example(s) repeating an eval/gold question dropped")
+        if not rows:
+            raise SystemExit(f"Nothing left to train on in {path} once gold questions are removed.")
     return rows
 
 

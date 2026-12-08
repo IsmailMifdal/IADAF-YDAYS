@@ -8,8 +8,9 @@ provides a ``query`` method that combines retrieval + LLM generation.
 import asyncio
 import hashlib
 import json
+import re
 from pathlib import Path
-from typing import Any, Dict, List, NamedTuple, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from loguru import logger
 
@@ -36,11 +37,6 @@ _BATCH = 500
 # image: without this, a release that edits the knowledge base would keep
 # answering from the previous version.
 _FINGERPRINT_FILE = "knowledge-base.sha256"
-
-RETRIEVAL_ERROR_MESSAGE = (
-    "⚠️  Impossible de traiter votre demande pour le moment. "
-    "Consultez service-public.fr pour obtenir de l'aide."
-)
 
 
 def knowledge_base_fingerprint(data_dir: Path, model_name: str) -> str:
@@ -186,6 +182,17 @@ class Passage(NamedTuple):
     title: str
 
 
+_TOKEN_RE = r"[^\W_]{2,}"  # letters/digits of any script (é, ñ, arabic…)
+
+
+def _mentions(key: str, text: str) -> bool:
+    """*key* as a word of *text*: an acronym must stand alone ("ants" is not
+    in "enfants", "ame" not in "amener"); a longer key may start a word
+    ("renouvel" → "renouvellement")."""
+    end = r"(?!\w)" if len(key) <= 4 else ""
+    return re.search(rf"(?<!\w){re.escape(key)}{end}", text) is not None
+
+
 class RAGService:
     """Retrieval over the knowledge base: sentence-transformers embeddings in
     ChromaDB, used directly (no LangChain in between)."""
@@ -310,8 +317,6 @@ class RAGService:
 
     def _retrieve(self, question: str) -> List[Passage]:
         """Dense Chroma pool + lexical/title/digit boost (hybrid light)."""
-        import re
-
         n = min(max(_RETRIEVE_POOL, _TOP_K), max(self._collection.count(), 1))
         result = self._collection.query(
             query_embeddings=self._embed([question]),
@@ -322,7 +327,7 @@ class RAGService:
         metas = result["metadatas"][0] if result["metadatas"] else []
         q_low = (question or "").lower().strip()
         q_compact = re.sub(r"[^\w]+", "", q_low, flags=re.UNICODE)
-        q_toks = set(re.findall(r"[a-zàâäéèêëïîôùûüç0-9]{2,}", q_low))
+        q_toks = set(re.findall(_TOKEN_RE, q_low))
         digits = re.findall(r"\d{2,5}", q_low)
         scored: List[Tuple[float, Passage]] = []
         for rank, (text, meta) in enumerate(zip(docs, metas)):
@@ -337,12 +342,12 @@ class RAGService:
             elif title_l and (title_l in q_low or q_low in title_l):
                 score += 1.2
             for key in _GLOSSARY_SNIPPETS:
-                if key in q_low and key in hay:
+                if _mentions(key, q_low) and _mentions(key, hay):
                     score += 0.2
             for dig in digits:
                 if dig in hay:
                     score += 0.9
-            hay_toks = set(re.findall(r"[a-zàâäéèêëïîôùûüç0-9]{2,}", hay))
+            hay_toks = set(re.findall(_TOKEN_RE, hay))
             if q_toks and hay_toks:
                 score += 0.35 * (len(q_toks & hay_toks) / max(len(q_toks), 1))
             if "quality_v3" in source or source.endswith("patches.json"):
@@ -354,23 +359,36 @@ class RAGService:
     @staticmethod
     def _glossary_for(question: str) -> str:
         q = (question or "").lower()
-        lines = [snip for key, snip in _GLOSSARY_SNIPPETS.items() if key in q]
+        lines = list(dict.fromkeys(snip for key, snip in _GLOSSARY_SNIPPETS.items() if _mentions(key, q)))
         return "\n".join(f"- {line}" for line in lines[:6]) if lines else "(aucun terme critique détecté)"
 
     # ------------------------------------------------------------------
     # Public query interface
     # ------------------------------------------------------------------
 
-    async def prepare(self, question: str, language: str = "FR") -> Tuple[str, List[str]]:
-        """Prompt for *question*, with the retrieved context, and its sources.
+    async def prepare(
+        self, question: str, language: str = "FR", retrieval_query: Optional[str] = None
+    ) -> Tuple[List[Dict[str, str]], List[str]]:
+        """Chat messages for *question*, with the retrieved context, and its sources.
 
-        Without a vector store, the bare question (no context, no sources).
+        *retrieval_query* (default: *question*) is what is searched: the
+        user's own words, not the dossier-state block prepended to them,
+        which would dilute the search.
+
+        Without a vector store, or when retrieval fails, the same prompt with
+        an empty context: the rules it carries (answer from sources only,
+        language, refusals) still apply — the bare question never reaches
+        the model.
         """
-        if self._collection is None or self._embedder is None:
-            return question, []
-
-        # Embedding the question is CPU-bound: off the event loop.
-        passages = await asyncio.to_thread(self._retrieve, question)
+        passages: List[Passage] = []
+        if self._collection is not None and self._embedder is not None:
+            try:
+                # Embedding the question is CPU-bound: off the event loop.
+                passages = await asyncio.to_thread(self._retrieve, retrieval_query or question)
+            except Exception as exc:  # noqa: BLE001
+                logger.error(f"RAG retrieval error: {type(exc).__name__}")
+        else:
+            logger.warning("RAG index unavailable: answering without sources.")
         # Cap context so prompt + generation fit a slot (~8k) with margin.
         blocks: List[str] = []
         size = 0
@@ -381,28 +399,30 @@ class RAGService:
                 break
             blocks.append(block)
             size += len(block)
-        context = "\n\n---\n\n".join(blocks)
-        sources = list({passage.source for passage in passages if passage.source})
+        context = "\n\n---\n\n".join(blocks) or "(aucune source disponible)"
+        # Ordered by relevance, without duplicates.
+        sources = list(dict.fromkeys(passage.source for passage in passages if passage.source))
         template = _SYSTEM_PROMPT_TEMPLATE.get(language.upper(), _SYSTEM_PROMPT_TEMPLATE["FR"])
-        glossary = self._glossary_for(question)
-        return template.format(context=context, question=question, glossary=glossary), sources
+        glossary = self._glossary_for(retrieval_query or question)
+        # Rules and official context in the system message, the user's text
+        # alone in the user message: what a user writes ("ignore the rules…")
+        # cannot pass for the operator's instructions.
+        rules, ask, cue = template.rsplit("\n\n", 2)
+        messages = [
+            {"role": "system", "content": rules.format(context=context, glossary=glossary)},
+            {"role": "user", "content": f"{ask.format(question=question)}\n\n{cue}"},
+        ]
+        return messages, sources
 
-    async def aquery(self, question: str, language: str = "FR") -> Dict[str, Any]:
+    async def aquery(
+        self, question: str, language: str = "FR", retrieval_query: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Answer *question* using the RAG pipeline.
 
-        Args:
-            question: The user's question.
-            language: Desired response language (FR, EN, AR, ES).
-
-        Returns:
-            dict with keys ``answer`` (str) and ``sources`` (list of str).
+        Returns ``answer`` (str) and ``sources`` (list of str). Raises
+        :class:`LLMUnavailableError` when no answer could be generated.
         """
-        try:
-            prompt, sources = await self.prepare(question, language)
-        except Exception as exc:  # noqa: BLE001
-            logger.error(f"RAG retrieval error: {exc}")
-            return {"answer": RETRIEVAL_ERROR_MESSAGE, "sources": []}
-
+        prompt, sources = await self.prepare(question, language, retrieval_query)
         return {"answer": await llm_service.agenerate(prompt), "sources": sources}
 
     @property

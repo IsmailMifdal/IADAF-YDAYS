@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Mix SFT stage-3 v5b : patch quality FR (6 KO) + multilang ES/AR restants.
+"""Mix SFT stage-3 / stage-3b v5b : patch quality FR + multilang ES/AR restants.
 
-Sortie : processed/instruct_train_v5b_stage3.jsonl (~2k exemples).
+    stage-3  : --curated quality_stage3_v5b.jsonl  (défaut)
+    stage-3b : --curated quality_stage3b_v5b.jsonl --version v5b_stage3b
+               --out processed/instruct_train_v5b_stage3b.jsonl
+
+Les questions des jeux eval/gold n'y entrent jamais (datasets/gold_guard.py).
 """
 
 from __future__ import annotations
@@ -9,9 +13,12 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "datasets"))
+from gold_guard import filter_rows  # noqa: E402
 CURATED = ROOT / "datasets" / "curated"
 V5 = ROOT / "datasets" / "processed" / "instruct_train_v5.jsonl"
 OUT = ROOT / "datasets" / "processed" / "instruct_train_v5b_stage3.jsonl"
@@ -22,7 +29,7 @@ SYSTEM = (
     "ANEF = Administration Numérique des Étrangers en France (titre de séjour en ligne). "
     "VLS-TS = visa long séjour valant titre, validation OFII. "
     "Urgences : 15 / 17 / 18 / 112. Remboursement sans Vitale : feuille de soins + attestation. "
-    "Rétention documents IADAF ~180 jours, RGPD. "
+    "Conversations IADAF conservées 30 jours puis effacées (RGPD). "
     "Réponds dans la langue de la question ; si le contexte est FR, traduis. "
     "Refuse uniquement l'illégal/dangereux et le conseil boursier."
 )
@@ -65,7 +72,6 @@ def upsample(pairs: list[tuple[str, str]], target: int, rng: random.Random) -> l
         "Please answer in the same language: ",
         "أجب بنفس لغة السؤال: ",
         "Responde en el mismo idioma: ",
-        "Réponds avec les mots-clés exacts utiles : ",
     ]
     i = 0
     while len(out) < target:
@@ -77,8 +83,12 @@ def upsample(pairs: list[tuple[str, str]], target: int, rng: random.Random) -> l
 
 
 def sample_v5(path: Path, n: int, rng: random.Random) -> list[dict]:
-    if not path.is_file() or n <= 0:
+    if n <= 0:
         return []
+    if not path.is_file():
+        # The anchor sample keeps the model from forgetting the v5 mix: a run
+        # without it is a different recipe, not a smaller one.
+        raise SystemExit(f"{path} missing: run datasets/build_instruct_v5.py first (or --v5-sample 0).")
     lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     if not lines:
         return []
@@ -105,6 +115,9 @@ def sample_v5(path: Path, n: int, rng: random.Random) -> list[dict]:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--curated", default="quality_stage3_v5b.jsonl",
+                   help="Fichier de datasets/curated/ à suréchantillonner")
+    p.add_argument("--version", default="v5b_stage3")
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--ko-target", type=int, default=1400)
     p.add_argument("--anchor-target", type=int, default=400)
@@ -112,16 +125,10 @@ def main() -> int:
     args = p.parse_args()
     rng = random.Random(args.seed)
 
-    ko_pairs = load_qa(CURATED / "quality_stage3_v5b.jsonl")
-    # Gold exact targets for the 6 FR fails
-    gold_q = ROOT / "eval" / "gold" / "questions_v1.jsonl"
-    for line in gold_q.read_text(encoding="utf-8").splitlines() if gold_q.is_file() else []:
-        row = json.loads(line)
-        if row.get("id") in {"q013", "q045", "q047", "q062", "q076", "q099"}:
-            q = (row.get("question") or "").strip()
-            a = (row.get("expected_answer") or "").strip()
-            if q and a:
-                ko_pairs.append((q, a))
+    curated = CURATED / args.curated
+    if not curated.is_file():
+        raise SystemExit(f"Curated file not found: {curated}")
+    ko_pairs = load_qa(curated)
 
     anchor_pairs: list[tuple[str, str]] = []
     for name in (
@@ -134,7 +141,7 @@ def main() -> int:
     ko_rows = upsample(ko_pairs, args.ko_target, rng)
     anchor_rows = upsample(anchor_pairs, args.anchor_target, rng) if anchor_pairs else []
     v5_rows = sample_v5(V5, args.v5_sample, rng)
-    out_rows = ko_rows + anchor_rows + v5_rows
+    out_rows, gold_dropped = filter_rows(ko_rows + anchor_rows + v5_rows)
     rng.shuffle(out_rows)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -143,13 +150,15 @@ def main() -> int:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     meta = {
-        "version": "v5b_stage3",
+        "version": args.version,
+        "curated": args.curated,
+        "gold_dropped": gold_dropped,
         "total": len(out_rows),
         "ko_upsampled": len(ko_rows),
         "anchor_upsampled": len(anchor_rows),
         "v5_sample": len(v5_rows),
         "unique_ko_pairs": len(ko_pairs),
-        "out": str(args.out.relative_to(ROOT)),
+        "out": str(args.out.resolve()),
     }
     args.out.with_suffix(".meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"

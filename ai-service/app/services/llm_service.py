@@ -9,7 +9,7 @@ vulnerabilities, for three function calls.
 """
 
 import time
-from typing import AsyncIterator, Optional
+from typing import AsyncIterator, Dict, List, Optional, Union
 
 import httpx
 from loguru import logger
@@ -18,6 +18,10 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpe
 from app.core.config import settings
 
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+
+# A bare prompt (sent as one user message) or a full list of chat messages.
+Prompt = Union[str, List[Dict[str, str]]]
+
 
 class LLMUnavailableError(Exception):
     """No answer could be generated: no backend, or the backend failed.
@@ -116,7 +120,7 @@ class LLMService:
         self._model = settings.openai_model
         logger.info(f"OpenAI-compatible backend ready — model: {self._model} @ {base_url}")
 
-    async def _agenerate_httpx(self, prompt: str) -> str:
+    async def _agenerate_httpx(self, prompt: Prompt) -> str:
         """Fallback when the OpenAI SDK fails (e.g. AppLocker blocking jiter)."""
         headers = {"Authorization": f"Bearer {self._http_key}"}
         payload = self._request(prompt, False)
@@ -142,16 +146,17 @@ class LLMService:
     # blocking LLM call (up to OPENAI_TIMEOUT_SECONDS) froze every other
     # request meanwhile, health checks included.
 
-    def _request(self, prompt: str, stream: bool) -> dict:
+    def _request(self, prompt: Prompt, stream: bool) -> dict:
+        messages = [{"role": "user", "content": prompt}] if isinstance(prompt, str) else prompt
         return {
             "model": self._model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": messages,
             "temperature": self._temperature,
             "max_tokens": self._max_tokens,
             "stream": stream,
         }
 
-    async def agenerate(self, prompt: str) -> str:
+    async def agenerate(self, prompt: Prompt) -> str:
         """Generate a text response for *prompt*.
 
         Raises :class:`LLMUnavailableError` when no backend is configured or
@@ -177,8 +182,11 @@ class LLMService:
             except Exception as exc2:  # noqa: BLE001
                 logger.error(f"LLM generation error: {_describe(exc2)}")
                 raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, _describe(exc2)) from None
+        except Exception as exc:  # noqa: BLE001 — anything else: no answer, no retry
+            logger.error(f"LLM generation error: {_describe(exc)}")
+            raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, _describe(exc)) from None
 
-    async def astream(self, prompt: str) -> AsyncIterator[str]:
+    async def astream(self, prompt: Prompt) -> AsyncIterator[str]:
         """Yield the response to *prompt* piece by piece, as it is generated.
 
         Raises :class:`LLMUnavailableError` without a backend. A backend error
