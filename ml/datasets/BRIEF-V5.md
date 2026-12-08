@@ -74,8 +74,10 @@ Décision A vs B : [`COMPARE-V5A-V5B.md`](COMPARE-V5A-V5B.md).
 
 ## Checklist
 
-- [ ] Train smoke A puis B (`-MaxSteps 20`)
-- [ ] Full train A + B, export GGUF
-- [ ] `run_docs` + `run_quality` + `run_skills` sur chaque track
-- [ ] Bench tok/s/**user** avec prompt docs (contexte chargé)
-- [ ] Remplir matrice [`COMPARE-V5A-V5B.md`](COMPARE-V5A-V5B.md) → go track
+- [x] Train smoke A puis B (`-MaxSteps 20`)
+- [x] Full train A + B, export GGUF (+ v4)
+- [x] `run_docs` + `run_quality` + `run_skills` sur chaque track
+- [x] Bench tok/s/**user** avec prompt docs (contexte chargé) — v5b ~82 t/s @ ~6k pt
+- [x] Remplir matrice [`COMPARE-V5A-V5B.md`](COMPARE-V5A-V5B.md) → **go V5B**
+- [ ] (Reporté) Matrice arch-scale 256/512 + vLLM / NVFP4 — voir `ARCH-SCALE-PLAN-V5.md`
+- [ ] (Reporté) Push HF `iadaf/models-v5`

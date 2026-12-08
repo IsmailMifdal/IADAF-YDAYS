@@ -2,21 +2,26 @@
 # Base BF16 Instruct (pas le checkpoint FP8)
 # Cible: RTX 5080 Laptop 16 Go — chemin « maximiser la qualité »
 # Réf. datasets/BRIEF-V5.md
-base_model: mistralai/Ministral-3-14B-Instruct-2512-BF16
-# Prefetch local : ml/artifacts/base_models/Ministral-3-14B-Instruct-2512-BF16
-# Alt. Unsloth: unsloth/Ministral-3-14B-Instruct-2512
+# Text-only export (consolidated multimodal → Ministral3ForCausalLM)
+# Rebuild: python ml/artifacts/base_models/export_ministral_text.py --only v5b
+base_model: ml/artifacts/base_models/Ministral-3-14B-Instruct-2512-BF16-text
+# Raw multimodal BF16: ml/artifacts/base_models/Ministral-3-14B-Instruct-2512-BF16
+# HF: mistralai/Ministral-3-14B-Instruct-2512-BF16
+
 output_name: iadaf-ministral3-14b-v5b
 version: v5b
 track: quality
 
-# 14B sur 16 Go : 2048 défaut ; docs longs = chunks côté ai-service
-max_seq_length: 2048
+# 14B sur 16 Go : 2048 saturait la VRAM (~15.9/16.3 Go) → ~250 s/step (thrashing).
+# 1024 laisse de la marge ; docs longs = chunks côté ai-service.
+max_seq_length: 1024
 load_in_4bit: true
 gradient_checkpointing: true
 
 lora:
-  r: 32
-  alpha: 64
+  # r=32 + seq 2048 trop lourd sur 16 Go ; r=16 garde le ratio alpha/r
+  r: 16
+  alpha: 32
   dropout: 0.05
   target_modules:
     - q_proj
@@ -36,9 +41,11 @@ training:
   weight_decay: 0.01
   logging_steps: 10
   save_steps: 200
+  save_total_limit: 2
   seed: 42
   bf16: true
-  optim: adamw_8bit
+  # paged_* évite OOM sur états d'optimiseur en bordure VRAM
+  optim: paged_adamw_8bit
 
 export:
   gguf_quant: Q4_K_M

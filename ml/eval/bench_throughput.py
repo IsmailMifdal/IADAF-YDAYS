@@ -19,10 +19,27 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts" / "results" / "current" / "bench_throughput.json"
 
-PROMPT = (
+PROMPT_SHORT = (
     "Tu es assistant IADAF. Explique pas a pas: affiliation CPAM, demande CAF/APL, "
     "renouvellement titre de sejour ANEF, justificatif de domicile, RIB. "
     "Structure en sections courtes avec sources officielles."
+)
+
+# ~2–3k tokens once tokenized: OCR-like pad + precheck question (SLA « avec doc »).
+_DOC_PAD = (
+    "Justificatif de domicile — Facture énergie EDF\n"
+    "Nom: Dupont Marie\nAdresse: 12 rue de la Paix, 75002 Paris\n"
+    "Date facture: 15/09/2026\nN° client: 9876543210\n"
+    "Montant TTC: 87,42 EUR\nPériode: 01/08/2026–31/08/2026\n"
+    "Mentions: titulaire = occupant ; attestation valable pour démarches préfectorales.\n"
+)
+PROMPT_DOCS = (
+    "Document utilisateur (extrait OCR):\n---\n"
+    + (_DOC_PAD * 45)
+    + "---\n"
+    "Contrôle code: {\"valid\": true, \"errors\": []}\n\n"
+    "Question: ce justificatif est-il PRÊT pour une demande ANEF / préfecture ? "
+    "Liste aussi 2 pièces souvent manquantes. Réponse structurée, sans inventer de CERFA."
 )
 
 # Shared CA context: avoid "Too many open files" when spinning thousands of Clients.
@@ -30,13 +47,13 @@ _SSL_CTX = ssl.create_default_context(cafile=certifi.where())
 _TLS = threading.local()
 
 
-def one(client: httpx.Client, base: str, max_tokens: int) -> dict:
+def one(client: httpx.Client, base: str, max_tokens: int, prompt: str) -> dict:
     t0 = time.perf_counter()
     r = client.post(
         f"{base.rstrip('/')}/chat/completions",
         json={
             "model": "iadaf",
-            "messages": [{"role": "user", "content": PROMPT}],
+            "messages": [{"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
             "temperature": 0.1,
         },
@@ -60,6 +77,12 @@ def main() -> int:
     p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "iadaf-dev-local-key"))
     p.add_argument("--max-tokens", type=int, default=256)
     p.add_argument(
+        "--profile",
+        choices=("short", "docs"),
+        default="short",
+        help="short = chat court ; docs = contexte OCR ~2–3k tokens",
+    )
+    p.add_argument(
         "--levels",
         default="1,4,8,16,32",
         help="Niveaux de concurrence CSV (défaut: 1,4,8,16,32)",
@@ -69,6 +92,9 @@ def main() -> int:
     p.add_argument("--out", type=Path, default=OUT)
     args = p.parse_args()
     conc_levels = [int(x.strip()) for x in args.levels.split(",") if x.strip()]
+    prompt = PROMPT_DOCS if args.profile == "docs" else PROMPT_SHORT
+    if args.profile == "docs" and args.out == OUT:
+        args.out = OUT.with_name("bench_throughput_docs.json")
 
     headers = {"Authorization": f"Bearer {args.api_key}"}
     with httpx.Client(timeout=args.timeout, headers=headers, verify=_SSL_CTX) as client:
@@ -77,7 +103,7 @@ def main() -> int:
             f"{args.base_url.rstrip('/')}/chat/completions",
             json={"model": "x", "messages": [{"role": "user", "content": "ping"}], "max_tokens": 8},
         )
-        singles = [one(client, args.base_url, args.max_tokens) for _ in range(3)]
+        singles = [one(client, args.base_url, args.max_tokens, prompt) for _ in range(3)]
 
     def _thread_client() -> httpx.Client:
         c = getattr(_TLS, "client", None)
@@ -88,7 +114,7 @@ def main() -> int:
 
     def job(_: int) -> dict:
         try:
-            return one(_thread_client(), args.base_url, min(args.max_tokens, 128))
+            return one(_thread_client(), args.base_url, min(args.max_tokens, 128), prompt)
         except Exception as exc:  # noqa: BLE001 — record failed request at high C
             return {"dt": 0.0, "ct": 0, "pt": 0, "tps": 0.0, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -117,6 +143,8 @@ def main() -> int:
 
     report = {
         "engine": args.engine,
+        "profile": args.profile,
+        "mean_prompt_tokens": round(statistics.mean(r["pt"] for r in singles), 1) if singles else 0,
         "single_stream": {
             "runs": [
                 {k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()}
@@ -130,6 +158,7 @@ def main() -> int:
         "notes": {
             "slots": "llama-server --parallel limite les slots utiles",
             "levels": conc_levels,
+            "profile": args.profile,
             "literature_rtx5080_qwen3_8b_q4": "~110-130 tok/s mono @4k ctx (flash-attn)",
         },
     }

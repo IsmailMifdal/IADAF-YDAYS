@@ -10,24 +10,23 @@ param(
     [switch]$AllowLowHit
 )
 
-$ErrorActionPreference = "Stop"
+# Continue : les warnings torch/HF sur stderr ne doivent PAS tuer le script (PS 5.1/7).
+# Les vrais échecs sont détectés via $LASTEXITCODE.
+$ErrorActionPreference = "Continue"
+$PSNativeCommandUseErrorActionPreference = $false
 $Root = Split-Path -Parent $PSScriptRoot
 
-# Prefer a Python with torch+CUDA (conda base) — ml\.venv is often CPU/eval-only.
 function Select-TrainPython {
     $candidates = @()
     if ($env:IADAF_PYTHON) { $candidates += $env:IADAF_PYTHON }
-    $candidates += "python"
     if (Test-Path "$Root\.venv\Scripts\python.exe") {
         $candidates += "$Root\.venv\Scripts\python.exe"
     }
+    $candidates += "python"
     foreach ($c in $candidates) {
-        try {
-            & $c -c "import torch; assert torch.cuda.is_available()" 2>$null
-            if ($LASTEXITCODE -eq 0) { return $c }
-        } catch { }
+        & $c -c "import torch; assert torch.cuda.is_available()" 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { return $c }
     }
-    # Last resort: first existing candidate
     foreach ($c in $candidates) {
         if ($c -eq "python") { return $c }
         if (Test-Path $c) { return $c }
@@ -35,18 +34,33 @@ function Select-TrainPython {
     return "python"
 }
 
+function Invoke-TrainPython {
+    param([Parameter(Mandatory = $true)][string[]]$PyArgs)
+    # Stream stdout+stderr ; warnings stderr ≠ fatal ; échec = exit code uniquement.
+    & $script:Python @PyArgs 2>&1 | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) {
+            Write-Host $_.ToString() -ForegroundColor DarkYellow
+        } else {
+            Write-Host $_
+        }
+    }
+    return $LASTEXITCODE
+}
+
 $Python = Select-TrainPython
 
 $env:KMP_DUPLICATE_LIB_OK = "TRUE"
 $env:OMP_NUM_THREADS = "1"
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
 
 if (-not $Config) { $Config = "$Root\configs\model_v4.yaml" }
 
 Write-Host "== IADAF ML train chat v4 ==" -ForegroundColor Cyan
 Write-Host "Config: $Config"
 Write-Host "Python: $Python"
-& $Python -c "import torch; print('CUDA:', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"
-if ($LASTEXITCODE -ne 0) {
+$code = Invoke-TrainPython -PyArgs @("-c", "import torch; print('CUDA:', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')")
+if ($code -ne 0) {
     throw "Python sans torch CUDA. Active conda base ou mets IADAF_PYTHON vers un interpréteur GPU."
 }
 
@@ -59,8 +73,8 @@ if (-not $SkipBuild) {
         "--scale", "$Scale"
     )
     if ($CuratedOnly) { $buildArgs += "--curated-only" }
-    & $Python @buildArgs
-    if ($LASTEXITCODE -ne 0) { throw "build_instruct_v4.py failed" }
+    $code = Invoke-TrainPython -PyArgs $buildArgs
+    if ($code -ne 0) { throw "build_instruct_v4.py failed" }
 }
 
 if (-not (Test-Path $data)) {
@@ -68,8 +82,8 @@ if (-not (Test-Path $data)) {
 }
 
 Write-Host "Go/no-go Hit@3 RAG (seuil $MinHitAt3)…" -ForegroundColor Yellow
-& $Python "$Root\eval\run_rag_hit.py" --threshold $MinHitAt3
-if ($LASTEXITCODE -ne 0 -and -not $AllowLowHit) {
+$code = Invoke-TrainPython -PyArgs @("$Root\eval\run_rag_hit.py", "--threshold", "$MinHitAt3")
+if ($code -ne 0 -and -not $AllowLowHit) {
     throw "Hit@3 under $MinHitAt3 — improve RAG before train (or pass -AllowLowHit)."
 }
 
@@ -88,9 +102,9 @@ if ($MaxSteps -gt 0) {
     $env:IADAF_MAX_STEPS = "$MaxSteps"
 }
 
-& $Python @trainArgs
-if ($LASTEXITCODE -ne 0) {
-    throw "train_qlora.py a échoué (code $LASTEXITCODE)."
+$code = Invoke-TrainPython -PyArgs $trainArgs
+if ($code -ne 0) {
+    throw "train_qlora.py a échoué (code $code)."
 }
 
 if ($SkipExport) {
@@ -98,13 +112,15 @@ if ($SkipExport) {
     exit 0
 }
 
-& $Python "$Root\training\export_gguf.py" `
-    --config $Config `
-    --adapter $outLora `
-    --merged $outMerged `
-    --gguf-dir "$Root\artifacts\gguf"
-if ($LASTEXITCODE -ne 0) {
-    throw "export_gguf.py a échoué (code $LASTEXITCODE)"
+$code = Invoke-TrainPython -PyArgs @(
+    "$Root\training\export_gguf.py",
+    "--config", $Config,
+    "--adapter", $outLora,
+    "--merged", $outMerged,
+    "--gguf-dir", "$Root\artifacts\gguf"
+)
+if ($code -ne 0) {
+    throw "export_gguf.py a échoué (code $code)"
 }
 
 Write-Host "Done. Artefacts: $outLora + GGUF v4" -ForegroundColor Green

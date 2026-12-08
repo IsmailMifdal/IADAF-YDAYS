@@ -27,7 +27,25 @@ DEFAULT_OUT = ROOT / "artifacts" / "lora"
 
 def load_config(path: Path) -> dict:
     with path.open(encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        cfg = yaml.safe_load(f)
+    # Resolve local base_model paths relative to repo root (ml/) or CWD.
+    base = cfg.get("base_model")
+    if isinstance(base, str) and not base.startswith(("http://", "https://")):
+        candidates = [
+            Path(base),
+            ROOT.parent / base,  # repo root / ml/artifacts/...
+            ROOT / base,  # ml/ / ml/artifacts/... (if path omits ml/)
+            Path.cwd() / base,
+        ]
+        # Strip optional leading "ml/"
+        if base.replace("\\", "/").startswith("ml/"):
+            candidates.append(ROOT.parent / base)
+            candidates.append(ROOT / base[3:].lstrip("/\\"))
+        for c in candidates:
+            if c.is_dir() or c.is_file():
+                cfg["base_model"] = str(c.resolve())
+                break
+    return cfg
 
 
 def load_jsonl_messages(path: Path) -> list[dict]:
@@ -82,6 +100,8 @@ def build_sft_config(SFTConfig, *, out_dir: Path, max_seq: int, n_examples: int,
         "weight_decay": float(t.get("weight_decay", 0.01)),
         "logging_steps": int(t.get("logging_steps", 10)),
         "save_steps": int(t.get("save_steps", 200)),
+        # Keep only N latest intermediate ckpts (~350 Mo each) — final adapter always saved.
+        "save_total_limit": int(t.get("save_total_limit", 2)),
         "seed": int(t.get("seed", 42)),
         "bf16": want_bf16,
         "fp16": want_fp16,
@@ -93,12 +113,26 @@ def build_sft_config(SFTConfig, *, out_dir: Path, max_seq: int, n_examples: int,
         "max_length": max_seq,
         "warmup_ratio": warmup_ratio,
         "warmup_steps": warmup_steps,
+        # Windows + VRAM edge: less host pin pressure during 14B QLoRA
+        "dataloader_pin_memory": False,
+        "dataloader_num_workers": 0,
     }
     # Optional cap for smoke / curriculum runs
     max_steps_env = os.environ.get("IADAF_MAX_STEPS", "").strip()
     if max_steps_env.isdigit() and int(max_steps_env) > 0:
         raw["max_steps"] = int(max_steps_env)
         raw.pop("num_train_epochs", None)
+        print(
+            f"WARNING: IADAF_MAX_STEPS={max_steps_env} → training capped "
+            f"(expected full run ≈ {total_steps} steps)",
+            flush=True,
+        )
+    else:
+        print(
+            f"Training plan: {n_examples} examples → ≈ {total_steps} steps "
+            f"(epochs={epochs}, batch={batch}, accum={accum})",
+            flush=True,
+        )
     filtered = {k: v for k, v in raw.items() if k in params}
     # Prefer one length field only
     if "max_seq_length" in filtered and "max_length" in filtered:
@@ -159,7 +193,7 @@ def train_unsloth(cfg: dict, data_path: Path, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(out_dir))
     tokenizer.save_pretrained(str(out_dir))
-    print(f"Saved LoRA adapter → {out_dir}")
+    print(f"Saved LoRA adapter -> {out_dir}")
 
 
 def _require_cuda() -> "torch":  # noqa: F821 — annotated at runtime
@@ -182,7 +216,7 @@ def _require_cuda() -> "torch":  # noqa: F821 — annotated at runtime
 def train_transformers(cfg: dict, data_path: Path, out_dir: Path) -> None:
     torch = _require_cuda()
     from datasets import Dataset
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     from trl import SFTTrainer, SFTConfig
 
@@ -197,33 +231,62 @@ def train_transformers(cfg: dict, data_path: Path, out_dir: Path) -> None:
         bnb_4bit_use_double_quant=True,
         bnb_4bit_compute_dtype=compute_dtype,
     )
-    tokenizer = AutoTokenizer.from_pretrained(cfg["base_model"], trust_remote_code=True)
+    tok_kwargs = {"trust_remote_code": True}
+    # Ministral-3 tokenizers often need the Mistral regex fix on transformers≥4.x
+    try:
+        tokenizer = AutoTokenizer.from_pretrained(
+            cfg["base_model"], fix_mistral_regex=True, **tok_kwargs
+        )
+    except TypeError:
+        tokenizer = AutoTokenizer.from_pretrained(cfg["base_model"], **tok_kwargs)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    model = AutoModelForCausalLM.from_pretrained(
-        cfg["base_model"],
-        quantization_config=bnb,
-        device_map="auto",
-        trust_remote_code=True,
-    )
+    # Single-GPU: pin to cuda:0 (device_map=auto can fragment / leave CPU leftovers).
+    # SDPA + use_cache=False: lower activation VRAM with gradient checkpointing.
+    from_pretrained_kwargs = {
+        "quantization_config": bnb,
+        "device_map": {"": 0},
+        "trust_remote_code": True,
+        "torch_dtype": compute_dtype,
+    }
+    try:
+        model = AutoModelForCausalLM.from_pretrained(
+            cfg["base_model"],
+            attn_implementation="sdpa",
+            **from_pretrained_kwargs,
+        )
+    except (TypeError, ValueError):
+        model = AutoModelForCausalLM.from_pretrained(
+            cfg["base_model"], **from_pretrained_kwargs
+        )
+    if hasattr(model, "config"):
+        model.config.use_cache = False
     model = prepare_model_for_kbit_training(model)
     if cfg.get("gradient_checkpointing", True):
         model.gradient_checkpointing_enable()
         if hasattr(model, "enable_input_require_grads"):
             model.enable_input_require_grads()
     lora = cfg["lora"]
-    model = get_peft_model(
-        model,
-        LoraConfig(
-            r=int(lora["r"]),
-            lora_alpha=int(lora["alpha"]),
-            lora_dropout=float(lora.get("dropout", 0.05)),
-            target_modules=list(lora["target_modules"]),
-            bias="none",
-            task_type="CAUSAL_LM",
-        ),
-    )
+    resume = (cfg.get("resume_adapter") or "").strip()
+    if resume:
+        resume_path = Path(resume)
+        if not resume_path.is_dir():
+            raise SystemExit(f"resume_adapter introuvable: {resume_path}")
+        print(f"Continual SFT from adapter → {resume_path}")
+        model = PeftModel.from_pretrained(model, str(resume_path), is_trainable=True)
+    else:
+        model = get_peft_model(
+            model,
+            LoraConfig(
+                r=int(lora["r"]),
+                lora_alpha=int(lora["alpha"]),
+                lora_dropout=float(lora.get("dropout", 0.05)),
+                target_modules=list(lora["target_modules"]),
+                bias="none",
+                task_type="CAUSAL_LM",
+            ),
+        )
 
     raw = load_jsonl_messages(data_path)
     texts = [format_chat(tokenizer, r["messages"]) for r in raw]
@@ -240,7 +303,7 @@ def train_transformers(cfg: dict, data_path: Path, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(out_dir))
     tokenizer.save_pretrained(str(out_dir))
-    print(f"Saved LoRA adapter → {out_dir}")
+    print(f"Saved LoRA adapter -> {out_dir}")
 
 
 def main() -> int:

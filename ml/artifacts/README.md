@@ -88,14 +88,22 @@ Checklist à jour **v4 + v5a/v5b** : [`../datasets/TRAIN-PACK-V4-V5.md`](../data
 
 ## Modèles (racine `artifacts/`)
 
-| Chemin | Rôle |
-|--------|------|
-| `iadaf_qwen3_8b_nvfp4/` | Modèle TRT servi (NVFP4) |
-| `gguf/iadaf-qwen3-8b-v3_1-Q4_K_M.gguf` | Serveur local llama.cpp |
-| `lora_v3_1/` | Adapter final (sans checkpoints) |
-| `rag_v3/` | Index RAG hybrid |
+| Chemin | Rôle | Disque |
+|--------|------|--------|
+| `gguf/*-Q4_K_M.gguf` | Serve llama.cpp (prod laptop) | **garder** (~8–22 Go) |
+| `lora_v4/` `lora_v5a/` `lora_v5b/` | Adapters finaux (`adapter_model.safetensors`) | **garder** (~0.5 Go) |
+| `rag_v3/` | Index RAG | **garder** |
+| `merged_*` | HF merge BF16 | **supprimer** après export GGUF |
+| `base_models/*` BF16 / `*-text` | Prefetch train | **supprimer** hors machine de train |
+| `lora_*/checkpoint-*` | Checkpoints intermédiaires | **supprimer** (save_total_limit=2) |
+| `gguf/*-f16.gguf` | Intermédiaire quant | **supprimer** après Q4 |
+| `iadaf_qwen3_8b_nvfp4/` | TRT v3.1 | optionnel |
 
-Merge BF16 : **non conservé** (~15 Go) — recreable via `python ml/serving/export_iadaf_nvfp4.py` puis quant WSL.
+**Politique disque (après train) :** footprint cible **~17 Go** serve-ready (Q4+Q5 v5b + LoRA + rag).  
+Cleanup train→dev : `.\ml\artifacts\pack_for_dev.ps1 -DropVenv` (voir [`COPY-TO-DEV.md`](COPY-TO-DEV.md)).  
+Cleanup partiel : `.\ml\artifacts\cleanup_disk.ps1` · `-DropBases` · `-KeepOnlyV5b`.
+
+Restore bases train : `python ml/artifacts/base_models/prefetch_bases.py` puis `export_ministral_text.py`.
 
 ## Résultats
 

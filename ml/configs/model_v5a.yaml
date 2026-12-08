@@ -2,9 +2,12 @@
 # Base BF16 Instruct (pas le checkpoint FP8)
 # Cible: RTX 5080 Laptop 16 Go — chemin « garder la vitesse »
 # Réf. datasets/BRIEF-V5.md
-base_model: mistralai/Ministral-3-8B-Instruct-2512-BF16
-# Prefetch local : ml/artifacts/base_models/Ministral-3-8B-Instruct-2512-BF16
-# Alt. Unsloth: unsloth/Ministral-3-8B-Instruct-2512
+# Text-only export (consolidated multimodal → Ministral3ForCausalLM)
+# Rebuild: python ml/artifacts/base_models/export_ministral_text.py --only v5a
+base_model: ml/artifacts/base_models/Ministral-3-8B-Instruct-2512-BF16-text
+# Raw multimodal BF16: ml/artifacts/base_models/Ministral-3-8B-Instruct-2512-BF16
+# HF: mistralai/Ministral-3-8B-Instruct-2512-BF16
+
 output_name: iadaf-ministral3-8b-v5a
 version: v5a
 track: speed
@@ -36,6 +39,7 @@ training:
   weight_decay: 0.01
   logging_steps: 10
   save_steps: 200
+  save_total_limit: 2
   seed: 42
   bf16: true
   optim: adamw_8bit

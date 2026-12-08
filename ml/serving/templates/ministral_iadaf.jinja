@@ -1,0 +1,15 @@
+{#- Simplified Ministral chat template for llama.cpp (string content only). -#}
+{{- bos_token }}
+{%- if messages|length > 0 and messages[0]['role'] in ['system', 'developer'] %}
+{{- '[SYSTEM_PROMPT]' + messages[0]['content'] + '[/SYSTEM_PROMPT]' }}
+{%- set ns = namespace(msgs=messages[1:]) %}
+{%- else %}
+{%- set ns = namespace(msgs=messages) %}
+{%- endif %}
+{%- for message in ns.msgs %}
+{%- if message['role'] == 'user' %}
+{{- '[INST]' + message['content'] + '[/INST]' }}
+{%- elif message['role'] == 'assistant' %}
+{{- message['content'] + eos_token }}
+{%- endif %}
+{%- endfor %}

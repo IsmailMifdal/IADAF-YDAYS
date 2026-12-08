@@ -1,9 +1,9 @@
 # IADAF v4 — QLoRA chat (multilang + docs explain + anti–faux-refus)
 # Base: Qwen3-8B from scratch (replay FR in mix) — RTX 5080 Laptop 16 Go
 # Réf. RAPPORT-DEEPRESEARCH-V4.md §4
-base_model: Qwen/Qwen3-8B
-# Prefetch local (copie machine train) :
-# base_model: ml/artifacts/base_models/Qwen3-8B
+# Prefetch local (machine de train)
+base_model: ml/artifacts/base_models/Qwen3-8B
+# HF: Qwen/Qwen3-8B
 output_name: iadaf-qwen3-8b-v4
 version: v4
 
@@ -33,6 +33,7 @@ training:
   weight_decay: 0.01
   logging_steps: 10
   save_steps: 200
+  save_total_limit: 2
   seed: 42
   bf16: true
   optim: adamw_8bit

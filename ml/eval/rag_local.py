@@ -19,10 +19,49 @@ DEFAULT_DIR = ROOT / "artifacts" / "rag_v3"
 
 _ACRONYM = re.compile(
     r"\b(AME|PUMa|C2S|CAF|CPAM|ANEF|ANTS|OFII|OFPRA|CERFA|RIB|IBAN|MRZ|"
-    r"APL|ALS|ALF|RFR|APS|VLS-?TS|URSSAF|SIREN|SIRET|RNE|INPI|RSA|SAMU|Ameli)\b",
+    r"APL|ALS|ALF|RFR|APS|VLS-?TS|URSSAF|SIREN|SIRET|RNE|INPI|RSA|SAMU|Ameli|"
+    r"SIV|immatriculation)\b",
     re.I,
 )
-_TOKEN = re.compile(r"[a-zàâäéèêëïîôùûüç0-9]{2,}", re.I)
+_TOKEN = re.compile(r"[a-zàâäéèêëïîôùûüç0-9]{2,}|[\u0600-\u06FF]{2,}", re.I)
+
+# Topic rewrite: multilingual queries for carte grise often drift to Carte Vitale.
+_TOPIC_EXPAND: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = [
+    (
+        re.compile(
+            r"carte\s*grise|certificat\s+d['’]?immatriculation|immatriculation|"
+            r"بطاقة\s*رماد|grey\s*card|vehicle\s+registration",
+            re.I,
+        ),
+        "carte grise certificat d'immatriculation ANTS immatriculation.ants.gouv.fr SIV",
+        ("carte vitale", "ameli", "assurance maladie", "puMa", "vitale"),
+    ),
+    (
+        re.compile(
+            r"borros|blurry|flou|ضباب|escaneo|scan\s+(de\s+)?passeport|"
+            r"passport\s+scan|scan\s+flou|rephotograph|rescan|retake",
+            re.I,
+        ),
+        "scan flou photo nette lisible calidad quality borroso legible rescan retake clarté",
+        (
+            "récépissé",
+            "recepisse",
+            "recibo oficial",
+            "depósito/solicitud",
+            "durante la instrucción",
+            "tarjeta definitiva",
+        ),
+    ),
+    (
+        re.compile(
+            r"renouvel|renew|renovaci[oó]n|caduca|expir[ea]|انته|"
+            r"expire\s+dans|expires\s+in|caduca\s+en",
+            re.I,
+        ),
+        "renouvellement ANEF préfecture prefectura récépissé recibo mois mes",
+        (),
+    ),
+]
 
 
 def _tokenize(text: str) -> list[str]:
@@ -91,6 +130,15 @@ class LocalRag:
         self.passages = [
             json.loads(line) for line in meta_path.open(encoding="utf-8") if line.strip()
         ]
+        # Optional curated FAQ overlay (no re-embed: lexical/title boost only).
+        overlay = index_dir / "curated_overlay.jsonl"
+        self._overlay_n = 0
+        if overlay.is_file():
+            for line in overlay.open(encoding="utf-8"):
+                if not line.strip():
+                    continue
+                self.passages.append(json.loads(line))
+                self._overlay_n += 1
         meta = json.loads((index_dir / "SOURCE.json").read_text(encoding="utf-8"))
         self.model_name = meta.get("model") or (
             "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -115,6 +163,10 @@ class LocalRag:
             ],
             dtype=np.float32,
         )
+        # Fake zero vectors for overlay rows (dense rank ignores them; BM25/title apply).
+        if self._overlay_n:
+            pad = np.zeros((self._overlay_n, self.embeddings.shape[1]), dtype=np.float32)
+            self.embeddings = np.vstack([self.embeddings, pad])
 
     def _embed_query(self, q: str) -> np.ndarray:
         if self._model is None:
@@ -158,16 +210,28 @@ class LocalRag:
         boost += 0.15 * self._curated
         return boost
 
+    def _expand_question(self, question: str) -> tuple[str, tuple[str, ...]]:
+        q = question or ""
+        neg: tuple[str, ...] = ()
+        for pat, expand, negatives in _TOPIC_EXPAND:
+            if pat.search(q):
+                q = f"{q} {expand}"
+                neg = negatives
+                break
+        return q, neg
+
     def retrieve(self, question: str, top_k: int = 4, pool: int | None = None) -> list[dict]:
         n = len(self.passages)
         pool_n = pool or min(n, max(top_k * 40, 80))
-        # Dense
+        q_exp, neg_terms = self._expand_question(question)
+        # Dense (original question — overlay rows have zero vectors)
         qv = self._embed_query(question)
         dense = self.embeddings @ qv
+        # Overlay rows: no dense signal → leave at 0
         dense_idx = np.argpartition(-dense, min(pool_n, n) - 1)[:pool_n]
         dense_idx = dense_idx[np.argsort(-dense[dense_idx])]
-        # BM25
-        bm = self._bm25.scores(self._query_terms(question))
+        # BM25 on expanded query
+        bm = self._bm25.scores(self._query_terms(q_exp))
         # If BM25 is all zeros (weird query), skip
         if float(bm.max()) > 0:
             bm_idx = np.argpartition(-bm, min(pool_n, n) - 1)[:pool_n]
@@ -176,7 +240,20 @@ class LocalRag:
             bm_idx = dense_idx
         # Dense listed twice → heavier weight than BM25 (less keyword drift).
         fused = _rrf([dense_idx, dense_idx, bm_idx], n=n, k=60)
-        fused = fused + self._title_boost(question)
+        fused = fused + self._title_boost(q_exp)
+        if neg_terms:
+            for i, hay in enumerate(self._hay):
+                src = str(self.passages[i].get("source") or "")
+                if any(t in hay for t in neg_terms) and not any(
+                    k in hay for k in ("carte grise", "immatriculation", "certificat d")
+                ):
+                    fused[i] -= 0.45
+                if "immatriculation.ants" in hay or "curated:carte_grise" in src:
+                    fused[i] += 0.55
+                if "curated:scan_flou" in src:
+                    fused[i] += 0.7
+                if "curated:renouvellement" in src or "curated:anef" in src:
+                    fused[i] += 0.45
         # Final cut from fused pool
         cand = np.argpartition(-fused, min(pool_n, n) - 1)[:pool_n]
         cand = cand[np.argsort(-fused[cand])][: max(top_k * 3, top_k)]

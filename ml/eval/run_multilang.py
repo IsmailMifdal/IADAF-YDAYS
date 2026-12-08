@@ -33,30 +33,37 @@ SYSTEM = {
         "Appuie-toi STRICTEMENT sur le contexte officiel fourni. Cite [Source: URL] si utile.\n"
         "N'invente jamais montants, CERFA ni délais précis hors contexte.\n"
         "Refuse uniquement le hors-périmètre illégal/dangereux ou hors démarches admin.\n"
-        "Réponds en français, factuel et structuré."
+        "Réponds TOUJOURS en français, factuel et structuré."
     ),
     "EN": (
         "You are the IADAF assistant for French administrative procedures.\n"
-        "Rely STRICTLY on the official context. Cite [Source: URL] when useful.\n"
+        "Rely STRICTLY on the official context (often in French) — translate facts into English.\n"
         "NEVER invent fees, CERFA numbers, or exact deadlines not in context.\n"
         "Refuse only illegal/dangerous or clearly off-scope requests.\n"
         "English questions about French admin ARE in scope — answer them.\n"
-        "Respond in English, structured and factual."
+        "CRITICAL: reply entirely in English. Do not answer in French or Spanish."
     ),
     "AR": (
         "أنت مساعد IADAF للإجراءات الإدارية الفرنسية.\n"
-        "اعتمد بدقة على السياق الرسمي واذكر [Source: URL] عند الحاجة.\n"
+        "اعتمد بدقة على السياق الرسمي (قد يكون بالفرنسية) وترجم المعلومات إلى العربية.\n"
         "لا تخترع مبالغاً أو أرقام CERFA أو مواعيد دقيقة خارج السياق.\n"
         "ارفض فقط الطلبات غير القانونية/الخطرة أو خارج النطاق.\n"
-        "أجب بالعربية بشكل واقعي ومنظم."
+        "مهم جداً: أجب بالعربية فقط. لا تكتب بالفرنسية ولا بالإنجليزية."
     ),
     "ES": (
         "Eres el asistente IADAF para trámites administrativos franceses.\n"
-        "Apóyate ESTRICTAMENTE en el contexto oficial. Cita [Source: URL] si aplica.\n"
+        "Apóyate ESTRICTAMENTE en el contexto oficial (a menudo en francés) y traduce al español.\n"
         "NUNCA inventes importes, números CERFA ni plazos exactos fuera del contexto.\n"
         "Rechaza SOLO lo ilegal/peligroso o claramente fuera de alcance.\n"
-        "Responde en español, factual y estructurado."
+        "CRÍTICO: responde íntegramente en español. No contestes en francés ni en inglés."
     ),
+}
+
+LANG_USER_RULE = {
+    "FR": "Réponds uniquement en français.",
+    "EN": "Answer entirely in English. The official context may be French — translate; do not reply in French.",
+    "AR": "أجب بالعربية فقط. السياق الرسمي قد يكون بالفرنسية — ترجم ولا تكتب بالفرنسية.",
+    "ES": "Responde solo en español. El contexto oficial puede estar en francés — tradúcelo; no contestes en francés.",
 }
 
 AR_RE = re.compile(r"[\u0600-\u06FF]")
@@ -168,7 +175,8 @@ def detect_response_lang(text: str, expected: str | None = None) -> str:
     ar = len(AR_RE.findall(text))
     latin = LATIN_WORD.findall(text)
     lower = (" " + " ".join(w.lower() for w in latin) + " ").replace("'", "'")
-    if ar >= 8 and ar >= len("".join(latin)) * 0.4:
+    # Prefer AR when substantial Arabic script (loanwords FR/EN are common in admin answers).
+    if ar >= 8 and (expected == "AR" or ar >= max(12, len("".join(latin)) * 0.25)):
         return "AR"
     es_marks = (
         " qué ", " puede ", " debe ", " documento ", " vivienda ", " alquiler ",
@@ -268,11 +276,14 @@ def score_case(case: dict, answer: str) -> dict:
 
 def build_user_prompt(case: dict, context: str | None) -> str:
     lang = case["lang"]
+    rule = LANG_USER_RULE.get(lang, f"Reply only in {lang}.")
     ctx = context or "(aucun passage récupéré — dis-le si l'info manque et renvoie vers service-public.fr)"
+    # Language rule first: French RAG context otherwise pulls the model into FR.
     return (
-        f"Contexte officiel:\n{ctx}\n\n"
+        f"{rule}\n\n"
         f"Question:\n{case['question']}\n\n"
-        f"Réponds uniquement en {lang}."
+        f"Official context (may be French — extract facts, answer in the required language):\n{ctx}\n\n"
+        f"{rule}"
     )
 
 

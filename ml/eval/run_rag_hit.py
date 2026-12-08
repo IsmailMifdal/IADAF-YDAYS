@@ -102,7 +102,8 @@ def main() -> int:
         f"Hit@{args.k}={rate:.1%} ({hits}/{total}) threshold={args.threshold} "
         f"success={report['success']}"
     )
-    print(f"Report → {OUT}")
+    # ASCII only: Windows consoles often use cp1252 and crash on "→"
+    print(f"Report -> {OUT}")
     return 0 if report["success"] else 1
 
 

@@ -1,42 +1,48 @@
-# Comparatif **V5A (8B)** vs **V5B (14B)**
+# Comparatif **V4 / V5A / V5B** (+ stage-2 / stage-3b)
 
-Même mix `instruct_train_v5.jsonl`, même evals. Remplir après benches sur **le même hardware**.
+Même evals laptop (`llama.cpp`, `:8080`). Hardware : RTX 5080 16 Go. Mesures **2026-12-06 → 2026-12-07**.
+Snapshots : `ml/artifacts/results/weekend_2026-12-06/` (`v5b_stage2/`, `v5b_stage3b_q5/`).
 
 ## Matrice de décision
 
-| Critère | Seuil | V5A (mesuré) | V5B (mesuré) | Gagnant |
-|---------|-------|--------------|--------------|---------|
-| tok/s / user (chat court) | ≥ 50–60 constant | | | |
-| tok/s / user (**avec doc** ~2–4k tokens ctx) | ≥ 50 | | | |
-| Users simultanés @ ≥ 50 t/s | max N | | | |
-| Qualité gold FR | ≥ 0.90 | | | |
-| Docs (`run_docs`) | ≥ 0.85 | | | |
-| Skills / tools | ≥ 15/15 | | | |
-| Multilang / anti–faux-refus | gates v4 | | | |
-| VRAM peak serve | ≤ 16 Go (1 GPU) | | | |
+| Critère | Seuil | V4 | V5A | V5B | s2 Q4 | s2 Q5 | **s3b Q5** | Gagnant |
+|---------|-------|----|-----|-----|-------|-------|------------|---------|
+| Qualité gold FR | ≥ 0.90 | 88 % **KO** | **98,1 %** | 97,2 % | 94,4 % | 95,4 % | **98,2 %** | **V5B s3b ≈ V5A** |
+| Docs | ≥ 0.85 | 82,9 % **KO** | 82,9 % **KO** | 88,6 % | 94,3 % | **97,1 %** | **91,4 %** | s2 Q5 / s3b OK |
+| Skills | 22/22 | 22 | 22 | 22 | 22 | — | **22** | égal |
+| Multilang | ≥ 90 % | 92 % | 77 % | 92 % | 98 % | — | **100 %** (92/92) | **V5B s3b** |
+| AR | ≥ 18/23 | 20 | 10 | 18 | 22 | — | **23/23** | **V5B s3b** |
+| tok/s court @1 | ≥ 50 | **161** | **151** | 101 | 100 | — | ~100 | V4/V5A |
+| Artefact | — | ~5 Go | ~5 Go | ~8 Go | 7,7 | 9,0 | **Q4 7,7 / Q5 9,0** | — |
 
-## Règles de choix
+### Multilang s3b
 
-1. Si **seul V5A** tient ≥ 50–60 tok/s/user (surtout **avec document**) → **ship V5A**.
-2. Si V5B tient le SLA **et** gagne clairement docs/qualité → **ship V5B**.
-3. Si V5B gagne qualité mais casse le SLA sur 1 GPU → garder **V5A en prod laptop** ; planifier **V5B sur 2–3 GPU** ([`SCALE-CAPACITY-V5.md`](SCALE-CAPACITY-V5.md)).
-4. Ne jamais sacrifier la règle **code-first** docs pour un gain de bench LLM.
+| Lang | Score |
+|------|------:|
+| FR / EN / ES / AR | **23/23** |
+| Total | **92/92 (100 %)** |
 
-## Scale 256 / 512 + engines
+Fix RAG (2026-12-08) : overlay `scan_flou` + `renouvellement` ES/FR/EN + topic-expand anti-récépissé sur questions scan flou.
 
-Matrice complète : [`../eval/ARCH-SCALE-PLAN-V5.md`](../eval/ARCH-SCALE-PLAN-V5.md).
+## Opti qualité (cumul)
 
-| Cellule | max_C@50 | max_C@60 | agg@256 | agg@512 | Notes |
-|---------|----------|----------|---------|---------|-------|
-| v5a × vllm | | | | | |
-| v5a × llama.cpp | | | | | |
-| v5b × vllm | | | | | |
-| v3_1 × trtllm NVFP4 (baseline) | | | | | |
+1. **Stage-2** : KO docs / carte-grise / AR (4000 ex)
+2. **Stage-3 / 3b** : patch gold quality FR + docs + stick ES/AR · lr ↓ · anchors docs
+3. RAG overlay ANEF / VLS-TS / urgences / rétention / anti-Vitale / scan_flou / renouvellement multilang
+4. GGUF **Q4_K_M** + **Q5_K_M**
+
+## Verdict
+
+**Ship V5B stage-3b.**  
+- Machine **dev / prod laptop** : `iadaf-ministral3-14b-v5b-Q5_K_M.gguf` (qualité max) ou Q4 si disque serré.  
+- Cleanup copie : `.\ml\artifacts\pack_for_dev.ps1 -DropVenv`
 
 ```powershell
-$env:OPENAI_BASE_URL = "http://127.0.0.1:8000/v1"
-.\ml\eval\run_arch_scale_matrix.ps1 -Track v5a -Engine vllm -Quant fp8
-python ml/eval/summarize_arch_scale.py
+.\ml\serving\llama-iadaf.ps1 `
+  -ModelPath ml\artifacts\gguf\iadaf-ministral3-14b-v5b-Q5_K_M.gguf `
+  -Parallel 2 -CtxSize 24576
 ```
 
-Prod-like QoS : cellule avec meilleur `max_C_sla50` **profil docs**. Burst : meilleur `agg_at_512`.
+## Scale reporté
+
+vLLM FP8 / NVFP4 / C=256 — [`../eval/ARCH-SCALE-PLAN-V5.md`](../eval/ARCH-SCALE-PLAN-V5.md).

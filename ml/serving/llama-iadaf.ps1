@@ -13,7 +13,9 @@ param(
     [int]$DraftN = 8,
     [string]$SpecType = "",  # ngram-simple | empty (use draft if present)
     [string]$LlamaBin = "",
-    [string]$ApiKey = ""
+    [string]$ApiKey = "",
+    # Optional Jinja override (Ministral HF template breaks string content in llama.cpp).
+    [string]$ChatTemplateFile = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,6 +27,11 @@ if (-not $ModelPath) {
 }
 if (-not (Test-Path $ModelPath)) {
     Write-Error "GGUF introuvable: $ModelPath — lance d'abord la conversion/quantization."
+}
+# Absolute path: we Push-Location to llama-server's bin dir before launch.
+$ModelPath = (Resolve-Path $ModelPath).Path
+if ($DraftPath -and (Test-Path $DraftPath)) {
+    $DraftPath = (Resolve-Path $DraftPath).Path
 }
 # Draft is opt-in only: measured Qwen3-0.6B draft → ~14 tok/s (vocab mismatch).
 # Pass -DraftPath explicitly to experiment.
@@ -71,6 +78,15 @@ if ($DraftPath -and (Test-Path $DraftPath)) {
 Write-Host "listen:      http://127.0.0.1:$Port  (OpenAI /v1)" -ForegroundColor Cyan
 Write-Host "API key:     $ApiKey" -ForegroundColor DarkGray
 
+# Auto-pick simplified Ministral template when serving Ministral GGUF.
+if (-not $ChatTemplateFile -and ($ModelPath -match "ministral")) {
+    $autoTpl = Join-Path $PSScriptRoot "templates\ministral_iadaf.jinja"
+    if (Test-Path $autoTpl) { $ChatTemplateFile = $autoTpl }
+}
+if ($ChatTemplateFile) {
+    $ChatTemplateFile = (Resolve-Path $ChatTemplateFile).Path
+}
+
 $argsList = @(
     "-m", $ModelPath,
     "--host", "127.0.0.1",
@@ -84,6 +100,11 @@ $argsList = @(
     "-cb",
     "--api-key", $ApiKey
 )
+
+if ($ChatTemplateFile) {
+    Write-Host "chat-tpl:    $ChatTemplateFile" -ForegroundColor Cyan
+    $argsList += @("--jinja", "--chat-template-file", $ChatTemplateFile)
+}
 
 if ($DraftPath -and (Test-Path $DraftPath)) {
     $argsList += @("-md", $DraftPath, "--draft", "$DraftN", "-ngld", "99", "-cd", "8192")
