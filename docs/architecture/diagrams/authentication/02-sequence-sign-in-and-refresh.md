@@ -53,7 +53,7 @@ sequenceDiagram
     else mot de passe juste, adresse non vérifiée
       U-->>G: 403, adresse à confirmer
       G-->>F: 403
-      F-->>V: confirmer l'adresse ; demander un nouveau lien
+      F-->>V: confirmer l'adresse, demander un nouveau lien
     else pas de compte, compte Google seul ou mot de passe faux
       U-->>G: 401, même message, même temps
       G-->>F: 401
