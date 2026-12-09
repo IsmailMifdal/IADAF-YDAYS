@@ -5,6 +5,7 @@ word used in the code or the UI follows in parentheses when it differs.
 
 | Term | Definition | Source |
 |---|---|---|
+| `/me` resource (ressource `/me`) | A route about the current user: the account id comes from the token's `sub`, never from the path (`DELETE /api/documents/me`). | ADR-0003 (R1, R4) |
 | Adapter | A class at the edge of a service that implements a port with one concrete technology (an HTTP client, a database, a library). Replaceable without touching the application services. | ADR-0001 |
 | Application service | A thin orchestration of one user goal: resolve inputs, call the domain, call the ports, return a typed result. Holds no business rule. Called "use case module" in `ai-service`; distinct from a UML use case. | ADR-0001 |
 | ArchUnit | A Java library that turns architecture rules into unit tests (for example: no Spring Security import in a `service` package). Checks rule 1 in the Java services. | ADR-0001 |
@@ -27,9 +28,11 @@ word used in the code or the UI follows in parentheses when it differs.
 | OCR | Optical character recognition: turns an image into text. An external provider today. | `03b-component-ai-service.md` |
 | Pack (pack de démarche) | A guided set of steps and expected documents for one administrative procedure (for example a residence permit renewal), identified by a slug. | `demarches-service` |
 | Port | An interface the application services declare and the adapters implement, introduced only on a named trigger (a second implementation, or a boundary that tests must replace). | ADR-0001 |
-| ProblemDetail | Spring's implementation of the RFC 9457 error body; the one error shape every service returns once #145 lands. | ADR-0001 |
+| ProblemDetail | Spring's implementation of the RFC 9457 error body; the one error shape every service returns once #145 lands. `ai-service` returns the same `application/problem+json` body. | ADR-0001, ADR-0003 (R3) |
 | Procedure (démarche) | A user's instance of a pack: status, priority, steps, comments. The aggregate of `demarches-service`. | `demarches-service` |
 | RAG | Retrieval-augmented generation: passages found by the `Retriever` are added to the prompt before the LLM answers. | `03b-component-ai-service.md` |
 | Retriever | The optional port of `ai-service` that returns knowledge-base passages relevant to a question. One adapter: the knowledge index. | `03b-component-ai-service.md` |
+| Route class (classe de route) | The authentication rule a route follows: public, token, owner, scope or anonymous. | ADR-0003 (R7) |
+| Route template (gabarit de route) | The declared path of a route, with placeholders instead of values (`/api/demarches/{id}`): what logs and error bodies carry instead of the raw URI. | ADR-0003 (R3, R4) |
 | Rule-based verdict | The completeness, validity or expiry status (`ok`, `warning`, `error`, `unknown`) that deterministic rules compute from document facts. The language model explains a verdict; it never produces one. | ADR-0001 |
 | Service discovery | A registry (Eureka) where services announce themselves so that clients resolve them by name. Compose DNS gives the same resolution without a registry when each service has one instance. | `03c-component-gateway-discovery.md` |

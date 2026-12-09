@@ -1,6 +1,6 @@
 # ADR-0003 — Conventions communes de l'API backend
 
-- **Statut** : proposé
+- **Statut** : accepté (validé par Ismail le 2026-12-06, pull request #204)
 - **Date** : 2026-11-26, mise à jour le 2026-12-04 (alignement sur l'ADR-0002)
 - **Décideurs** : Ismail (porteur, responsable technique), Corentin, Benoît
 - **Linear** : ISM-142 (epic PIL-21)
@@ -124,7 +124,7 @@ R2 vaut pour les nouvelles routes ; l'existant garde ses codes (204 de
 
 | Classe | Règle | Exemple de l'inventaire |
 |---|---|---|
-| publique | santé hors passerelle ; routes publiques de `user-service` (ADR-0002), limitées en débit selon l'ADR-0002 (ligne « Limitation de débit » et questions ouvertes), sauf la notification Stripe (vérifiée par sa signature) | `GET /ai/health`, connexion |
+| publique | santé hors passerelle ; routes publiques de `user-service` (ADR-0002), limitées en débit selon l'ADR-0002 (ligne « Limitation de débit » et question 11), sauf la notification Stripe (vérifiée par sa signature) | `GET /ai/health`, connexion |
 | jeton | jeton valide, sans scope : HS256 interne jusqu'à l'étape 6 de l'ADR-0002 ; RS256 de `user-service` à partir de l'étape 3 (étape 4 pour `ai-service`) | `POST /api/analytics/document-checks` |
 | propriétaire | jeton avec `sub` ; `sub` filtre les données ; 404 sinon | `GET /api/demarches` |
 | scope | scope requis (`account:erase`, `analytics:read`) | `DELETE /api/documents/me` |
@@ -162,7 +162,7 @@ sont décidés par l'ADR-0002 : passerelle sur `api.<domaine>`, jeton RS256 de `
 ## Options et matrices
 
 Analyse multicritère (MCDA) : notes 0–5, poids sur 100, totaux sur 500 ; poids proposés par
-Benoît le 2026-11-26, à valider par Ismail. Seuils de sensibilité calculés en réduisant les
+Benoît le 2026-11-26, validés par Ismail le 2026-12-06. Seuils de sensibilité calculés en réduisant les
 autres poids en proportion.
 
 **Versionnage** — stabilité du mobile 30, coût 25, simplicité 25, impact passerelle et Caddy 20.
