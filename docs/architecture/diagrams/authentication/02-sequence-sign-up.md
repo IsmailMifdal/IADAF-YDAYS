@@ -3,7 +3,7 @@
 > **Feature** : ISM-155 (étape 3 de l'ADR-0002), ISM-164
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC1 ; § Comptes et
 > mots de passe ; § Limitation de débit ; § Conservation)
-> **ADR liés** : ADR-0002 (question 7), ADR-0003 (R1, R2, R4)
+> **ADR liés** : ADR-0002 (question 7), ADR-0003 (R1, R2, R4 ; PR #204)
 > **Réalise** : UC1 · **Voir aussi** : `01a-use-case-account.md`,
 > `02-sequence-sign-in-and-refresh.md`, `02-sequence-password-reset.md`, `03-component.md`,
 > `06-data-flow.md`
@@ -111,7 +111,7 @@ sequenceDiagram
   ne les répète pas.
 - Noms des routes et codes : proposés selon l'ADR-0003 (R1, R2), fixés avec le code de l'étape 3.
   `POST /api/auth/register` garde le nom de la route actuelle du front ; il crée un compte
-  (201, `Location: /api/auth/account`, lisible une fois connecté). `POST /api/auth/verify-email`
+  (201, `Location` vers la route du profil, UC11, fixée à l'étape 3). `POST /api/auth/verify-email`
   est une action (200), sans jeton ni session dans la réponse (spec UC1, « Pourquoi »).
 - Le jeton du lien :
   - voyage dans le corps de la requête, jamais dans l'URL d'un appel au backend (ADR-0003, R4) ;

@@ -3,7 +3,7 @@
 > **Feature** : ISM-155 (étape 3 de l'ADR-0002), ISM-164
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC4 ; § Comptes et
 > mots de passe ; § Jetons et sessions ; § Limitation de débit ; § Conservation)
-> **ADR liés** : ADR-0002, ADR-0003 (R1, R2, R4)
+> **ADR liés** : ADR-0002, ADR-0003 (R1, R2, R4 ; PR #204)
 > **Réalise** : UC4 · **Voir aussi** : `01a-use-case-account.md`, `02-sequence-sign-up.md`,
 > `03-component.md`, `05-state-refresh-token.md`, `06-data-flow.md`
 
@@ -86,7 +86,7 @@ sequenceDiagram
     F-->>V: corriger le mot de passe
   else règles respectées
     U->>U: bcrypt du nouveau mot de passe (coût 12)
-    U->>DB: si le lien est connu, inutilisé et de moins de 30 min : le consommer, enregistrer le mot de passe, marquer l'adresse vérifiée, annuler les autres liens du compte, révoquer toutes les sessions (une transaction)
+    U->>DB: si le lien est connu, inutilisé, de moins de 30 min, et le compte vérifié ou de moins de 7 jours : le consommer, enregistrer le mot de passe, marquer l'adresse vérifiée, annuler les autres liens du compte, révoquer toutes les sessions (une transaction)
     alt lien consommé
       DB-->>U: mot de passe changé
       U-->>G: 200, mot de passe changé
@@ -127,8 +127,8 @@ sequenceDiagram
   lien, le visiteur réessaie avec le même.
 - Au pas 4, plus aucun lien du compte n'est utilisable (spec UC4, Succès) : réinitialisation et
   confirmation de l'adresse.
-- Un compte non vérifié de plus de 7 jours est traité comme sans compte, même avant la purge
-  suivante (spec § Conservation).
+- Un compte non vérifié de plus de 7 jours est traité comme sans compte, à la demande comme au
+  pas 4, même avant la purge suivante (spec § Conservation).
 - Révocation : les jetons de rafraîchissement du compte sont supprimés dans la même transaction ;
   un jeton d'accès déjà émis vit encore 15 minutes au plus (spec § Jetons et sessions ; états :
   `05-state-refresh-token.md`).
