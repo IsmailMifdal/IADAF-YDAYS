@@ -27,7 +27,7 @@ word used in the code or the UI follows in parentheses when it differs.
 | Knowledge index | The `ai-service` adapter that embeds the knowledge base and answers `Retriever` searches from ChromaDB. | `03b-component-ai-service.md` |
 | LLM | Large language model: the text-generation model behind the chat and the verdict explanations. | ADR-0001 |
 | MRZ | Machine-readable zone: the two or three bottom lines of an identity document, parsed by `mrz.py`. | ADR-0001 |
-| NFR-1 | The non-functional requirement that no personal value (id, e-mail, language, country, followed procedure) appears in a URL path or query; it goes through the token (`/me`) or the body, and logs never hold the raw URI. | ADR-0003 (R4) |
+| NFR-1 | The non-functional requirement that no personal value (id, e-mail, language, country, followed procedure) appears in the path or query of a new route; it goes through the token (`/me`) or the body. Existing routes that keep `packSlug` or `type` in the URL are covered by the log rule: logs never hold the raw URI. | ADR-0003 (R4) |
 | OCR | Optical character recognition: turns an image into text. An external provider today. | `03b-component-ai-service.md` |
 | Pack (pack de démarche) | A guided set of steps and expected documents for one administrative procedure (for example a residence permit renewal), identified by a slug. | `demarches-service` |
 | Port | An interface the application services declare and the adapters implement, introduced only on a named trigger (a second implementation, or a boundary that tests must replace). | ADR-0001 |
