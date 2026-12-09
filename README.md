@@ -57,6 +57,7 @@
 | `postgres` | PostgreSQL 16 | 5432 | — |
 
 Décisions d'architecture et diagrammes de conception : [docs/architecture](docs/architecture/README.md).
+Étude design du front : [docs/design](docs/design/README.md).
 
 ---
 
