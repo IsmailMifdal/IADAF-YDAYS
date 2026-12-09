@@ -36,7 +36,7 @@ Les règles métier de l'authentification et ses cas non triviaux (ISM-107, GitH
 | Pas d'énumération | connexion et réinitialisation : même réponse, même temps, compte ou non |
 | Hash factice | même coût que les vrais ; l'e-mail part hors de la requête |
 | Inscription | révèle encore un compte existant ; seule sa limitation de débit la freine (§ Limitation de débit) |
-| Adresse vérifiée | un compte à mot de passe l'est au clic sur le lien de confirmation (UC1) ; un compte Google, quand Google la déclare vérifiée (UC3, 3a) ; un compte copié du front à l'étape 5, à la date de la copie (ISM-164) |
+| Adresse vérifiée | un compte à mot de passe l'est à la confirmation du lien (UC1) ou à la réinitialisation (UC4, pas 4) ; un compte Google, quand Google la déclare vérifiée (UC3, 3a) ; un compte copié du front à l'étape 5, à la date de la copie (ISM-164) |
 | Compte non vérifié | ne se connecte pas (UC2, 2c) ; une réinitialisation (UC4) le vérifie, car son lien prouve l'accès à la boîte ; effacé 7 jours après sa création (§ Conservation) |
 | Pas de liaison | un compte a un mot de passe ou un identifiant Google, jamais les deux |
 | E-mail d'alerte | après changement ou réinitialisation du mot de passe ; dit quoi faire si ce n'est pas le titulaire |
@@ -125,11 +125,10 @@ aussitôt.
 |---|---|---|
 | 2a | trop d'inscriptions (IP) | refus, indique quand réessayer ; échec |
 | 2b | mot de passe hors règles | refus ; retour à 1 |
-| 2c | adresse déjà prise, compte vérifié ou non | refus (révèle le compte : § Comptes et mots de passe) ; échec |
+| 2c | adresse déjà prise, compte vérifié ou non | refus (révèle le compte : § Comptes et mots de passe), renvoi vers la réinitialisation (UC4) ; échec |
 | 2d | l'envoi échoue | échec journalisé ; le compte attend ; un nouveau lien se demande à la connexion (UC2, 2c) |
-| 4a | lien inconnu ou expiré (compte effacé après 7 jours compris) | refus, renvoi vers la connexion (UC2, 2c) ou une nouvelle inscription ; échec |
-| 4b | adresse déjà vérifiée | renvoi vers la connexion ; succès |
-| 4c | trop de tentatives (IP) | refus, indique quand réessayer ; échec |
+| 4a | lien inconnu, expiré ou déjà utilisé (compte effacé après 7 jours compris) | refus, renvoi vers la connexion (UC2), la réinitialisation (UC4) ou une nouvelle inscription ; échec |
+| 4b | trop de tentatives (IP) | refus, indique quand réessayer ; échec |
 
 - **Lien** : 256 bits aléatoires, stocké en SHA-256, usage unique ; un nouveau lien annule les
   précédents, comme pour la réinitialisation (UC4).
@@ -254,8 +253,10 @@ aussitôt.
   - le lien n'est stocké que sous forme d'empreinte et ne sert qu'une fois ;
   - un compte non vérifié reçoit aussi le lien : sans cela, un tiers inscrit à l'adresse d'un
     autre la bloquerait ; le lien ne sert qu'au titulaire de la boîte, et son usage vérifie
-    l'adresse (ISM-164).
-- **Données** : nom et adresse transmis au service d'e-mail (T1) ; lien (T1) ; compteurs (T5).
+    l'adresse (ISM-164) ;
+  - e-mails de réinitialisation et d'alerte sans le nom si l'adresse n'était pas vérifiée à la
+    demande : ce nom, choisi par qui s'est inscrit, n'irait pas dans la boîte d'un autre.
+- **Données** : adresse, et nom si l'adresse était vérifiée, transmis au service d'e-mail (T1) ; lien (T1) ; compteurs (T5).
 
 ## UC7 — Effacer son compte (prévu)
 
