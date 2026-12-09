@@ -66,6 +66,9 @@ Desktop.ini
 *.env
 !.env.example
 
+# Claude Code: personal settings and permissions (the shared .claude/settings.json is versioned)
+.claude/settings.local.json
+
 # Python virtual environments
 .venv/
 venv/
