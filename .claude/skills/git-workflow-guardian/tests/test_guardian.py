@@ -539,6 +539,13 @@ class Hook(Base):
                 self.assertIn("NOT checking", out["systemMessage"])
                 self.assertIsNone(decision(out), "a broken guardian must not block every command")
 
+    def test_branch_tracking_its_base_is_not_published(self):
+        self.repo.git("switch", "-q", "-c", "chore/no-ticket", "--track", "origin/dev_v1")
+        git = guardian.Git(str(self.repo.path))
+        self.assertFalse(guardian.is_published(git, "chore/no-ticket", "origin"))
+        self.repo.git("push", "-q", "-u", "origin", "chore/no-ticket")
+        self.assertTrue(guardian.is_published(git, "chore/no-ticket", "origin"))
+
     def test_disable_switch_and_bad_input(self):
         self.assertIsNone(hook(self.repo.path, "git push origin main", env={"GIT_GUARDIAN_DISABLE": "1"}))
         proc = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=b"not json",

@@ -177,7 +177,7 @@ To activate the target policy after the team approves it, change `active_policy`
 python3 -m unittest discover -s .claude/skills/git-workflow-guardian/tests -v
 ```
 
-63 tests, about 30 seconds, no network. They create repositories in a temporary
+64 tests, about 30 seconds, no network. They create repositories in a temporary
 directory with an isolated Git configuration, and never touch the project's branches.
 Covered: valid and invalid names in both policies; suggestions; work on `main`;
 detached HEAD; dirty tree and staged secrets; missing base branch; outdated local base;

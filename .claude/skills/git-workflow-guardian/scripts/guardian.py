@@ -327,7 +327,9 @@ def upstream_of(git, branch):
 
 
 def is_published(git, branch, remote):
-    return bool(upstream_of(git, branch)) or git.ref_exists(f"refs/remotes/{remote}/{branch}")
+    """Pushed under its own name. A branch created from origin/dev_v1 tracks dev_v1 but is not published."""
+    upstream = upstream_of(git, branch) or ""
+    return upstream.split("/", 1)[-1] == branch or git.ref_exists(f"refs/remotes/{remote}/{branch}")
 
 
 def current_branch(git):
