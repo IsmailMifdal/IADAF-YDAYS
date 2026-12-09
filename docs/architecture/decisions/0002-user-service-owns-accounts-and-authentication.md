@@ -400,33 +400,252 @@ pendant les appels.
 
 ## Questions ouvertes
 
-À trancher avec Ismail avant l'étape 3 :
+À trancher avec Ismail avant l'étape 3 (ISM-154). Une proposition par question, par Benoît le
+2026-12-04 : notes de 0 à 5 avec leur raison ; « Proposé » devient « Retenu » une fois tranché, et
+les textes qui en dépendent (cet ADR, la spec, les diagrammes) changent dans la même pull request.
+Seules les questions 4 (catalogue) et 8 (recette) n'engagent pas l'étape 3.
 
-- mots de passe existants de plus de 72 octets : refus et réinitialisation, ou troncature
-  compatible ?
-- délai de grâce pour deux rafraîchissements simultanés ?
-- qui conduit l'échange avec Google : le client ou `user-service` ?
-- qui possède le catalogue des packs ?
-- après une restauration, des familles révoquées et des jetons déjà utilisés redeviennent
-  valables : révoquer toutes les sessions (tout le monde se reconnecte) ou rejouer les
-  révocations et les usages ?
-- droit au pack et type de pièce, vérifiés aujourd'hui par le front avant un dépôt :
-  `document-service` refuse le RS256 jusqu'à l'étape 3 bis, ou les vérifie auprès de
-  `user-service` ?
-- comptes créés par le mobile entre les étapes 3 et 5 : qui les efface, et que faire d'une
-  adresse déjà prise dans le front à la copie (la copie échoue tant que le cas n'est pas
-  réglé) ?
-- recette : la barrière par mot de passe de Caddy et le jeton d'accès utilisent le même en-tête
-  `Authorization` ; comment réserver `api.recette.<domaine>` à l'équipe et aux testeurs, en
-  laissant passer Stripe (mode test) ?
-- second passage d'effacement en échec (UC7, 7a) ou remboursement à faire (UC12, 5c, 6b, 6c) :
-  par quel canal alerter l'exploitant (journal d'erreurs, e-mail) ?
-- nouvelle demande après un effacement réussi (réponse perdue, nouvel essai) : le compte
-  n'existe plus ; refus « session invalide » (401, comme le front aujourd'hui) ou succès (204,
-  identifiant trouvé au journal des effacements) ?
-- limite de débit du jeton anonyme : l'appel du front pour son jeton partagé ne porte pas
-  d'IP de visiteur, donc un seul compteur pour tout le front ; limite propre au front, ou
-  aucune (comment `user-service` reconnaît-il le front) ?
+### 1. Mots de passe existants de plus de 72 octets
+
+Constat (`dev_v1` à `c0c70d8`) : le front accepte 8 à 200 caractères
+(`front/src/app/lib/validation.ts`) ; bcryptjs ignore les octets après le 72e. Spring Security
+vérifie de même : `BCrypt.checkpw` compare les 72 premiers octets, sans erreur ; seul `encode`
+refuse plus de 72 octets (exception). Le hash ne garde pas la longueur : rien ne dit à l'avance
+quels comptes sont concernés.
+
+| Critère (poids) | Vérification compatible, telle quelle | Refus, puis réinitialisation (UC4) | Troncature écrite dans le code avant la vérification |
+|---|---|---|---|
+| Personne n'est bloqué (40) | 5 : le mot de passe tapé en entier marche | 1 : réinitialisation obligatoire, découverte à la connexion | 5 : comme la vérification compatible |
+| Sécurité (30) | 4 : les octets après le 72e restent ignorés, comme aujourd'hui | 5 : plus aucun octet ignoré | 4 : comme la vérification compatible |
+| Simplicité (30) | 5 : rien à écrire ; des tests | 2 : un cas de refus et un parcours de plus | 3 : du code qui refait ce que fait la bibliothèque |
+| **Total /500** | **470** | **250** | **410** |
+
+Proposé : la vérification compatible. Elle tient à trois conditions :
+
+- la connexion (UC2), le mot de passe actuel d'UC5 et la preuve d'UC7 acceptent jusqu'à 200
+  caractères, comme le front ; la règle « 12 caractères à 72 octets » ne vaut que pour un nouveau
+  mot de passe (spec § Comptes et mots de passe) ;
+- aucun mot de passe de plus de 72 octets ne passe par `encode` (pas de nouveau hash à la connexion)
+  : ce serait une erreur 500 ;
+- des tests avec des hash produits par bcryptjs, dont un caractère de plusieurs octets à cheval sur
+  le 72e.
+
+Étape : 3. Sensibilité : le refus ne passe devant que si « Sécurité » pèse plus de 78 sur 100, les
+autres poids réduits en proportion.
+
+### 2. Deux rafraîchissements simultanés
+
+Constat : deux onglets, ou une page et ses requêtes, présentent en même temps le même jeton de
+rafraîchissement au front, qui relaie. Le second arrive avec un jeton déjà utilisé : sa famille est
+révoquée, l'utilisateur est déconnecté. Le front ne tourne qu'en une instance
+(`docker-compose.prod.yml`). Le mobile ne lance qu'un rafraîchissement à la fois (ISM-40). Dans
+toutes les options, `user-service` marque le jeton utilisé en une seule écriture conditionnelle (`…
+WHERE used_at IS NULL`) : deux demandes ne reçoivent jamais deux suites.
+
+| Critère (poids) | Le front ne lance qu'un rafraîchissement par session ; les requêtes simultanées reçoivent la même paire, gardée 10 secondes en mémoire | Délai de 10 secondes dans `user-service` : un jeton utilisé depuis moins de 10 secondes est refusé (409, sans révoquer la famille) ; le front ne vide pas les cookies sur ce refus | Délai de 10 secondes : une seconde paire est émise dans la même famille |
+|---|---|---|---|
+| Repérer un jeton volé (35) | 5 : tout jeton déjà utilisé révoque la famille | 4 : un voleur dans les 10 secondes n'est pas repéré, mais n'obtient rien | 2 : un voleur dans les 10 secondes obtient une paire valable |
+| Pas de déconnexion intempestive (35) | 4 : toutes les requêtes passent, si un seul endroit du front rafraîchit (le proxy, qui pose les cookies avant les routes) ; un redémarrage perd déjà les requêtes en cours | 4 : la requête perdante échoue une fois, la suivante passe | 5 : les deux requêtes passent |
+| Simplicité (30) | 3 : un verrou et une table en mémoire dans le front | 3 : un refus de plus dans `user-service`, un cas de plus dans le front | 2 : deux jetons valables dans une famille, à suivre |
+| **Total /500** | **405** | **370** | **305** |
+
+Proposé : le front ne lance qu'un rafraîchissement par session, dans son proxy seulement
+(`front/src/proxy.ts` a sa propre mémoire, séparée de celle des routes ; le relais `/api/auth/*` de
+l'étape 5 n'expose pas le rafraîchissement), et partage la paire. La règle « un jeton réutilisé
+révoque toute sa famille » ne change pas. Étapes : 3 (écriture conditionnelle), 5 (front).
+Sensibilité : il reste premier tant que « Pas de déconnexion intempestive » pèse au plus 66 sur 100,
+les autres poids réduits en proportion.
+
+### 3. Qui conduit l'échange avec Google
+
+Constat : UC3 vérifie un jeton d'identité Google (`aud` parmi les clients d'IADAF, `nonce`) ; UC7 en
+demande un récent, avec un `nonce` créé par `user-service`. Le front utilise aujourd'hui le
+fournisseur Google d'Auth.js (`front/src/auth.ts`), retiré à l'étape 5.
+
+| Critère (poids) | Le client obtient le jeton d'identité et l'envoie ; `user-service` le vérifie | `user-service` conduit le flux OAuth (redirections, secret client) |
+|---|---|---|
+| Marche sur le mobile natif (30) | 5 : la connexion Google native du téléphone renvoie un jeton d'identité | 3 : navigateur intégré, puis retour vers l'application |
+| Secret client hors des clients (20) | 4 : le mobile n'en a pas besoin ; le front garde le sien côté serveur | 5 : un seul secret, dans `user-service` |
+| Conforme à UC3 et UC7 (25) | 5 : c'est ce qu'ils décrivent | 2 : UC7 et son `nonce` à réécrire |
+| Simplicité d'ensemble (25) | 4 : `user-service` vérifie un JWT ; le front refait, côté serveur, le flux qu'Auth.js faisait (code, PKCE, son secret) | 2 : `user-service` gère état, redirections, PKCE et un retour par client |
+| **Total /500** | **455** | **290** |
+
+Proposé : le client obtient le jeton d'identité. `user-service` émet le `nonce` (usage unique, 5
+minutes, avec sa limite de débit), comme pour UC7 ; le front garde un flux côté serveur, sans ouvrir
+sa CSP à Google. Étapes : 3 (`user-service`, mobile), 5 (front). Sensibilité : le flux conduit par
+`user-service` ne passe devant que si « Secret client hors des clients » pèse plus de 69 sur 100,
+les autres poids réduits en proportion.
+
+### 4. Qui possède le catalogue des packs
+
+Constat : le catalogue est du code du front : `packsData.ts` (slug, prix en centimes, textes
+publics) et `packContent.ts` (contenu payant : les pièces demandées, côté serveur seulement,
+montrées après vérification du droit). Il est lu par le paiement, la notification Stripe, le dépôt
+de pièces et les pages qui affichent un prix. À l'étape 3 bis, `user-service` crée les sessions
+Stripe et reçoit les notifications. La question n'engage pas l'étape 3 ; la question 6 en dépend.
+
+| Critère (poids) | `user-service` possède slug, prix et pièces demandées ; une route publique ne donne que slug et prix ; les pièces passent par la route « achats et droits », pour les seuls titulaires ; le front garde les textes, reliés par le slug | Le front reste propriétaire ; `user-service` lit le catalogue par une route du front | Un fichier commun (JSON) dans le dépôt, lu par le front et par `user-service` |
+|---|---|---|---|
+| Le paiement marche sans le front, prix jamais pris du client (35) | 5 : `user-service` a ses prix | 1 : le front revient sur le chemin des paiements | 5 : `user-service` lit le fichier |
+| Un nouveau pack se décrit à un seul endroit (25) | 3 : prix d'un côté, textes de l'autre | 5 : tout dans le front | 4 : un fichier, deux déploiements |
+| Simplicité (25) | 3 : une table, une route publique, un cache dans le front | 2 : une route et un appel de plus, à chaque paiement | 3 : un fichier à partager entre deux langages et deux images Docker |
+| Pas de lien de construction entre services (15) | 5 : chacun livre seul | 2 : lien à l'exécution, sur le paiement | 1 : les deux images dépendent du même fichier |
+| **Total /500** | **400** | **240** | **365** |
+
+Proposé : `user-service` possède slug, prix et pièces demandées ; le prix affiché vient de sa route
+publique, qui ne donne jamais les pièces. Étape : 3 bis. Sensibilité : le fichier commun passe
+devant si « Un nouveau pack se décrit à un seul endroit » pèse plus de 44 sur 100, ou « Pas de lien
+de construction » moins de 7, les autres poids réduits en proportion.
+
+### 5. Sessions après la restauration d'une sauvegarde
+
+Constat : une restauration rend valables des familles révoquées et des jetons déjà utilisés (§
+Quelle forme pour le jeton de rafraîchissement), ainsi que des liens de réinitialisation et des
+nonces (Google et effacement). Un journal des révocations dans la même base serait restauré avec
+elle. Limite commune à toutes les options : un mot de passe changé depuis la sauvegarde revient à
+l'ancien.
+
+| Critère (poids) | Révoquer toutes les sessions et supprimer liens et nonces (tout le monde se reconnecte) | Rejouer révocations et usages, depuis un journal hors de la base | Ne rien faire |
+|---|---|---|---|
+| Sécurité (40) | 5 : aucune session ni aucun lien d'avant la restauration ne vaut plus | 4 : dépend d'un journal complet | 0 : un jeton volé et révoqué revit |
+| Simplicité (35) | 5 : trois suppressions dans la commande de rejeu (UC9) | 1 : un journal hors de la base, à sauvegarder à part | 5 : rien à écrire |
+| Gêne pour les utilisateurs (25) | 2 : une reconnexion, après un incident rare | 5 : aucune reconnexion | 5 : aucune reconnexion |
+| **Total /500** | **425** | **320** | **300** |
+
+Proposé : révoquer toutes les sessions et supprimer liens et nonces, dans la commande de rejeu
+(UC9). Étape : 3. Sensibilité : il reste premier tant que « Gêne pour les utilisateurs » pèse au
+plus 44 sur 100, « Sécurité » au moins 20 et « Simplicité » au moins 12, les autres poids réduits en
+proportion.
+
+### 6. Droit au pack et type de pièce avant un dépôt
+
+Constat : le front vérifie le type de pièce (`isAllowedDocumentType`, catalogue) et le droit au pack
+(`hasPackAccess`) avant d'appeler `document-service`, qui lui fait confiance ; après un dépôt, il
+marque l'étape du pack dans `demarches-service` (`markPackStep`)
+(`front/src/app/api/documents/route.ts`). Avec le RS256 à l'étape 3, le mobile appelle
+`document-service` sans passer par le front. Jusqu'à la copie de l'étape 3 bis, les droits sont dans
+le front : `user-service` ne les connaît pas. Donc, jusqu'à l'étape 3 bis, `document-service` refuse
+le dépôt d'un jeton RS256 ; la question porte sur la suite.
+
+| Critère (poids) | `document-service` demande droit et types à `user-service` à chaque dépôt, avec le jeton de l'utilisateur (route « achats et droits ») | Le jeton d'accès porte les packs possédés ; types copiés dans `document-service` | `document-service` garde sa copie des droits, prévenu à chaque achat |
+|---|---|---|---|
+| Droit à jour juste après un achat ou un effacement (30) | 5 : lu à chaque dépôt | 3 : jusqu'à 15 minutes de retard, sauf rafraîchissement | 3 : un message perdu laisse un droit faux |
+| Une seule source des droits (25) | 5 : `user-service` | 4 : le jeton en est une copie courte | 1 : deux copies |
+| Simplicité (25) | 4 : un appel, sans route ni secret de plus | 3 : une revendication de plus et des types en double ; les packs achetés lisibles dans le jeton, donc dans les journaux | 1 : un message à chaque achat, et ses reprises |
+| Dépôt possible si `user-service` est arrêté (20) | 1 : dépôt refusé | 5 : aucun appel | 5 : aucun appel |
+| **Total /500** | **395** | **365** | **240** |
+
+Proposé : refus du RS256 au dépôt jusqu'à l'étape 3 bis, puis appel à `user-service`, refus si
+celui-ci ne répond pas. Il est déjà sur le chemin critique de la connexion (§ Conséquences). Les
+types viennent du propriétaire du catalogue (question 4). Le marquage de l'étape du pack, sauté par
+un dépôt du mobile, reste à planifier (ISM-41) ; il ne bloque pas l'étape 3, car le mobile n'arrive
+en production qu'à l'étape 5 (question 7). Étapes : 3 (refus), 3 bis (appel). Sensibilité : il reste
+premier tant que « Dépôt possible si `user-service` est arrêté » pèse au plus 25 sur 100 et « Droit
+à jour » au moins 18 ; au-delà, le jeton qui porte les packs passe devant : choix serré.
+
+### 7. Comptes créés par le mobile entre les étapes 3 et 5
+
+Constat : à l'étape 3, les routes publiques de `user-service` sont en production ; l'inscription ne
+vérifie pas l'adresse (spec § Comptes et mots de passe). Un compte du site reste dans le front
+jusqu'à l'étape 5 (étape 3 : ISM-155, 2027-01-22 ; étape 5 : ISM-158, 2027-02-26). Une même adresse
+dans les deux fait échouer la copie (§ Plan de migration). `user-service` ne peut pas lire les
+comptes du front (rôle limité à son schéma) : n'importe qui pourrait bloquer la copie en créant des
+comptes aux adresses du site.
+
+| Critère (poids) | Jusqu'à l'étape 5, la production de `user-service` refuse toute création de compte (inscription, création par Google), par un réglage retiré à l'étape 5 ; le mobile vise la recette | Contrôle avant la copie ; chaque collision réglée à la main avec la personne | Fusion automatique : compte du front gardé, données du compte mobile rattachées |
+|---|---|---|---|
+| Aucune collision ni compte en double en production (35) | 5 : aucun compte créé avant la copie | 3 : dépend de chaque réponse ; la copie attend | 4 : la fusion peut se tromper de personne |
+| Simplicité (25) | 4 : un réglage et son test | 3 : une requête et une procédure | 1 : identifiants à réécrire dans trois services |
+| Mobile en production plus tôt (20) | 1 : cinq semaines plus tard | 5 : dès l'étape 3 | 5 : dès l'étape 3 |
+| Rien n'est déplacé sans la personne (RGPD) (20) | 5 : aucune donnée déplacée | 3 : contact par e-mail | 2 : données déplacées sans elle |
+| **Total /500** | **395** | **340** | **305** |
+
+Proposé : aucune création de compte en production avant l'étape 5 ; le réglage n'est retiré qu'après
+la copie, à la bascule. Avant, le mobile vise la recette, où `user-service` efface ses comptes (UC7)
+; une répétition de la copie en recette vide d'abord ses comptes. Étapes : 3 (réglage), 5 (réglage
+retiré, copie). Sensibilité : le contrôle avant la copie passe devant si « Mobile en production plus
+tôt » pèse plus de 29 sur 100, ou « Aucune collision » moins de 10, les autres poids réduits en
+proportion : à confirmer avec la date de sortie de l'application.
+
+### 8. Barrière de la recette sur `api.recette.<domaine>`
+
+Constat : la barrière par mot de passe de Caddy (`deploy/caddy.d/staging.caddy.example`) utilise
+l'en-tête `Authorization`, comme le jeton d'accès ; elle laisse passer la notification Stripe,
+vérifiée par sa signature. La question n'engage pas l'étape 3 en production. Tant qu'elle n'est pas
+tranchée, la recette de l'étape 3 ne publie ni l'enregistrement DNS ni le bloc Caddy de
+`api.recette.<domaine>`.
+
+| Critère (poids) | En-tête secret propre à la recette (`X-Recette-Key`), exigé par Caddy sauf pour Stripe ; l'application de test l'envoie | Liste d'IP de l'équipe | Aucune barrière sur `api.recette.<domaine>` | Certificat client (mTLS) par testeur |
+|---|---|---|---|---|
+| Recette fermée au public (35) | 4 : le secret est dans l'application de test, donnée aux testeurs seulement | 4 : sauf réseau partagé | 1 : création de comptes et clé de l'IA ouvertes à tous | 5 : sans certificat, rien ne passe |
+| Testeurs mobiles partout, réseau mobile compris (25) | 5 : l'en-tête suit l'application | 1 : l'IP change | 5 : rien à faire | 4 : certificat à installer |
+| Stripe (mode test) passe (15) | 5 : chemin exclu, comme aujourd'hui | 5 : chemin exclu | 5 : rien ne bloque | 5 : chemin exclu |
+| Simplicité (25) | 4 : un `matcher` Caddy, une variable ; `deploy/smoke-test.sh` envoie l'en-tête | 3 : liste à tenir | 5 : rien à écrire | 1 : une autorité et un certificat par testeur |
+| **Total /500** | **440** | **315** | **360** | **375** |
+
+Proposé : l'en-tête secret. Étape : mise en recette de l'étape 3. Sensibilité : il reste premier
+tant que « Recette fermée au public » pèse entre 12 et 60 sur 100 et « Simplicité » entre 5 et 58,
+les autres poids réduits en proportion.
+
+### 9. Canal d'alerte de l'exploitant
+
+Constat : alerte à écrire pour un second passage d'effacement en échec (UC7, 7a) et un remboursement
+à faire (UC12, 5c, 6b, 6c). `SMTP_URL` existe déjà (e-mails de réinitialisation) ; les sauvegardes
+utilisent une sonde de tâches planifiées, qui alerte quand le signal n'arrive pas (`DEPLOYMENT.md`
+§ 6) ; les journaux ne se lisent qu'à la main (`DEPLOYMENT.md` § 7). Dans toutes les options,
+l'alerte ne porte ni l'adresse ni l'identifiant du compte : un identifiant d'alerte tiré au hasard,
+ou l'identifiant de session Stripe.
+
+| Critère (poids) | E-mail à l'exploitant par le SMTP existant, et sonde appelée par la tâche planifiée | E-mail seul, et journal d'erreurs | Sonde seule, signal d'échec | Journal d'erreurs seul | Webhook vers une messagerie d'équipe |
+|---|---|---|---|---|---|
+| L'exploitant le voit sans chercher (40) | 5 : l'e-mail dit quoi ; la sonde voit une tâche arrêtée, et la tâche lui signale un e-mail qui ne part pas | 4 : rien ne part si la tâche planifiée ou le SMTP s'arrête | 4 : dit qu'il y a un échec, pas lequel | 1 : personne ne lit les journaux | 4 : comme l'e-mail |
+| Rien de nouveau à déployer (30) | 4 : une adresse et une sonde de plus | 5 : une adresse | 4 : une sonde de plus | 5 : rien | 2 : une intégration et son jeton |
+| Pas de donnée personnelle hors d'IADAF (30) | 4 : identifiants pseudonymes, via le fournisseur SMTP déjà utilisé | 4 : comme la première option | 5 : aucun contenu | 5 : rien ne sort | 3 : un tiers de plus |
+| **Total /500** | **440** | **430** | **430** | **340** | **310** |
+
+Proposé : l'e-mail, un seul par tâche après trois échecs, et la sonde. Étapes : 3 (UC7), 3 bis
+(UC12). Sensibilité : il reste premier tant que « L'exploitant le voit sans chercher » pèse au moins
+34 sur 100, et « Rien de nouveau à déployer » ou « Pas de donnée personnelle hors d'IADAF » au plus
+36, les autres poids réduits en proportion : choix serré.
+
+### 10. Nouvelle demande après un effacement réussi
+
+Constat : la réponse de l'effacement peut se perdre ; le client réessaie avec un jeton d'accès
+encore valable (15 minutes au plus), mais le compte n'existe plus. Le front répond aujourd'hui 401
+(session invalide).
+
+| Critère (poids) | 401, session invalide | 204, si l'identifiant est au journal des effacements | 404, compte introuvable |
+|---|---|---|---|
+| L'utilisateur sait que c'est fait (35) | 2 : une erreur, alors que l'effacement a réussi | 5 : succès, comme la première fois | 3 : ambigu |
+| Ne révèle rien à un tiers (25) | 5 : rien à apprendre | 4 : seul le porteur d'un jeton de ce compte l'apprend | 4 : comme le 204 |
+| Simplicité (25) | 5 : rien à écrire | 4 : une lecture du journal | 4 : une réponse de plus |
+| Même résultat à chaque essai (15) | 2 : succès, puis erreur | 5 : `DELETE` idempotent (RFC 9110) | 3 : succès, puis 404 |
+| **Total /500** | **350** | **450** | **350** |
+
+Proposé : 204 si l'identifiant est au journal, sans demander de preuve (plus rien n'est effacé).
+C'est un nouvel usage du journal : T8 le note au registre. Étape : 3. Sensibilité : le 401 ne passe
+devant que si « Ne révèle rien à un tiers » ou « Simplicité » pèse plus de 62 sur 100, les autres
+poids réduits en proportion.
+
+### 11. Limite de débit du jeton anonyme pour le front
+
+Constat : le front demande un jeton anonyme partagé, côté serveur, et le renouvelle avant
+expiration, un appel à la fois : environ 4 par heure. Cet appel ne porte pas d'IP de visiteur. Caddy
+fixe toujours `X-Forwarded-For` (`deploy/Caddyfile`) : un appel sans cet en-tête vient du réseau
+interne. Les appels à l'assistant restent limités par IP de visiteur dans `ai-service`.
+
+| Critère (poids) | Sur `POST /api/auth/anonymous`, un compteur pour les appels sans `X-Forwarded-For`, avec sa propre limite | Le front s'authentifie (secret partagé) et n'a pas de limite | Aucune limite pour les appels sans `X-Forwarded-For` |
+|---|---|---|---|
+| `user-service` protégé si le front boucle (bogue) (35) | 5 : le compteur l'arrête | 2 : rien ne l'arrête, sauf le secret volé qu'on révoque | 1 : rien ne l'arrête |
+| Simplicité (35) | 4 : une clé de compteur de plus, et son test | 2 : un secret, sa vérification, son renouvellement | 4 : une exception et son test |
+| Pas de secret de plus (30) | 5 : aucun | 1 : un secret de production | 5 : aucun |
+| **Total /500** | **465** | **170** | **325** |
+
+Proposé : sur `POST /api/auth/anonymous` seulement, un compteur pour les appels sans
+`X-Forwarded-For`, 60 par heure (quinze fois le besoin, pour les redémarrages). Le relais
+`/api/auth/*` du front (étape 5) exclut cette route, test à l'appui : sinon un visiteur viderait le
+compteur partagé. Étapes : 3, 5. Sensibilité : aucune option ne le dépasse sur un critère ; aucun
+poids ne fait passer une autre option devant.
 
 ## Refusé volontairement
 
