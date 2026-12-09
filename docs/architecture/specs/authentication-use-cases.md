@@ -129,7 +129,7 @@ aussitôt.
 | Succès | comme UC2 ; le compte, sans mot de passe, est rattaché à l'identifiant Google |
 
 1. Le visiteur choisit Google ; le client demande un `nonce` à `user-service`, puis Google
-   l'authentifie et renvoie identifiant, adresse (vérifiée ou non), nom et photo.
+   authentifie le visiteur et renvoie identifiant, adresse (vérifiée ou non), nom et photo.
 2. Le système vérifie le jeton d'identité (JWKS de Google, `iss`, `aud` parmi les clients
    d'IADAF, `exp`, `nonce`).
 3. Le système applique les cas ci-dessous, dans l'ordre.
