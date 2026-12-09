@@ -56,8 +56,8 @@ flowchart LR
   Google -->|"clés publiques"| P1
   P1 -.->|"SECRET: jetons d'accès et de rafraîchissement"| Pers
   P1 -.->|"PII: adresse, nom, photo, identifiant Google ; SECRET: empreintes"| D1
-  Pers -.->|"PII: nom, adresse ; SECRET: jeton d'accès, mot de passe, lien de réinitialisation"| P2
-  P2 -.->|"PII: nom, adresse ; SECRET: lien de réinitialisation"| Mail
+  Pers -.->|"PII: nom, adresse ; SECRET: jeton d'accès, mot de passe, liens de confirmation et de réinitialisation"| P2
+  P2 -.->|"PII: nom, adresse ; SECRET: liens de confirmation et de réinitialisation"| Mail
   P2 -.->|"PII: profil ; SECRET: empreintes"| D1
   P2 -.->|"PII: profil"| Pers
   Pers -.->|"pack ; SECRET: jeton d'accès"| P3
@@ -99,7 +99,7 @@ flowchart LR
 - D7 est hors de l'effacement : spec UC7, données conservées. D5 garde l'identifiant du compte,
   pas son adresse (spec § Conservation).
 - Jamais gardés : le mot de passe en clair, le jeton Google, la preuve d'identité ; les jetons
-  de rafraîchissement et les liens le sont sous forme d'empreinte (spec § Jetons et sessions ; UC4).
+  de rafraîchissement et les liens le sont sous forme d'empreinte (spec § Jetons et sessions ; UC1, UC4).
   Stockage du jeton de désinscription : question ouverte (spec § Questions ouvertes).
 - Compteurs de débit : chaque service qui limite garde les siens (ADR-0002, ligne « Limitation
   de débit ») ; D4 les regroupe.

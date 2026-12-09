@@ -73,7 +73,7 @@ Option A (435/500), proposée par Benoît le 2026-11-18, acceptée par Ismail le
 | Jeton de rafraîchissement | opaque, en base, renouvelé à chaque usage (règles : spec § Jetons et sessions) |
 | Révocation | effective à l'expiration du jeton d'accès ; aujourd'hui le front coupe en 5 secondes : recul assumé ; raccourcir le jeton (et le second passage d'effacement) reste possible sans changer le contrat |
 | Clients | le front web relaie `/api/auth/*` et garde les jetons en cookies `httpOnly` ; le mobile, dans le stockage sécurisé |
-| Routes publiques | inscription, connexion, rafraîchissement, déconnexion de cet appareil, réinitialisation, Google, jeton anonyme, prospection, notification Stripe |
+| Routes publiques | inscription, confirmation de l'adresse, connexion, rafraîchissement, déconnexion de cet appareil, réinitialisation, Google, jeton anonyme, prospection, notification Stripe |
 | Routes du compte (jeton d'accès) | profil, mot de passe, déconnexion partout, effacement, achats et droits, paiement |
 | Jeton anonyme | émis par `POST /api/auth/anonymous` ; le front le garde en cache côté serveur et le renouvelle avant expiration, un seul appel à la fois ; le mobile demande le sien |
 | Routes du jeton anonyme | la gateway n'accepte `scope=anonymous` que sur `/api/ai/chat`, `/api/ai/chat/stream`, `/api/ai/analyze-document`, `/api/ai/health` |
@@ -350,6 +350,8 @@ pendant les appels.
     vide les tables du front.
   - Échec : rien n'est écrit ; une adresse déjà prise par un compte du mobile fait échouer la
     copie ; la question 7 l'évite (aucune création de compte en production avant l'étape 5).
+  - Comptes copiés : adresse vérifiée à la date de la copie (spec § Comptes et mots de passe,
+    ISM-164).
   - Non copiés : liens de réinitialisation, compteurs, ancienne table `public.lead_emails`
     (étape 3 bis).
   - Retour arrière, avant le redémarrage du front (réouverture) seulement, `user-service` arrêté

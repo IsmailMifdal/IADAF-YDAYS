@@ -23,7 +23,7 @@ word used in the code, the UI or the French documents follows in parentheses whe
 | DocumentReader | The port of `ai-service` that turns file bytes into document facts. Adapters: PDF text extraction, OCR; a vision model is planned. | `03b-component-ai-service.md` |
 | Domain | The code that expresses IADAF's business rules with no web or security framework import: the JPA entities and enums of a Java service, `app/documents/{rules,facts}` in `ai-service`. | ADR-0001 |
 | Dummy hash (hash factice) | A bcrypt hash of no real password, at the same cost as the real ones: sign-in checks against it when the address has no account or no password, so the answer takes the same time either way. | `authentication-use-cases.md` § Comptes et mots de passe, UC2 |
-| E-mail service (service d'e-mail) | The SMTP relay that sends reset and alert e-mails. | ADR-0002 |
+| E-mail service (service d'e-mail) | The SMTP relay that sends address confirmation, reset and alert e-mails. | ADR-0002 |
 | End user (utilisateur) | The actor role of a person who holds a session. | `01a-use-case-account.md` |
 | Entity invariant | A rule an entity enforces itself on every write path, for example "a procedure moved to TERMINEE gets its end date stamped". Requires that the fields it protects have no public setter. | ADR-0001 |
 | Erasure journal (journal des effacements; "journal des suppressions" in the GDPR register) | The list of erased account ids and dates, replayed after a backup restore so that no erased account comes back. | `authentication-use-cases.md` UC7 and § Conservation; `01a-use-case-account.md` UC9; `registre-des-traitements.md` T8 |
