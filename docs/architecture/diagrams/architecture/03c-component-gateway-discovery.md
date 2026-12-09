@@ -97,6 +97,7 @@ flowchart LR
 - Independent of the Eureka decision, step 1 of ADR-0001 deletes the circuit-breaker
   configuration, the fallback controller, the `X-Gateway` header and, after one check that the
   browser never calls `:8080` directly, `CorsConfig`.
-- The gateway's JWT verification is the fifth copy of the contract; step 2 (`iadaf-security`)
-  shares `InternalJwt` while each service keeps its own filter chain (WebFlux here, servlet
-  elsewhere).
+- The gateway's JWT verification is the fifth copy of the contract; step 2 (`iadaf-security`,
+  ISM-110) gives `analytics`, `demarches` and `document` one shared servlet filter chain;
+  `user-service` keeps its copy until it is rebuilt, and the gateway keeps its own WebFlux
+  configuration, which accepts RS256 from ADR-0002 step 3 (ISM-155).

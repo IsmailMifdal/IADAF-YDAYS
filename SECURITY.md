@@ -163,12 +163,36 @@ appel, le frontend signe un JWT ([`lib/aiService.ts`](front/src/app/lib/aiServic
 | `sub` | Identifiant du compte connecté — **absent** pour un visiteur |
 | `scope` | `account:erase` pour l'effacement d'un compte, jamais sur un appel relayé depuis le navigateur ; `analytics:read` pour les statistiques d'exploitation ; `admin` pour les routes d'administration (fiches `users.users`) — **aucun jeton ne le porte aujourd'hui**, faute de back-office |
 
+**Deux émetteurs ([ADR-0002](https://github.com/IsmailMifdal/IADAF-YDAYS/pull/196)).** Le module partagé `iadaf-security` lit `iss`
+sans s'y fier, puis confie le jeton au seul vérificateur de cet émetteur :
+
+| `iss` | Algorithme | Clé |
+|-------|------------|-----|
+| `iadaf-frontend` | HS256 | `INTERNAL_JWT_SECRET` (jusqu'à l'étape 6 de l'ADR-0002) |
+| `iadaf-user-service` | RS256 | clé publique lue dans le JWKS de `user-service` (`USER_SERVICE_JWKS_URI`) |
+
+Tout autre émetteur, un algorithme qui ne correspond pas à l'émetteur, et
+`alg: none` sont refusés en 401. Si le JWKS ne répond pas (3 s pour se
+connecter, puis 3 s au plus entre deux lectures), le service répond **503** :
+une panne n'est pas présentée comme un jeton invalide. `user-service` ne
+publie pas encore de JWKS (étape 3, ISM-155) : d'ici là, un jeton RS256
+`iadaf-user-service` envoyé directement à un service reçoit 503 ; la gateway,
+qui n'accepte que `iadaf-frontend` jusqu'à l'étape 3, le refuse en 401.
+
 **Vérifié deux fois** : par la gateway, qui rejette en 401 tout appel sans
-jeton valide, puis par chaque service (Spring Security OAuth2 Resource Server
-pour les services Java, PyJWT pour l'AI Service). Un appel direct à un
-service, sans passer par le frontend, n'aboutit donc nulle part — et ne
-contourne plus la limitation de débit. Seuls `/actuator/health` et
+jeton valide, puis par chaque service (module partagé `iadaf-security` pour
+`analytics`, `demarches` et `document`, sa propre copie pour `user-service`
+jusqu'à sa reconstruction à l'étape 3 ; PyJWT pour l'AI Service). Un appel
+direct à un service, sans passer par le frontend, n'aboutit donc nulle part —
+et ne contourne plus la limitation de débit. Seuls `/actuator/health` et
 `/ai/health` répondent sans jeton.
+
+**Erreurs au format ProblemDetail** (RFC 9457, `application/problem+json`).
+Dans les services du module `iadaf-security`, les refus de sécurité (401, 403,
+503) et les erreurs des contrôleurs répondent au même format, sans `detail` ni
+`instance`, pour ne renvoyer aucune valeur venue de la requête. La gateway,
+`user-service` (jusqu'à sa reconstruction à l'étape 3) et l'AI Service gardent
+leur propre format.
 
 **L'identité vient du jeton, et de lui seul.** `demarches-service` prend
 l'utilisateur dans `sub` ; l'ancien repli sur l'en-tête `X-User-Id`, que
@@ -176,8 +200,10 @@ n'importe qui pouvait forger, est supprimé. La gateway retire tout `X-User-Id`
 envoyé par l'appelant et le réécrit à partir du jeton.
 
 Chaque service **refuse de démarrer** sans clé ou avec une clé de moins de
-32 octets. Les tests couvrent : jeton absent, signature forgée, expiré,
-mauvais émetteur, mauvaise audience, `alg: none`, `X-User-Id` forgé.
+32 octets ; ceux du module `iadaf-security` refusent aussi de démarrer sans
+`USER_SERVICE_JWKS_URI`. Les tests couvrent : jeton absent, signature
+forgée, expiré, mauvais émetteur, mauvaise audience, `alg: none`, `X-User-Id`
+forgé.
 
 Pour appeler un service à la main en développement :
 
