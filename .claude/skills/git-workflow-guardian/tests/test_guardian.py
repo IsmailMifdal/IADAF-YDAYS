@@ -414,6 +414,9 @@ class Hook(Base):
 
     def test_work_branch_push_is_allowed(self):
         self.assertIsNone(hook(self.repo.path, "git push -u origin feat/ism-5-work"))
+        self.assertIsNone(hook(self.repo.path, "git push origin feat/ism-5-work 2>&1 | tail -3"))
+        self.assertIsNone(hook(self.repo.path, "git push origin feat/ism-5-work > /tmp/log 2>/dev/null"))
+        self.assertEqual(decision(hook(self.repo.path, "git push origin main 2>&1")), "deny")
 
     def test_force_push_needs_approval(self):
         self.assertEqual(decision(hook(self.repo.path, "git push --force-with-lease origin feat/ism-5-work")), "ask")
