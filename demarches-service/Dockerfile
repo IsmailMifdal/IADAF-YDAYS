@@ -5,16 +5,19 @@
 FROM maven:3.9-eclipse-temurin-17-alpine AS build
 WORKDIR /build
 
-# Copy parent POM and install it locally
+# POM parent, module de sécurité partagé et service
 COPY pom.xml .
-RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -U -Daether.connector.http.retryHandler.count=5 install -N
-
-# Copy service POM and source
+COPY iadaf-security/pom.xml iadaf-security/
+COPY iadaf-security/src iadaf-security/src
 COPY demarches-service/pom.xml demarches-service/
 COPY demarches-service/src demarches-service/src
 
-# Build the service JAR
-RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -U -Daether.connector.http.retryHandler.count=5 -f demarches-service/pom.xml package -DskipTests
+# Une seule étape : le cache /root/.m2 n'est pas restauré avec les couches
+# (CI, nettoyage BuildKit) et peut contenir le module d'une autre branche.
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
+    mvn -B -q -U -Daether.connector.http.retryHandler.count=5 install -N \
+ && mvn -B -q -U -Daether.connector.http.retryHandler.count=5 -f iadaf-security/pom.xml install -DskipTests \
+ && mvn -B -q -U -Daether.connector.http.retryHandler.count=5 -f demarches-service/pom.xml package -DskipTests
 
 # --- Runtime ---
 FROM eclipse-temurin:17-jre-alpine

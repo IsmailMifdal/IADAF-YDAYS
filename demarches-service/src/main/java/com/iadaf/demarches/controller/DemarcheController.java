@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@org.springframework.validation.annotation.Validated
 @RequestMapping("/demarches")
 @RequiredArgsConstructor
 @Slf4j

@@ -57,22 +57,10 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         
-        <!-- OAuth2 Resource Server -->
+        <!-- Sécurité commune (apporte Spring Security et Nimbus) : jetons internes et erreurs ProblemDetail. -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
-        </dependency>
-
-        <!-- Spring Security -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security</artifactId>
-        </dependency>
-
-        <!-- JWT Support -->
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-oauth2-jose</artifactId>
+            <groupId>com.iadaf</groupId>
+            <artifactId>iadaf-security</artifactId>
         </dependency>
         <!-- Spring Boot 4 : les tranches de test (@WebMvcTest) ont leur propre module. -->
         <dependency>

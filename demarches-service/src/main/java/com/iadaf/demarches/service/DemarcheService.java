@@ -39,10 +39,11 @@ public class DemarcheService {
     /**
      * Identifiant de l'utilisateur courant, qui cloisonne les démarches.
      *
-     * <p>C'est le sujet du jeton interne signé par le frontend et vérifié par
-     * {@code SecurityConfig}. Aucune autre source n'est acceptée : l'ancien
-     * repli sur l'en-tête {@code X-User-Id}, que n'importe quel appelant pouvait
-     * forger, a été supprimé. Un jeton anonyme (sans sujet) est refusé.
+     * <p>C'est le sujet du jeton interne (HS256 du frontend ou RS256 de
+     * user-service) vérifié par {@code IadafSecurityConfiguration}. Aucune
+     * autre source n'est acceptée : l'ancien repli sur l'en-tête
+     * {@code X-User-Id}, que n'importe quel appelant pouvait forger, a été
+     * supprimé. Un jeton anonyme (sans sujet) est refusé.
      */
     private String getUserIdFromToken() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
