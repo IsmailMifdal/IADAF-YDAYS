@@ -4,7 +4,7 @@
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC2 ; § Comptes et
 > mots de passe ; § Jetons et sessions ; § Limitation de débit)
 > **ADR liés** : ADR-0002
-> **Réalise** : UC2 ; le renouvellement de session d'UC1, UC2 et UC3 · **Voir aussi** :
+> **Réalise** : UC2 ; le renouvellement de session d'UC2 et UC3 · **Voir aussi** :
 > `01a-use-case-account.md`, `03-component.md`, `05-state-refresh-token.md`
 
 ## Contexte
@@ -43,13 +43,17 @@ sequenceDiagram
     U->>DB: lire le compte par adresse normalisée
     DB-->>U: compte ou rien
     U->>U: bcrypt (empreinte du compte, sinon hash factice au même coût)
-    alt mot de passe juste
+    alt mot de passe juste, adresse vérifiée
       U->>DB: créer la famille et le jeton de rafraîchissement (empreinte SHA-256)
       DB-->>U: session enregistrée
       U->>U: signer le jeton d'accès (RS256)
       U-->>G: 200 jeton d'accès, jeton de rafraîchissement
       G-->>F: 200
       F-->>V: cookies httpOnly, connecté
+    else mot de passe juste, adresse non vérifiée
+      U-->>G: 403, adresse à confirmer
+      G-->>F: 403
+      F-->>V: confirmer l'adresse ; demander un nouveau lien
     else pas de compte, compte Google seul ou mot de passe faux
       U-->>G: 401, même message, même temps
       G-->>F: 401
@@ -62,7 +66,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-  title sd — Renouveler la session (succès d'UC1, UC2, UC3) (backend)
+  title sd — Renouveler la session (succès d'UC2, UC3) (backend)
   participant F as front (relais web)
   participant G as api-gateway
   participant U as user-service

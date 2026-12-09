@@ -115,10 +115,11 @@ aussitôt.
 | Succès | compte à l'adresse vérifiée ; le visiteur peut se connecter (UC2) |
 
 1. Le visiteur saisit son nom, son adresse e-mail et un mot de passe.
-2. Le système crée le compte, non vérifié, et envoie un lien de confirmation (durée :
-   § Conservation).
-3. Le visiteur ouvre le lien.
-4. Le système consomme le lien et marque l'adresse vérifiée, sans ouvrir de session.
+2. Le système crée le compte, non vérifié, envoie un lien de confirmation (durée :
+   § Conservation) et indique de consulter son courrier.
+3. Le visiteur ouvre le lien et confirme (bouton).
+4. Le système consomme le lien et marque l'adresse vérifiée, sans ouvrir de session ; jamais à
+   la simple ouverture du lien (messageries et antivirus ouvrent les liens).
 
 | Ext. | Si | Alors |
 |---|---|---|
@@ -126,8 +127,9 @@ aussitôt.
 | 2b | mot de passe hors règles | refus ; retour à 1 |
 | 2c | adresse déjà prise, compte vérifié ou non | refus (révèle le compte : § Comptes et mots de passe) ; échec |
 | 2d | l'envoi échoue | échec journalisé ; le compte attend ; un nouveau lien se demande à la connexion (UC2, 2c) |
-| 4a | lien inconnu, expiré ou déjà utilisé (compte effacé après 7 jours compris) | refus, renvoi vers la connexion (UC2, 2c) ou une nouvelle inscription ; échec |
-| 4b | trop de tentatives (IP) | refus, indique quand réessayer ; échec |
+| 4a | lien inconnu ou expiré (compte effacé après 7 jours compris) | refus, renvoi vers la connexion (UC2, 2c) ou une nouvelle inscription ; échec |
+| 4b | adresse déjà vérifiée | renvoi vers la connexion ; succès |
+| 4c | trop de tentatives (IP) | refus, indique quand réessayer ; échec |
 
 - **Lien** : 256 bits aléatoires, stocké en SHA-256, usage unique ; un nouveau lien annule les
   précédents, comme pour la réinitialisation (UC4).
@@ -139,8 +141,10 @@ aussitôt.
     redemandant des liens. Le titulaire de l'adresse se réinscrit ensuite.
   - Une nouvelle inscription ne remplace pas un compte non vérifié : le titulaire, en cliquant,
     confirmerait le mot de passe choisi par un tiers.
-- **Données** : nom, adresse et empreinte du mot de passe (T1) ; lien (T1) ; nom et adresse
-  transmis au service d'e-mail (T1) ; compteurs (T5).
+- **E-mail de confirmation** : sans le nom (choisi par qui s'inscrit, pour une adresse que
+  personne n'a encore confirmée) ; dit quoi faire si ce n'est pas le titulaire.
+- **Données** : nom, adresse, empreinte du mot de passe et date de vérification (T1) ; lien
+  (T1) ; adresse transmise au service d'e-mail (T1) ; compteurs (T5).
 
 ## UC2 — Se connecter avec un mot de passe (prévu)
 
@@ -159,9 +163,10 @@ aussitôt.
 |---|---|---|
 | 2a | trop de tentatives (IP ou adresse) | refus sans vérifier, indique quand réessayer ; échec |
 | 2b | adresse sans compte, compte Google seul ou mot de passe faux | même message, même temps ; échec |
-| 2c | compte non vérifié, mot de passe juste | refus, adresse à confirmer ; le visiteur peut demander un nouveau lien (UC1, pas 2 ; limite : § Limitation de débit) ; échec |
+| 2c | compte non vérifié, mot de passe juste | refus, adresse à confirmer ; le visiteur peut demander un nouveau lien, sur la même requête (mot de passe juste exigé), qui annule les précédents sans prolonger l'effacement (limite : § Limitation de débit) ; échec |
 
-- **Données** : adresse et empreinte du mot de passe lues (T1) ; session (T1) ; compteurs (T5).
+- **Données** : adresse et empreinte du mot de passe lues (T1) ; session (T1) ; adresse transmise
+  au service d'e-mail pour un nouveau lien (2c, T1) ; compteurs (T5).
 - **Rafraîchissements simultanés** : le front n'en lance qu'un par session et partage la paire
   (ADR-0002, question 2).
 

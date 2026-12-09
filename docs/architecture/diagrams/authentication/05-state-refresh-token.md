@@ -4,7 +4,7 @@
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (§ Jetons et
 > sessions ; § Conservation)
 > **ADR liés** : ADR-0002 (Jeton de rafraîchissement ; questions 2 et 5)
-> **Réalise** : cycle de vie des sessions : ouverture et renouvellement (UC1, UC2, UC3),
+> **Réalise** : cycle de vie des sessions : ouverture et renouvellement (UC2, UC3),
 > révocation (UC4, UC5, UC6, UC7, UC9, UC10) · **Voir aussi** :
 > `02-sequence-sign-in-and-refresh.md`, `03-component.md`
 

@@ -31,7 +31,7 @@ flowchart LR
   MailService["«actor» Service d'e-mail"]
   subgraph SUBJECT ["IADAF"]
     subgraph Account ["Domaine compte"]
-      UC1(["UC1 Créer un compte"])
+      UC1(["UC1 Créer un compte avec un mot de passe"])
       UC2(["UC2 Se connecter avec un mot de passe"])
       UC3(["UC3 Se connecter avec Google"])
       UC4(["UC4 Réinitialiser un mot de passe oublié"])
@@ -74,7 +74,7 @@ que l'objectif et le résultat.
 
 | UC | Objectif | Acteur | Résultat observable |
 |---|---|---|---|
-| UC1 | Créer un compte avec une adresse e-mail et un mot de passe, confirmée par un lien reçu par e-mail (spec UC1) | Visiteur | Compte à l'adresse vérifiée ; connexion possible |
+| UC1 | Créer un compte avec un mot de passe, l'adresse e-mail confirmée par un lien reçu par e-mail (spec UC1) | Visiteur | Compte à l'adresse vérifiée ; connexion possible |
 | UC2 | Se connecter avec un mot de passe (spec UC2) | Visiteur | Connecté |
 | UC3 | Se connecter avec Google (spec UC3) | Visiteur | Connecté |
 | UC4 | Réinitialiser un mot de passe oublié par un lien reçu par e-mail (spec UC4) | Visiteur | Nouveau mot de passe ; toutes les sessions révoquées ; titulaire prévenu |
