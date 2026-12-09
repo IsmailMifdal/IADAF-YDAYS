@@ -24,10 +24,16 @@ _FR_WORDS = frozenset(
     "le la les un une des de du mon ma mes est sont je vous pour avec et "
     "comment quel quelle quand ou dois faut".split()
 )
+_ES_WORDS = frozenset(
+    "el los las es son mi mis su usted para con y como cual cuando donde "
+    "necesito puedo tengo qué cómo cuál dónde porque pero".split()
+)
+_ARABIC = re.compile(r"[\u0600-\u06FF]")
 
 
 def _detect_language(message: str, fallback: str = "FR") -> str:
-    """Answer in English when a French-interface user writes in English.
+    """Answer in the user's language when a French-interface user writes in
+    English, Spanish or Arabic.
 
     Only the default (FR) is ever overridden: a language the user chose
     explicitly (EN, ES, AR) is kept. Whole words are counted — substrings
@@ -36,11 +42,20 @@ def _detect_language(message: str, fallback: str = "FR") -> str:
     fallback = (fallback or "FR").upper()
     if fallback != "FR":
         return fallback
-    words = re.findall(r"[a-z']+", (message or "").lower())
+    text = message or ""
+    # Mostly Arabic script: an Arabic question in the French interface.
+    letters = re.findall(r"[^\W\d_]", text)
+    if letters and len(_ARABIC.findall(text)) > len(letters) / 2:
+        return "AR"
+    words = re.findall(r"[a-záéíóúñü']+", text.lower())
     en = sum(1 for w in words if w in _EN_WORDS)
+    es = sum(1 for w in words if w in _ES_WORDS)
     fr = sum(1 for w in words if w in _FR_WORDS)
-    if en >= 2 and en > fr:
+    if en >= 2 and en > fr and en > es:
         return "EN"
+    # « ñ », « ¿ » and « ¡ » are Spanish only; otherwise the same word count.
+    if (es >= 2 and es > fr and es > en) or re.search(r"[ñ¿¡]", text):
+        return "ES"
     return fallback
 
 STREAM_ERROR_MESSAGE = (
@@ -54,18 +69,19 @@ FAQ_SOURCE = "quality_v3_patches.json"
 def _faq_answer(message: str, lang: str, skill_result: Dict[str, object]) -> Optional[str]:
     """Curated answer for a known question, or None.
 
-    French only (the patches are written in French), and never when the
-    question comes with a dossier state: a canned answer would ignore it.
+    Product facts: any language, any dossier. The other patches: French
+    only (they are written in French), and never when the question comes
+    with a dossier state: a canned answer would ignore it.
     """
+    # Facts about IADAF itself (retention, formats…) hold in any dossier and
+    # have their own entry per language: always served. In a pack the user
+    # always has a dossier state, so without this they were never served.
+    product = faq_overlay.match(message, tag="product")
+    if product:
+        return product
     if lang != "FR" or skill_result.get("prompt_state"):
         return None
     return faq_overlay.match(message)
-
-
-def _with_state(message: str, skill_result: Dict[str, object]) -> str:
-    """The question as the model sees it: dossier state first, when any."""
-    state_block = skill_result.get("prompt_state")
-    return f"{state_block}\n\nQuestion: {message}" if state_block else message
 
 
 class ChatService:
@@ -106,6 +122,7 @@ class ChatService:
             chemin_id=chemin_id,
             pack_slug=pack_slug,
             provided_documents=provided_documents,
+            language=lang,
         )
         sources: List[str] = []
         if skill_result.get("needs_llm"):
@@ -114,9 +131,9 @@ class ChatService:
                 answer, sources = faq, [FAQ_SOURCE]
             else:
                 result = await rag_service.aquery(
-                    question=_with_state(message, skill_result),
+                    question=message,
                     language=lang,
-                    retrieval_query=message,
+                    dossier_state=skill_result.get("prompt_state"),
                 )
                 answer = result["answer"]
                 sources = result.get("sources", [])
@@ -175,6 +192,7 @@ class ChatService:
                 chemin_id=chemin_id,
                 pack_slug=pack_slug,
                 provided_documents=provided_documents,
+                language=lang,
             )
             if not skill_result.get("needs_llm"):
                 answer = skill_result.get("response") or ""
@@ -204,7 +222,7 @@ class ChatService:
             pieces: List[str] = []
             try:
                 prompt, sources = await rag_service.prepare(
-                    _with_state(message, skill_result), lang, retrieval_query=message
+                    message, lang, dossier_state=skill_result.get("prompt_state")
                 )
                 async for piece in llm_service.astream(prompt):
                     pieces.append(piece)

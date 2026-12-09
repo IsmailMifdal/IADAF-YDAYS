@@ -16,11 +16,17 @@ from loguru import logger
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from app.core.config import settings
+from app.services.output_guard import StreamGuard, strip_instruction_echo, truncate_loop
 
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 
 # A bare prompt (sent as one user message) or a full list of chat messages.
 Prompt = Union[str, List[Dict[str, str]]]
+
+
+def clean_answer(text: str) -> str:
+    """A whole answer without a leading instruction echo, cut where it loops."""
+    return truncate_loop(strip_instruction_echo(text))
 
 
 class LLMUnavailableError(Exception):
@@ -120,10 +126,10 @@ class LLMService:
         self._model = settings.openai_model
         logger.info(f"OpenAI-compatible backend ready — model: {self._model} @ {base_url}")
 
-    async def _agenerate_httpx(self, prompt: Prompt) -> str:
+    async def _agenerate_httpx(self, prompt: Prompt, max_tokens: Optional[int] = None) -> str:
         """Fallback when the OpenAI SDK fails (e.g. AppLocker blocking jiter)."""
         headers = {"Authorization": f"Bearer {self._http_key}"}
-        payload = self._request(prompt, False)
+        payload = self._request(prompt, False, max_tokens)
         async with httpx.AsyncClient(timeout=settings.openai_timeout_seconds) as client:
             r = await client.post(
                 f"{self._http_base}/chat/completions",
@@ -146,18 +152,24 @@ class LLMService:
     # blocking LLM call (up to OPENAI_TIMEOUT_SECONDS) froze every other
     # request meanwhile, health checks included.
 
-    def _request(self, prompt: Prompt, stream: bool) -> dict:
+    def _request(self, prompt: Prompt, stream: bool, max_tokens: Optional[int] = None) -> dict:
         messages = [{"role": "user", "content": prompt}] if isinstance(prompt, str) else prompt
         return {
             "model": self._model,
             "messages": messages,
             "temperature": self._temperature,
-            "max_tokens": self._max_tokens,
+            "max_tokens": max_tokens or self._max_tokens,
             "stream": stream,
         }
 
-    async def agenerate(self, prompt: Prompt) -> str:
+    async def agenerate(
+        self, prompt: Prompt, *, max_tokens: Optional[int] = None, guard: bool = True
+    ) -> str:
         """Generate a text response for *prompt*.
+
+        *max_tokens* overrides ``OPENAI_MAX_TOKENS`` (a translation needs room
+        for the whole text). *guard* applies :func:`clean_answer`; off for a
+        translation, whose source may itself repeat.
 
         Raises :class:`LLMUnavailableError` when no backend is configured or
         the backend fails.
@@ -166,8 +178,9 @@ class LLMService:
             raise LLMUnavailableError(UNAVAILABLE_MESSAGE, "no LLM backend")
 
         try:
-            completion = await self._client.chat.completions.create(**self._request(prompt, False))
-            return completion.choices[0].message.content or ""
+            completion = await self._client.chat.completions.create(**self._request(prompt, False, max_tokens))
+            answer = completion.choices[0].message.content or ""
+            return clean_answer(answer) if guard else answer
         except (APITimeoutError, APIStatusError) as exc:
             # A timeout, or an answer from the provider (401, 429, 400…):
             # asking again over HTTP would double the wait and the bill.
@@ -178,7 +191,8 @@ class LLMService:
             # retry once over plain HTTP so local llama.cpp keeps working.
             logger.warning(f"LLM SDK connection error ({_describe(exc)}); retrying via httpx…")
             try:
-                return await self._agenerate_httpx(prompt)
+                answer = await self._agenerate_httpx(prompt, max_tokens)
+                return clean_answer(answer) if guard else answer
             except Exception as exc2:  # noqa: BLE001
                 logger.error(f"LLM generation error: {_describe(exc2)}")
                 raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, _describe(exc2)) from None
@@ -202,13 +216,26 @@ class LLMService:
 
         deadline = time.monotonic() + settings.openai_stream_max_seconds
         stream = await self._client.chat.completions.create(**self._request(prompt, True))
+        guard = StreamGuard()
         try:
             async for chunk in stream:
                 if time.monotonic() > deadline:
                     raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, "stream exceeded its time budget")
                 piece = chunk.choices[0].delta.content if chunk.choices else None
                 if piece:
-                    yield piece
+                    out = guard.push(piece)
+                    if out:
+                        yield out
+                    if guard.stopped:
+                        # Closing the stream (finally) stops the generation.
+                        logger.warning("LLM stream stopped: repetition loop")
+                        break
+            tail = guard.flush()
+            if tail:
+                yield tail
+            if not guard.emitted:
+                # Nothing but an instruction echo: no answer to show.
+                raise LLMUnavailableError(GENERATION_ERROR_MESSAGE, "empty answer")
         finally:
             await stream.close()
 

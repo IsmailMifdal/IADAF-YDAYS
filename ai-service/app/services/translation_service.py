@@ -57,7 +57,11 @@ class TranslationService:
         ]
 
         logger.debug(f"Translation request: {src} → {tgt}")
-        return await llm_service.agenerate(messages)
+        # Room for the whole text: about one token per 2.5 characters in the
+        # target language (Arabic runs longer), plus margin. The chat cap
+        # (OPENAI_MAX_TOKENS) used to cut long translations short.
+        budget = min(4096, 200 + len(text) // 2)
+        return await llm_service.agenerate(messages, max_tokens=budget, guard=False)
 
 
 # Module-level singleton

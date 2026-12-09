@@ -14,7 +14,9 @@ pydantic-settings==2.16.4
 httpx==0.28.1
 # Document analysis (app/documents): image quality, PDF text layer
 Pillow==12.3.0
-pypdf==6.19.0
+# [crypto]: AES-encrypted PDFs (owner password only, opened without one) are
+# common for statements and certificates; without it pypdf raises.
+pypdf[crypto]==6.19.0
 PyJWT==2.15.1
 sqlalchemy==2.0.30
 asyncpg==0.30.0

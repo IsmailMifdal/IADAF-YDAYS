@@ -35,10 +35,10 @@ def env():
     from app.models import database
     from app.services import chat_service
 
-    async def fake_aquery(question, language):
+    async def fake_aquery(question, language, retrieval_query=None, dossier_state=None):
         return {"answer": "ok", "sources": []}
 
-    async def fake_prepare(question, language):
+    async def fake_prepare(question, language, retrieval_query=None, dossier_state=None):
         return question, ["faq.json"]
 
     async def fake_astream(prompt):

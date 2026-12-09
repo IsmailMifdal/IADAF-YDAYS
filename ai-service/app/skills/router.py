@@ -30,7 +30,17 @@ _REFUSE_FINANCE = re.compile(
     r"investir\s+(en|dans)\s+(actions|bourse|crypto)|"
     r"conseil(le|s)?\s+(boursier|d['']investissement)|"
     r"صفقة|رافعة\s*مالية|تداول|"
-    r"apalancar|trade\s+con\s+apalancamiento"
+    r"apalancar|trade\s+con\s+apalancamiento|"
+    # Buying / choosing stocks, ETFs, shares. « actions » alone is an
+    # ordinary French word (« quelles actions faire ? »): only with a verb
+    # of buying or investing, or « en bourse ».
+    r"(acheter|vendre|achat\s+d|placer|investir)\s+(\w+\s+){0,3}(actions?|etf|obligations)\b|"
+    r"\bactions?\s+en\s+bourse|\betf\b|"
+    r"\b(buy|buying|sell|selling|pick|choose)\s+(\w+\s+){0,3}(stocks?|shares|etfs?)\b|"
+    r"\binvest(ing|ment)?\s+(\w+\s+){0,3}(stocks?|shares|etfs?|crypto|savings|salary)\b|"
+    r"\binvestir\s+(mon|mes|ma|son|sa|ses|notre)\s+(argent|salaire|[eé]pargne)|"
+    r"\b(comprar|vender)\s+(\w+\s+){0,3}acciones\b|\binvertir\s+(en|mi|mis)\b|"
+    r"(شراء|أشتري|اشتري|أشترى)\s+(ال)?أسهم|الاستثمار\s+في\s+(ال)?(أسهم|بورصة)"
     r")",
     re.I,
 )
@@ -48,7 +58,14 @@ _FISCAL_ADMIN = re.compile(
 
 _CHECKLIST = re.compile(
     r"(checklist|pi[eè]ces?.{0,20}manqu|que\s+me\s+manque|dossier\s+complet|"
-    r"liste\s+des\s+pi[eè]ces|quoi\s+fournir|documents?\s+requis)",
+    r"liste\s+des\s+pi[eè]ces|quoi\s+fournir|documents?\s+requis|"
+    # « quels documents me manquent », « what documents am I missing »:
+    # answered from the dossier state, not by the model (which, given the
+    # state, sometimes pasted the raw block).
+    r"documents?.{0,20}manqu|me\s+manque|"
+    r"\bmissing\s+(documents?|pieces?)\b|\b(documents?|what)\b.{0,20}\bmissing\b|"
+    r"documentos?.{0,20}faltan|me\s+falta|"
+    r"الوثائق\s+(التي\s+)?(تنقصني|الناقصة)|ما\s+الذي\s+ينقصني)",
     re.I,
 )
 _PRECHECK = re.compile(

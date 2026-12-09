@@ -159,6 +159,61 @@ def build_sft_config(SFTConfig, *, out_dir: Path, max_seq: int, n_examples: int,
     return SFTConfig(**filtered)
 
 
+def tokenize_assistant_only(tokenizer, rows: list[dict], max_seq: int):
+    """input_ids / labels where only the last assistant turn is learnt.
+
+    Training on the whole chat text (the default SFT path) also teaches the
+    model to reproduce the system prompt and the RAG context. Here prompt
+    tokens get label -100; the boundary is found by character offsets, so it
+    does not depend on how the template tokenises at the junction.
+    """
+    from datasets import Dataset
+
+    ids_all, labels_all = [], []
+    skipped = {"no_assistant": 0, "template_prefix": 0, "prompt_too_long": 0}
+    for r in rows:
+        msgs = r["messages"]
+        last = max((i for i, m in enumerate(msgs) if m["role"] == "assistant"), default=-1)
+        if last < 1:
+            skipped["no_assistant"] += 1
+            continue
+        prompt = tokenizer.apply_chat_template(msgs[:last], tokenize=False, add_generation_prompt=True)
+        full = tokenizer.apply_chat_template(msgs[: last + 1], tokenize=False, add_generation_prompt=False)
+        if not full.startswith(prompt):
+            skipped["template_prefix"] += 1
+            continue
+        enc = tokenizer(
+            full, add_special_tokens=False, return_offsets_mapping=True, truncation=True, max_length=max_seq
+        )
+        labels = [
+            -100 if start < len(prompt) else tok
+            for tok, (start, _end) in zip(enc["input_ids"], enc["offset_mapping"])
+        ]
+        if all(x == -100 for x in labels):
+            skipped["prompt_too_long"] += 1
+            continue
+        ids_all.append(enc["input_ids"])
+        labels_all.append(labels)
+    print(f"assistant-only loss: {len(ids_all)} examples kept, skipped {skipped}", flush=True)
+    if not ids_all:
+        raise SystemExit("assistant-only loss: no usable example (check the chat template)")
+    return Dataset.from_dict(
+        {"input_ids": ids_all, "attention_mask": [[1] * len(x) for x in ids_all], "labels": labels_all}
+    )
+
+
+def make_masked_trainer(*, model, tokenizer, train_dataset, out_dir: Path, max_seq: int, t: dict):
+    """Plain transformers Trainer on pre-tokenised, label-masked examples
+    (independent of TRL's completion-only options, which changed across
+    versions)."""
+    from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments
+
+    args = build_sft_config(TrainingArguments, out_dir=out_dir, max_seq=max_seq, n_examples=len(train_dataset), t=t)
+    args.remove_unused_columns = False
+    collator = DataCollatorForSeq2Seq(tokenizer, padding=True, label_pad_token_id=-100, pad_to_multiple_of=8)
+    return Trainer(model=model, args=args, train_dataset=train_dataset, data_collator=collator)
+
+
 def make_sft_trainer(SFTTrainer, *, model, tokenizer, train_dataset, args):
     import inspect
 
@@ -305,16 +360,21 @@ def train_transformers(cfg: dict, data_path: Path, out_dir: Path) -> None:
         )
 
     raw = load_jsonl_messages(data_path)
-    texts = [format_chat(tokenizer, r["messages"]) for r in raw]
-    ds = Dataset.from_dict({"text": texts})
-
     t = cfg["training"]
-    args = build_sft_config(
-        SFTConfig, out_dir=out_dir, max_seq=max_seq, n_examples=len(texts), t=t
-    )
-    trainer = make_sft_trainer(
-        SFTTrainer, model=model, tokenizer=tokenizer, train_dataset=ds, args=args
-    )
+    if t.get("assistant_only_loss"):
+        ds = tokenize_assistant_only(tokenizer, raw, max_seq)
+        trainer = make_masked_trainer(
+            model=model, tokenizer=tokenizer, train_dataset=ds, out_dir=out_dir, max_seq=max_seq, t=t
+        )
+    else:
+        texts = [format_chat(tokenizer, r["messages"]) for r in raw]
+        ds = Dataset.from_dict({"text": texts})
+        args = build_sft_config(
+            SFTConfig, out_dir=out_dir, max_seq=max_seq, n_examples=len(texts), t=t
+        )
+        trainer = make_sft_trainer(
+            SFTTrainer, model=model, tokenizer=tokenizer, train_dataset=ds, args=args
+        )
     trainer.train()
     out_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(out_dir))
@@ -345,6 +405,9 @@ def main() -> int:
             backend = "transformers"
             print("Unsloth not installed — using transformers+peft fallback", file=sys.stderr)
 
+    if backend == "unsloth" and (cfg.get("training") or {}).get("assistant_only_loss"):
+        print("assistant_only_loss is implemented on the transformers backend: using it", file=sys.stderr)
+        backend = "transformers"
     print(f"Backend={backend} base={cfg['base_model']} data={args.data}")
     if backend == "unsloth":
         train_unsloth(cfg, args.data, args.out)

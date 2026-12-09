@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
+from app.skills.messages import text
 from app.skills.chemins import resolve_chemin
 
 
@@ -34,6 +35,7 @@ def build_prefill_recap(
     chemin_id: Optional[str] = None,
     pack_slug: Optional[str] = None,
     extracted_fields: Optional[Dict[str, Any]] = None,
+    language: str = "FR",
 ) -> Dict[str, Any]:
     chemin = resolve_chemin(chemin_id=chemin_id, pack_slug=pack_slug)
     wanted: List[str] = list((chemin or {}).get("prefill_fields") or [])
@@ -65,14 +67,14 @@ def build_prefill_recap(
     title = (chemin or {}).get("title") or pack_slug or chemin_id or "démarche"
 
     lines = [
-        f"Récapitulatif à reporter pour « {title} » (confirmation usager requise).",
-        f"Portail officiel : {portal}",
-        "IADAF ne soumet aucun formulaire à votre place.",
+        text("prefill_header", language, title=title),
+        text("prefill_portal", language, portal=portal),
+        text("prefill_no_submit", language),
     ]
     for k, v in fields.items():
         lines.append(f"- {k}: {v}")
     if missing_fields:
-        lines.append("Champs encore manquants : " + ", ".join(missing_fields))
+        lines.append(text("prefill_missing", language, fields=", ".join(missing_fields)))
 
     return {
         "chemin_id": (chemin or {}).get("chemin_id") or chemin_id,

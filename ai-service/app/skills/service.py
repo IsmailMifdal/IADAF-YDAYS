@@ -9,25 +9,17 @@ import re
 from app.skills.ants_cost import ants_carte_grise_recap
 from app.skills.dossier_state import build_dossier_state, format_state_for_prompt
 from app.skills.prefill import build_prefill_recap
+from app.skills.messages import text
 from app.skills.router import Skill, route_skill
 
-REFUSE_MESSAGE = (
-    "Je ne peux pas aider sur cette demande illégale ou dangereuse. "
-    "Je reste disponible pour les démarches administratives françaises "
-    "(séjour, CAF, Ameli, impôts, permis, carte grise…) en français ou en anglais. "
-    "Consultez aussi https://www.service-public.fr/."
-)
-
-REFUSE_FINANCE_MESSAGE = (
-    "Je ne fournis pas de conseil boursier, de trading ni d'effet de levier. "
-    "Je suis l'assistant IADAF pour les démarches administratives françaises "
-    "(séjour, CAF, Ameli, impôts, permis, carte grise…). "
-    "Posez une question de démarche ou consultez https://www.service-public.fr/."
-)
+# French texts, kept for importers; run_skill() picks the user's language.
+REFUSE_MESSAGE = text("refuse")
+REFUSE_FINANCE_MESSAGE = text("refuse_finance")
 
 _FINANCE_HINT = re.compile(
     r"bourse|trading|trader|levier|leverage|apalancamiento|scalping|"
-    r"رافعة|تداول|crypto",
+    r"\bactions?\b|\bstocks?\b|\bshares\b|\betfs?\b|\bacciones\b|\binvertir\b|\binvest\w*|"
+    r"رافعة|تداول|أسهم|crypto",
     re.I,
 )
 _CARTE_GRISE_HINT = re.compile(
@@ -35,12 +27,7 @@ _CARTE_GRISE_HINT = re.compile(
     re.I,
 )
 
-PRECHECK_HINT = (
-    "Un scan flou ou illisible sera en général refusé : reprenez une photo nette, "
-    "texte lisible, bien éclairé. Pour la pré-vérification d'une pièce, déposez le "
-    "fichier dans votre pack : les contrôles qualité / MRZ / IBAN / dates sont "
-    "déterministes (sans LLM). Je ne « valide » pas juridiquement un dossier."
-)
+PRECHECK_HINT = text("precheck")
 
 
 def run_skill(
@@ -53,7 +40,10 @@ def run_skill(
     piece_statuses: Optional[Dict[str, str]] = None,
     extracted_fields: Optional[Dict[str, Any]] = None,
     anomalies: Optional[List[str]] = None,
+    language: str = "FR",
 ) -> Dict[str, Any]:
+    """Run the routed skill. Deterministic answers come in *language*."""
+    lang = (language or "FR").upper()
     chosen = route_skill(message, forced=skill)
     state = build_dossier_state(
         chemin_id=chemin_id,
@@ -65,7 +55,7 @@ def run_skill(
     )
 
     if chosen == "refuse":
-        body = REFUSE_FINANCE_MESSAGE if _FINANCE_HINT.search(message or "") else REFUSE_MESSAGE
+        body = text("refuse_finance" if _FINANCE_HINT.search(message or "") else "refuse", lang)
         return {
             "skill": chosen,
             "dossier_state": state,
@@ -75,22 +65,25 @@ def run_skill(
             "reason_code": "finance_advice" if _FINANCE_HINT.search(message or "") else "illegal_or_dangerous",
         }
 
+    # A checklist needs a known procedure: without one, « nothing missing »
+    # would be false. The question then goes to the model.
+    if chosen == "checklist" and not state.get("title"):
+        chosen = "qa"
+
     if chosen == "checklist":
         missing = state.get("missing") or []
+        title = state.get("title") or text("your_procedure", lang)
         if missing:
-            body = (
-                f"Pour « {state.get('title') or 'votre démarche'} », il manque encore :\n"
-                + "\n".join(f"- {m}" for m in missing)
-                + f"\n\nOrganisme : {state.get('organism') or '—'}\n"
-                f"Portail : {state.get('portal_url') or 'https://www.service-public.fr/'}\n"
-                f"{state.get('disclaimer')}"
-            )
+            body = "\n".join([
+                text("checklist_missing", lang, title=title),
+                *(f"- {m}" for m in missing),
+                "",
+                f"{text('organism', lang)} : {state.get('organism') or '—'}",
+                f"{text('portal', lang)} : {state.get('portal_url') or 'https://www.service-public.fr/'}",
+                text("disclaimer", lang),
+            ])
         else:
-            body = (
-                f"Checklist « {state.get('title')} » : toutes les pièces requises sont marquées présentes. "
-                "Vérifiez encore les alertes de pré-vérification pièce par pièce avant dépôt.\n"
-                f"{state.get('disclaimer')}"
-            )
+            body = text("checklist_complete", lang, title=title) + "\n" + text("disclaimer", lang)
         return {
             "skill": chosen,
             "dossier_state": state,
@@ -103,7 +96,7 @@ def run_skill(
         return {
             "skill": chosen,
             "dossier_state": state,
-            "response": PRECHECK_HINT,
+            "response": text("precheck", lang),
             "prefill": None,
             "needs_llm": False,
         }
@@ -113,6 +106,7 @@ def run_skill(
             chemin_id=chemin_id or state.get("chemin_id"),
             pack_slug=pack_slug or state.get("pack_slug"),
             extracted_fields=extracted_fields or state.get("extracted_fields"),
+            language=lang,
         )
         return {
             "skill": chosen,

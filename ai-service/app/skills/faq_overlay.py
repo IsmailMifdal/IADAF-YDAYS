@@ -44,20 +44,26 @@ class FaqOverlay:
     def __len__(self) -> int:
         return len(self._items)
 
-    def match(self, question: str, *, min_overlap: float = 0.85) -> Optional[str]:
+    def match(
+        self, question: str, *, min_overlap: float = 0.85, tag: Optional[str] = None
+    ) -> Optional[str]:
+        """Curated answer for *question*, or None. With *tag*, only the
+        entries carrying it are considered (``product``: facts about IADAF
+        itself, true whatever the dossier or language)."""
         qn = _norm(question)
         qt = _tokens(question)
         if not qn:
             return None
+        items = [x for x in self._items if tag in (x.get("tags") or [])] if tag else self._items
         # Exact match first
-        for item in self._items:
+        for item in items:
             iq = item.get("question") or ""
             inorm = _norm(iq)
             if inorm == qn:
                 return str(item["answer"]).strip()
         best: Optional[str] = None
         best_score = 0.0
-        for item in self._items:
+        for item in items:
             iq = item.get("question") or ""
             inorm = _norm(iq)
             shorter, longer = sorted((inorm, qn), key=len)

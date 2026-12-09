@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     openai_base_url: str = ""
     # Low by default: administrative answers must be factual, not creative.
     openai_temperature: float = 0.1
-    openai_max_tokens: int = 1000
+    openai_max_tokens: int = 600
     openai_timeout_seconds: float = 60
     # Whole streamed answer, beyond the per-read timeout above.
     openai_stream_max_seconds: float = 180

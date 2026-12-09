@@ -58,13 +58,14 @@ async def post_skill_run(request: SkillRequest) -> Dict[str, Any]:
         provided_documents=request.provided_documents,
         piece_statuses=request.piece_statuses,
         extracted_fields=request.extracted_fields,
+        language=request.language,
     )
     if result.get("needs_llm"):
-        question = request.message
-        state_block = result.get("prompt_state")
-        if state_block:
-            question = f"{state_block}\n\nQuestion: {request.message}"
-        rag = await rag_service.aquery(question=question, language=request.language)
+        rag = await rag_service.aquery(
+            question=request.message,
+            language=request.language,
+            dossier_state=result.get("prompt_state"),
+        )
         result["response"] = rag["answer"]
         result["sources"] = rag.get("sources") or []
         result["needs_llm"] = False

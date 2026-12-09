@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 
@@ -46,11 +47,15 @@ def chat_payload(
     model: str,
     messages: list[dict[str, str]],
     *,
-    temperature: float = 0.1,
+    temperature: float | None = None,
     max_tokens: int = 600,
     disable_thinking: bool = True,
 ) -> dict[str, Any]:
     """Build a chat/completions body; try to disable Qwen thinking when possible."""
+    if temperature is None:
+        # 0.1 unseeded flips ~10 % of gold items between two runs of the same
+        # engine. IADAF_EVAL_TEMPERATURE=0 makes A/B comparisons meaningful.
+        temperature = float(os.environ.get("IADAF_EVAL_TEMPERATURE", "0.1"))
     body: dict[str, Any] = {
         "model": model,
         "temperature": temperature,

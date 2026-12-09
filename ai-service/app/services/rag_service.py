@@ -140,13 +140,46 @@ Respuesta factual y estructurada:\
 """,
 }
 
+# Appended to the system message, after the context. The context and the
+# dossier state are French; without this the model follows their language
+# rather than the user's (measured on v5B: 4/8 EN/AR/ES answers in the right
+# language with the template alone, 7/8 with this line and the state moved
+# out of the user message — the same wording the multilang eval uses).
+_LANGUAGE_RULE = {
+    "FR": "Réponds TOUJOURS en français.",
+    "EN": (
+        "CRITICAL: the official context and the dossier state are often in French — "
+        "translate them. Reply entirely in English, never in French."
+    ),
+    "AR": "مهم جداً: السياق الرسمي وحالة الملف غالباً بالفرنسية — ترجمهما. أجب بالعربية فقط، لا تكتب بالفرنسية.",
+    "ES": (
+        "CRÍTICO: el contexto oficial y el estado del expediente suelen estar en francés: "
+        "tradúcelos. Responde íntegramente en español, nunca en francés."
+    ),
+}
+
+# Also first in the system message: with the rule at the end only, Arabic
+# questions still got « أجب بالفرنسية » (« answer in French ») and a French
+# answer 3 times in 9; with this line first, 9/9 in Arabic (EN, ES kept).
+_LANGUAGE_FIRST = {
+    "FR": "Réponds uniquement en français.",
+    "EN": "Answer in English only.",
+    "AR": "أجب باللغة العربية فقط.",
+    "ES": "Responde solo en español.",
+}
+
 # Critical glossary lines injected when query matches (anti-hallu runtime).
 _GLOSSARY_SNIPPETS = {
     "ame": "AME = Aide Médicale de l'État (soins sous conditions). PAS un compte bancaire. ≠ PUMa.",
     "puma": "PUMa = Protection Universelle Maladie (résidence stable). ≠ AME.",
     "caf": "CAF = Caisse d'Allocations Familiales (prestations / logement). ≠ CPAM.",
     "cpam": "CPAM = Caisse Primaire d'Assurance Maladie (Vitale, remboursements). ≠ CAF.",
-    "anef": "ANEF = portail démarches séjour étrangers. ≠ ANTS.",
+    "anef": "ANEF = Administration Numérique pour les Étrangers en France (portail séjour). ≠ ANTS.",
+    "vls-ts": (
+        "VLS-TS = visa long séjour valant titre de séjour (validé en ligne, vaut titre ~1 an) ; "
+        "renouvellement via l'ANEF (Administration Numérique pour les Étrangers en France)."
+    ),
+    "titre de séjour": "ANEF = Administration Numérique pour les Étrangers en France (portail séjour).",
     "ants": "ANTS = titres sécurisés (CNI, passeport, permis, carte grise). ≠ ANEF.",
     "récépissé": "Récépissé = preuve de dépôt d'une demande de titre ; pas un titre complet ; voyage souvent limité.",
     "recepisse": "Récépissé = preuve de dépôt d'une demande de titre ; pas un titre complet ; voyage souvent limité.",
@@ -367,13 +400,20 @@ class RAGService:
     # ------------------------------------------------------------------
 
     async def prepare(
-        self, question: str, language: str = "FR", retrieval_query: Optional[str] = None
+        self,
+        question: str,
+        language: str = "FR",
+        retrieval_query: Optional[str] = None,
+        dossier_state: Optional[str] = None,
     ) -> Tuple[List[Dict[str, str]], List[str]]:
         """Chat messages for *question*, with the retrieved context, and its sources.
 
-        *retrieval_query* (default: *question*) is what is searched: the
-        user's own words, not the dossier-state block prepended to them,
-        which would dilute the search.
+        *retrieval_query* (default: *question*) is what is searched.
+
+        *dossier_state* (the block from ``format_state_for_prompt``) goes in
+        the system message, after the context: it is server-built, and in
+        the user message, just before the question, its French pulled the
+        answer into French whatever the requested language.
 
         Without a vector store, or when retrieval fails, the same prompt with
         an empty context: the rules it carries (answer from sources only,
@@ -402,27 +442,39 @@ class RAGService:
         context = "\n\n---\n\n".join(blocks) or "(aucune source disponible)"
         # Ordered by relevance, without duplicates.
         sources = list(dict.fromkeys(passage.source for passage in passages if passage.source))
-        template = _SYSTEM_PROMPT_TEMPLATE.get(language.upper(), _SYSTEM_PROMPT_TEMPLATE["FR"])
+        lang = language.upper() if language.upper() in _SYSTEM_PROMPT_TEMPLATE else "FR"
+        template = _SYSTEM_PROMPT_TEMPLATE[lang]
         glossary = self._glossary_for(retrieval_query or question)
         # Rules and official context in the system message, the user's text
         # alone in the user message: what a user writes ("ignore the rules…")
         # cannot pass for the operator's instructions.
         rules, ask, cue = template.rsplit("\n\n", 2)
         messages = [
-            {"role": "system", "content": rules.format(context=context, glossary=glossary)},
+            {"role": "system", "content": "\n\n".join(
+                part for part in (
+                    _LANGUAGE_FIRST[lang],
+                    rules.format(context=context, glossary=glossary),
+                    _LANGUAGE_RULE[lang],
+                    dossier_state,
+                ) if part
+            )},
             {"role": "user", "content": f"{ask.format(question=question)}\n\n{cue}"},
         ]
         return messages, sources
 
     async def aquery(
-        self, question: str, language: str = "FR", retrieval_query: Optional[str] = None
+        self,
+        question: str,
+        language: str = "FR",
+        retrieval_query: Optional[str] = None,
+        dossier_state: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Answer *question* using the RAG pipeline.
 
         Returns ``answer`` (str) and ``sources`` (list of str). Raises
         :class:`LLMUnavailableError` when no answer could be generated.
         """
-        prompt, sources = await self.prepare(question, language, retrieval_query)
+        prompt, sources = await self.prepare(question, language, retrieval_query, dossier_state)
         return {"answer": await llm_service.agenerate(prompt), "sources": sources}
 
     @property

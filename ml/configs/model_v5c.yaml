@@ -1,0 +1,52 @@
+# IADAF v5C — Ministral 3 14B, one SFT run from the corrected base.
+#
+# Differences with v5B (ml/PLAN_AMELIORATION_V5B.md §5):
+#   * base with q/k permuted for transformers' RoPE (-text-hf). v5B was
+#     trained on -text, whose RoPE was scrambled (NLL 4.94 vs 1.68);
+#   * one run on datasets/processed/instruct_train_v5c.jsonl (v5 mix + the
+#     stage 2/3/3b fixes) instead of four continual stages;
+#   * loss on the assistant answer only (training.assistant_only_loss);
+#   * no eval/gold question in the data (gold_guard, enforced at train time).
+#
+# Rebuild the base: python ml/artifacts/base_models/export_ministral_text.py --only v5b
+#   (now permutes q/k), or python ml/serving/fix_ministral_rope_layout.py on an old -text.
+# Run: .\ml\training\run_train_v5c.ps1
+base_model: ml/artifacts/base_models/Ministral-3-14B-Instruct-2512-BF16-text-hf
+
+output_name: iadaf-ministral3-14b-v5c
+version: v5c
+track: quality
+
+# 16 GB GPU: 1024 (2048 thrashed VRAM for v5B). Longer examples are cut at
+# the end of the answer. On a 24 GB+ GPU use 2048–4096: served RAG prompts
+# are ~6k tokens.
+max_seq_length: 1024
+load_in_4bit: true
+gradient_checkpointing: true
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+training:
+  assistant_only_loss: true
+  epochs: 2
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 16
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.03
+  weight_decay: 0.01
+  logging_steps: 10
+  save_steps: 200
+  save_total_limit: 2
+  seed: 42
+  bf16: true
+  optim: paged_adamw_8bit
+
+export:
+  gguf_quant: Q4_K_M
+  chat_template: mistral
+  # TRT-LLM: weights are now in HF (NeoX) RoPE layout. Check which attention
+  # path matches with ml/eval/rope_ppl_llmapi.py before serving (lowest NLL).

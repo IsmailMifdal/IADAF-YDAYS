@@ -7,7 +7,7 @@ from datetime import date
 from typing import Optional
 
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError
+from pypdf.errors import DependencyError, PdfReadError
 
 from app.documents import ocr, quality, rules
 from app.documents import text as doc_text
@@ -38,10 +38,15 @@ def _pdf_text(content: bytes) -> Optional[str]:
     """Text layer of a PDF, or None if unreadable. Empty string for a scan."""
     try:
         reader = PdfReader(io.BytesIO(content))
-        if reader.is_encrypted:
+        # Many official PDFs carry only an owner password (no opening
+        # password): they open with an empty one. A real opening password
+        # means we cannot read it.
+        if reader.is_encrypted and not reader.decrypt(""):
             return None
         return "\n".join((page.extract_text() or "") for page in reader.pages[:10])
-    except (PdfReadError, ValueError, OSError, KeyError, TypeError):
+    except (PdfReadError, DependencyError, ValueError, OSError, KeyError, TypeError):
+        # DependencyError: an AES-encrypted PDF without the crypto extra — read
+        # as "protected" rather than a 500.
         return None
 
 

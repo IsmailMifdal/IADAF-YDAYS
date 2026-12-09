@@ -14,8 +14,23 @@ Env:
   IADAF_NVFP4     default ml/artifacts/iadaf_qwen3_8b_nvfp4
   NVFP4_CFG       default NVFP4_DEFAULT_CFG  (or NVFP4_MLP_ONLY_CFG)
   CALIB_SIZE      default 128
+  CALIB_FILE      JSONL conversations (serving/build_calib_rag.py), else gold
+                  and multilang questions
+  CALIB_MAX_LEN   default 512 (3072 with CALIB_FILE)
   SKIP_MERGE=1    skip merge if merged already exists
   SKIP_QUANT=1    only merge
+  MAX_GPU_MEM     default 13GiB — beyond, layers are offloaded to CPU RAM
+                  (14B BF16 = 28 GB does not fit a 16 GB GPU)
+  MAX_CPU_MEM     default 26GiB
+  TRT_ARCH        rewrite config "architectures" after export, for a model
+                  TRT-LLM registers under another name. Ministral 3 text-only:
+                  TRT_ARCH=MistralForCausalLM (Mistral3VLM builds its text
+                  model with that class; YaRN is supported).
+
+v5B (Ministral 3 14B) — merge with serving/merge_lora_streaming.py first, then:
+  IADAF_MERGED=ml/artifacts/merged_v5b_stage3b \\
+  IADAF_NVFP4=ml/artifacts/iadaf_ministral3_14b_v5b_nvfp4 \\
+  SKIP_MERGE=1 TRT_ARCH=MistralForCausalLM python ml/serving/export_iadaf_nvfp4.py
 """
 
 from __future__ import annotations
@@ -33,6 +48,10 @@ BASE = os.environ.get("IADAF_BASE", "Qwen/Qwen3-8B")
 CFG_NAME = os.environ.get("NVFP4_CFG", "NVFP4_DEFAULT_CFG")
 CALIB_SIZE = int(os.environ.get("CALIB_SIZE", "128"))
 MAX_LENGTH = int(os.environ.get("CALIB_MAX_LEN", "512"))
+MAX_GPU_MEM = os.environ.get("MAX_GPU_MEM", "13GiB")
+MAX_CPU_MEM = os.environ.get("MAX_CPU_MEM", "26GiB")
+TRT_ARCH = os.environ.get("TRT_ARCH", "").strip()
+CALIB_FILE = os.environ.get("CALIB_FILE", "").strip()
 
 
 def merge() -> None:
@@ -71,20 +90,28 @@ def merge() -> None:
     print("MERGE_OK", flush=True)
 
 
-def calib_texts() -> list[str]:
+CALIB_SYSTEM = (
+    "Tu es l'assistant IADAF pour les démarches administratives françaises "
+    "(séjour/ANEF, CAF, Ameli, impôts, permis, carte grise ANTS) en FR/EN/AR/ES. "
+    "Réponds dans la langue de la question."
+)
+
+
+def calib_questions() -> list[str]:
+    """Questions in the languages and domains served (calibration only: the
+    activation ranges NVFP4 needs, nothing is learnt from them)."""
+    questions: list[str] = []
     gold = ROOT / "eval" / "gold" / "questions_v1.jsonl"
-    texts: list[str] = []
     if gold.is_file():
-        with gold.open(encoding="utf-8") as f:
-            for line in f:
-                row = json.loads(line)
-                q = row.get("question")
-                if q:
-                    texts.append(
-                        "Tu es l'assistant IADAF pour les démarches administratives françaises.\n"
-                        f"User: {q}\nAssistant:"
-                    )
-    # pad with generic FR admin prompts
+        for line in gold.read_text(encoding="utf-8").splitlines():
+            if line.strip() and json.loads(line).get("question"):
+                questions.append(json.loads(line)["question"])
+    matrix = ROOT / "eval" / "gold" / "multilang_matrix.json"
+    if matrix.is_file():
+        for element in json.loads(matrix.read_text(encoding="utf-8")):
+            for variant in (element.get("variants") or {}).values():
+                if (variant or {}).get("question"):
+                    questions.append(variant["question"])
     extras = [
         "Explique la différence entre CAF et CPAM.",
         "Comment renouveler un titre de séjour ANEF ?",
@@ -92,9 +119,68 @@ def calib_texts() -> list[str]:
         "Pièces pour une demande d'APL.",
         "How do I get a carte Vitale after arriving in France?",
     ]
-    while len(texts) < CALIB_SIZE:
-        texts.extend(extras)
-    return texts[:CALIB_SIZE]
+    while len(questions) < CALIB_SIZE:
+        questions.extend(extras)
+    # Interleave languages rather than taking the first N (all French).
+    step = max(1, len(questions) // CALIB_SIZE)
+    return questions[::step][:CALIB_SIZE]
+
+
+def calib_texts(tok) -> list[str]:
+    """Prompts in the model's own chat format, as served.
+
+    CALIB_FILE (JSONL of {"messages": [...]}, see build_calib_rag.py) gives
+    full production-shaped conversations instead: RAG context, question and
+    answer. Use it with CALIB_MAX_LEN=3072 so the context is not cut.
+    """
+    if CALIB_FILE:
+        texts = []
+        for line in Path(CALIB_FILE).read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                msgs = json.loads(line)["messages"]
+                texts.append(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False))
+        return texts[:CALIB_SIZE]
+    texts = []
+    for q in calib_questions():
+        messages = [{"role": "system", "content": CALIB_SYSTEM}, {"role": "user", "content": q}]
+        try:
+            texts.append(tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True))
+        except Exception:  # noqa: BLE001 — tokenizer without a template
+            texts.append(f"{CALIB_SYSTEM}\nUser: {q}\nAssistant:")
+    return texts
+
+
+def _align_offloaded_quantizers(model) -> None:
+    """Make an offloaded model exportable.
+
+    export_hf_checkpoint removes accelerate's hooks, which puts each
+    offloaded layer's weights back on the CPU while the quantizers created
+    during calibration stay on the GPU: the NVFP4 scale computation then mixes
+    devices and fails. Remove the hooks here, then move every quantizer next
+    to the weight it belongs to. Layers on the CPU are packed on the CPU
+    (same bits as on the GPU, checked), the others stay on the GPU.
+    """
+    from accelerate.hooks import remove_hook_from_module
+
+    remove_hook_from_module(model, recurse=True)
+    moved = 0
+    for module in model.modules():
+        weight = getattr(module, "weight", None)
+        if not hasattr(weight, "device") or weight.device.type == "meta":
+            continue
+        for name, child in module.named_children():
+            if name.endswith("_quantizer"):
+                child.to(weight.device)
+                moved += 1
+    meta = [n for n, p in model.named_parameters() if p.device.type == "meta"]
+    if meta:
+        raise SystemExit(f"{len(meta)} parameters still on meta after removing hooks, e.g. {meta[:3]}")
+    print(f"offload hooks removed, {moved} quantizers aligned with their weights", flush=True)
+
+
+def _offloaded(model) -> bool:
+    devices = set((getattr(model, "hf_device_map", None) or {}).values())
+    return any(str(d) in {"cpu", "disk"} for d in devices)
 
 
 def quantize_nvfp4() -> None:
@@ -114,40 +200,32 @@ def quantize_nvfp4() -> None:
 
     mto.enable_huggingface_checkpointing()
 
-    print(f"Loading merged for PTQ on GPU: {MERGED}", flush=True)
-    # Keep ALL weights on one device — export_hf_checkpoint fails on cpu/cuda mix.
-    try:
-        model = AutoModelForCausalLM.from_pretrained(
-            str(MERGED),
-            torch_dtype=torch.bfloat16,
-            device_map={"": "cuda:0"},
-            trust_remote_code=True,
-        )
-    except torch.cuda.OutOfMemoryError:
-        print("OOM full-GPU load — retry device_map=auto then gather to cuda", flush=True)
-        torch.cuda.empty_cache()
-        model = AutoModelForCausalLM.from_pretrained(
-            str(MERGED),
-            torch_dtype=torch.bfloat16,
-            device_map="auto",
-            trust_remote_code=True,
-        )
+    # As much as fits on the GPU, the rest in CPU RAM (accelerate moves each
+    # offloaded layer in for its forward pass; ModelOpt's accelerate plugin
+    # handles calibration and export of such layers). An 8B model ends up
+    # entirely on the GPU, as before.
+    print(f"Loading merged for PTQ: {MERGED} (GPU {MAX_GPU_MEM}, CPU {MAX_CPU_MEM})", flush=True)
+    model = AutoModelForCausalLM.from_pretrained(
+        str(MERGED),
+        dtype=torch.bfloat16,
+        device_map="auto",
+        max_memory={0: MAX_GPU_MEM, "cpu": MAX_CPU_MEM},
+        trust_remote_code=True,
+    )
+    print(f"offloaded to CPU: {_offloaded(model)}", flush=True)
     tok = AutoTokenizer.from_pretrained(str(MERGED), trust_remote_code=True)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
 
-    texts = calib_texts()
+    texts = calib_texts(tok)
     print(f"Calib samples={len(texts)} cfg={CFG_NAME}", flush=True)
-
-    def _device(m):
-        try:
-            return next(m.parameters()).device
-        except StopIteration:
-            return torch.device("cuda:0")
 
     def forward_loop(m):
         m.eval()
-        dev = _device(m)
+        # Inputs go where the embeddings live (cuda:0 with device_map=auto).
+        dev = m.get_input_embeddings().weight.device
+        if dev.type == "meta":
+            dev = torch.device("cuda:0")
         with torch.no_grad():
             for i, text in enumerate(texts):
                 batch = tok(
@@ -156,6 +234,7 @@ def quantize_nvfp4() -> None:
                     truncation=True,
                     max_length=MAX_LENGTH,
                     padding=False,
+                    add_special_tokens=False,  # the chat template already has BOS
                 )
                 batch = {k: v.to(dev) for k, v in batch.items()}
                 m(**batch)
@@ -166,29 +245,52 @@ def quantize_nvfp4() -> None:
 
     print("mtq.quantize …", flush=True)
     model = mtq.quantize(model, cfg, forward_loop)
+    if os.environ.get("QUANT_SUMMARY") == "1":
+        mtq.print_quant_summary(model)
 
-    # Ensure single-device before export (offload leftovers → cuda)
-    print("gather weights to cuda:0 for export …", flush=True)
-    try:
+    if not _offloaded(model):
+        print("gather weights to cuda:0 for export …", flush=True)
         model = model.to("cuda:0")
-    except Exception as e:
-        print(f"to(cuda) warn: {e}", flush=True)
+    else:
+        # Export first runs a forward pass to find fused layers (q/k/v share an
+        # input): it needs accelerate's hooks to move offloaded layers in. Only
+        # then are the hooks removed — align the quantizers right there.
+        import modelopt.torch.export.unified_export_hf as unified_export
+
+        requantize = unified_export.requantize_resmooth_fused_llm_layers
+
+        def requantize_then_align(m):
+            requantize(m)
+            _align_offloaded_quantizers(m)
+
+        unified_export.requantize_resmooth_fused_llm_layers = requantize_then_align
 
     OUT.mkdir(parents=True, exist_ok=True)
     print(f"export_hf_checkpoint → {OUT}", flush=True)
-    try:
-        export_hf_checkpoint(model, export_dir=str(OUT))
-    except Exception as e:
-        print(f"export_hf_checkpoint failed: {e}", flush=True)
-        print("fallback: model.save_pretrained (modelopt HF hooks)", flush=True)
-        model.save_pretrained(str(OUT), safe_serialization=True)
+    # No fallback to save_pretrained: it would write BF16 weights carrying
+    # fake-quant state, which TRT-LLM would load as a broken NVFP4 model.
+    export_hf_checkpoint(model, export_dir=str(OUT))
     tok.save_pretrained(str(OUT))
+    for extra in ("chat_template.jinja", "tekken.json"):
+        if (MERGED / extra).is_file() and not (OUT / extra).is_file():
+            (OUT / extra).write_bytes((MERGED / extra).read_bytes())
+
+    if TRT_ARCH:
+        cfg_path = OUT / "config.json"
+        config = json.loads(cfg_path.read_text(encoding="utf-8"))
+        print(f"architectures {config.get('architectures')} → [{TRT_ARCH}]", flush=True)
+        config["architectures"] = [TRT_ARCH]
+        cfg_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+
     meta = {
         "source_merged": str(MERGED),
         "quant": "NVFP4",
         "cfg": CFG_NAME,
-        "calib_size": CALIB_SIZE,
-        "serve": f"trtllm-serve serve {OUT} --host 127.0.0.1 --port 8000 --trust_remote_code",
+        "calib_size": len(texts),
+        "calib_file": CALIB_FILE or None,
+        "calib_max_len": MAX_LENGTH,
+        "trt_arch": TRT_ARCH or None,
+        "serve": f"TRTLLM_MODEL={OUT} bash ml/serving/_wsl_serve_iadaf_nvfp4.sh",
     }
     (OUT / "iadaf_nvfp4.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print("NVFP4_OK", OUT, flush=True)

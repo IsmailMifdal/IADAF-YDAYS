@@ -87,6 +87,11 @@ def main() -> int:
         default="1,4,8,16,32",
         help="Niveaux de concurrence CSV (défaut: 1,4,8,16,32)",
     )
+    p.add_argument(
+        "--unique",
+        action="store_true",
+        help="Préfixe distinct par requête : désactive la réutilisation du cache de préfixe (cas réel : un document différent par utilisateur)",
+    )
     p.add_argument("--timeout", type=float, default=600.0)
     p.add_argument("--engine", default="llama.cpp")
     p.add_argument("--out", type=Path, default=OUT)
@@ -114,7 +119,8 @@ def main() -> int:
 
     def job(_: int) -> dict:
         try:
-            return one(_thread_client(), args.base_url, min(args.max_tokens, 128), prompt)
+            p_ = f"Dossier n° {_}-{time.time_ns()}\n{prompt}" if args.unique else prompt
+            return one(_thread_client(), args.base_url, min(args.max_tokens, 128), p_)
         except Exception as exc:  # noqa: BLE001 — record failed request at high C
             return {"dt": 0.0, "ct": 0, "pt": 0, "tps": 0.0, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -137,6 +143,7 @@ def main() -> int:
                 "per_user_median_tps": round(statistics.median(o["tps"] for o in ok_outs), 2) if ok_outs else 0.0,
                 "per_user_median_lat_s": round(statistics.median(o["dt"] for o in ok_outs), 3) if ok_outs else 0.0,
                 "mean_completion_tokens": round(statistics.mean(o["ct"] for o in ok_outs), 1) if ok_outs else 0.0,
+                "first_error": next((o["error"][:300] for o in outs if o.get("error")), None),
             }
         )
         print(json.dumps(levels[-1], ensure_ascii=False), flush=True)
@@ -159,6 +166,7 @@ def main() -> int:
             "slots": "llama-server --parallel limite les slots utiles",
             "levels": conc_levels,
             "profile": args.profile,
+            "unique_prefix": args.unique,
             "literature_rtx5080_qwen3_8b_q4": "~110-130 tok/s mono @4k ctx (flash-attn)",
         },
     }

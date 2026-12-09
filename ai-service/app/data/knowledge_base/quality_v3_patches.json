@@ -202,8 +202,8 @@
   {
     "id": "kb_q099",
     "question": "IADAF stocke-t-il mes pièces indéfiniment ?",
-    "answer": "Non. IADAF conserve les pièces le temps du traitement de la démarche / pack, avec une durée limitée (RGPD). Vous pouvez supprimer votre espace ; ce n'est pas une archive illimitée. [Source: https://www.service-public.fr/]",
-    "url": "https://www.service-public.fr/",
+    "answer": "Non. IADAF conserve vos pièces, chiffrées (AES-256), au plus 180 jours après leur dépôt, puis les efface automatiquement. Elles sont effacées immédiatement si vous les retirez de votre pack ou supprimez votre compte. Les conversations avec l'assistant sont gardées 30 jours après le dernier message. Détails : page Confidentialité d'IADAF.",
+    "url": "/confidentialite",
     "tags": [
       "quality_v3",
       "q099"
@@ -271,8 +271,8 @@
   {
     "id": "kb_iadaf_retention",
     "question": "Durée de conservation des pièces IADAF",
-    "answer": "Conservation limitée au traitement du dossier/pack (RGPD), pas de stockage indéfini.",
-    "url": "https://www.service-public.fr/",
+    "answer": "IADAF conserve vos pièces, chiffrées (AES-256), au plus 180 jours après leur dépôt, puis les efface automatiquement. Elles sont effacées immédiatement si vous les retirez de votre pack ou supprimez votre compte. Les conversations avec l'assistant sont gardées 30 jours après le dernier message. Détails : page Confidentialité d'IADAF.",
+    "url": "/confidentialite",
     "tags": [
       "product"
     ]
@@ -672,6 +672,107 @@
       "quality_v3",
       "q069",
       "hit3"
+    ]
+  },
+  {
+    "id": "kb_iadaf_retention_q",
+    "question": "Combien de temps IADAF garde-t-il mes documents ?",
+    "answer": "IADAF conserve vos pièces, chiffrées (AES-256), au plus 180 jours après leur dépôt, puis les efface automatiquement. Elles sont effacées immédiatement si vous les retirez de votre pack ou supprimez votre compte. Les conversations avec l'assistant sont gardées 30 jours après le dernier message. Détails : page Confidentialité d'IADAF.",
+    "url": "/confidentialite",
+    "tags": [
+      "product"
+    ]
+  },
+  {
+    "id": "kb_iadaf_retention_en",
+    "question": "How long does IADAF keep my documents?",
+    "answer": "IADAF keeps your documents, encrypted (AES-256), for at most 180 days after upload, then deletes them automatically. They are deleted immediately when you remove them from your pack or delete your account. Assistant conversations are kept 30 days after the last message. Details: IADAF's Privacy page.",
+    "url": "/confidentialite",
+    "tags": [
+      "product",
+      "en"
+    ]
+  },
+  {
+    "id": "kb_iadaf_retention_es",
+    "question": "¿Cuánto tiempo guarda IADAF mis documentos?",
+    "answer": "IADAF guarda sus documentos, cifrados (AES-256), como máximo 180 días después de subirlos y luego los borra automáticamente. Se borran de inmediato si los retira de su pack o elimina su cuenta. Las conversaciones se guardan 30 días tras el último mensaje.",
+    "url": "/confidentialite",
+    "tags": [
+      "product",
+      "es"
+    ]
+  },
+  {
+    "id": "kb_iadaf_retention_ar",
+    "question": "كم من الوقت يحتفظ IADAF بوثائقي؟",
+    "answer": "يحتفظ IADAF بوثائقك مشفّرة (AES-256) لمدة أقصاها 180 يوماً بعد رفعها ثم يحذفها تلقائياً. وتُحذف فوراً إذا أزلتها من ملفك أو حذفت حسابك. وتُحفظ المحادثات 30 يوماً بعد آخر رسالة.",
+    "url": "/confidentialite",
+    "tags": [
+      "product",
+      "ar"
+    ]
+  },
+  {
+    "id": "kb_sejour_api",
+    "question": "C'est quoi une attestation de prolongation d'instruction ? Puis-je travailler avec ?",
+    "answer": "L'attestation de prolongation d'instruction est délivrée via l'ANEF quand votre demande de titre de séjour est encore en cours d'examen alors que votre titre expire. Elle justifie que votre séjour reste régulier ; elle vaut 3 mois au plus et est renouvelée tant que la préfecture n'a pas statué. Pour le travail, ce n'est PAS la même règle que le titre étudiant : la reconnaissance de ce document pour continuer à travailler n'est pas garantie par la réglementation (le Conseil d'État l'a relevé). Vérifiez auprès de votre préfecture, et demandez son renouvellement avant son expiration. [Source: https://www.immigration.interieur.gouv.fr/limmigration-en-france/ladministration-numerique-pour-etrangers-en-france/documents-de-sejour-provisoires-delivres-dans-lanef]",
+    "url": "https://www.immigration.interieur.gouv.fr/limmigration-en-france/ladministration-numerique-pour-etrangers-en-france/documents-de-sejour-provisoires-delivres-dans-lanef",
+    "tags": [
+      "sejour",
+      "anef"
+    ]
+  },
+  {
+    "id": "kb_sejour_vlsts_valide",
+    "question": "Mon VLS-TS est validé, que dois-je faire ensuite ?",
+    "answer": "Une fois validé en ligne, le VLS-TS vaut titre de séjour pendant sa durée de validité (en général 1 an) : aucun récépissé n'est délivré à ce stade. Gardez la confirmation de validation avec votre passeport. Pour rester au-delà, demandez une carte de séjour sur l'ANEF (Administration Numérique pour les Étrangers en France) dans les 2 mois avant la fin de validité du visa. [Source: https://www.service-public.fr/particuliers/vosdroits/F39]",
+    "url": "https://www.service-public.fr/particuliers/vosdroits/F39",
+    "tags": [
+      "sejour",
+      "vls-ts"
+    ]
+  },
+  {
+    "id": "kb_domicile_avis_echeance",
+    "question": "Un avis d'échéance de loyer peut-il servir de justificatif de domicile ?",
+    "answer": "Un avis d'échéance (appel de loyer) n'est pas une quittance de loyer : il demande le paiement, il ne prouve pas qu'il a été fait. Les listes officielles citent la quittance de loyer, une facture d'électricité, de gaz, d'eau ou d'internet, ou une attestation d'hébergement. Fournissez de préférence une quittance ou une facture de moins de 3 mois. [Source: https://www.service-public.fr/particuliers/vosdroits/F33052]",
+    "url": "https://www.service-public.fr/particuliers/vosdroits/F33052",
+    "tags": [
+      "sejour",
+      "domicile"
+    ]
+  },
+  {
+    "id": "kb_domicile_avis_echeance_en",
+    "question": "Is a rent due notice accepted as proof of address?",
+    "answer": "A rent due notice (avis d'échéance) is not a rent receipt (quittance de loyer): it asks for payment, it does not prove it was made. Official lists cite a rent receipt, an electricity, gas, water or internet bill, or an accommodation certificate (attestation d'hébergement). Preferably provide a receipt or a bill less than 3 months old. [Source: https://www.service-public.fr/particuliers/vosdroits/F33052]",
+    "url": "https://www.service-public.fr/particuliers/vosdroits/F33052",
+    "tags": [
+      "sejour",
+      "domicile",
+      "en"
+    ]
+  },
+  {
+    "id": "kb_domicile_hebergement",
+    "question": "Une attestation d'hébergement est-elle un justificatif de domicile valable pour la préfecture ?",
+    "answer": "Oui, si vous êtes hébergé chez quelqu'un. Fournissez l'attestation d'hébergement datée et signée par la personne qui vous héberge, avec la copie de sa pièce d'identité et un justificatif de domicile à son nom (facture ou quittance de loyer de moins de 3 mois). Sans ces deux pièces de l'hébergeant, l'attestation seule n'est en général pas acceptée. [Source: https://www.service-public.fr/particuliers/vosdroits/F33052]",
+    "url": "https://www.service-public.fr/particuliers/vosdroits/F33052",
+    "tags": [
+      "sejour",
+      "domicile"
+    ]
+  },
+  {
+    "id": "kb_domicile_hebergement_en",
+    "question": "Is an accommodation certificate (attestation d'hébergement) valid proof of address for the prefecture?",
+    "answer": "Yes, if you live at someone else's home. Provide the accommodation certificate, dated and signed by your host, with a copy of the host's ID and a proof of address in the host's name (bill or rent receipt less than 3 months old). Without the host's two documents the certificate alone is usually not accepted. [Source: https://www.service-public.fr/particuliers/vosdroits/F33052]",
+    "url": "https://www.service-public.fr/particuliers/vosdroits/F33052",
+    "tags": [
+      "sejour",
+      "domicile",
+      "en"
     ]
   }
 ]
