@@ -44,11 +44,13 @@ logging:
   level:
     org.springframework.security: INFO
 
-# Clé des jetons internes signés par le frontend (HS256, 32 octets minimum).
-# Le service refuse de démarrer sans elle.
+# Clé des jetons internes signés par le frontend (HS256, 32 octets minimum),
+# et JWKS de user-service pour ses jetons RS256. Le service refuse de démarrer
+# sans eux.
 iadaf:
   security:
     internal-jwt-secret: ${INTERNAL_JWT_SECRET:}
+    jwk-set-uri: ${USER_SERVICE_JWKS_URI}
   documents:
     # Clé AES-256 (32 octets en base64) qui chiffre chaque fichier avant son
     # écriture en base. Le service refuse de démarrer sans elle.

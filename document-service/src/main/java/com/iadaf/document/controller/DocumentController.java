@@ -32,7 +32,20 @@ public class DocumentController {
 
     private final DocumentService service;
 
+    /**
+     * Dépose une pièce. Réservé aux jetons du frontend : un jeton de
+     * user-service (RS256) est refusé (ADR-0002 Q6, jusqu'à l'étape 3 bis,
+     * ISM-157). L'émetteur est écrit en clair : la constante du module est
+     * interne, et un renommage casse {@code aFrontendTokenCanUpload}.
+     *
+     * @param packSlug     pack du dossier
+     * @param documentType emplacement de la pièce dans le pack
+     * @param file         fichier déposé
+     * @return la pièce enregistrée, en 201
+     * @throws IOException si le fichier reçu ne peut être lu
+     */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("principal.getClaimAsString('iss') == 'iadaf-frontend'")
     public ResponseEntity<DocumentDTO> upload(@RequestParam String packSlug,
                                               @RequestParam String documentType,
                                               @RequestPart MultipartFile file) throws IOException {

@@ -1,0 +1,10 @@
+eureka:
+  client:
+    enabled: false
+
+# Valeurs de test uniquement : clé de 32 octets minimum, JWKS jamais lu
+# (les jetons RS256 des tests passent par le post-processeur jwt()).
+iadaf:
+  security:
+    internal-jwt-secret: test-secret-at-least-32-bytes-long-0123456789
+    jwk-set-uri: http://localhost:0/jwks.json
