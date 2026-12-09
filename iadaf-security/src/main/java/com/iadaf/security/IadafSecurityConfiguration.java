@@ -53,8 +53,10 @@ public class IadafSecurityConfiguration {
             @Value("${iadaf.security.jwk-set-uri}") String jwkSetUri) throws Exception {
         ProblemDetailSecurityHandlers handlers = new ProblemDetailSecurityHandlers();
         http
-            // Jeton dans l'en-tête, aucun cookie : pas d'attaque CSRF possible.
-            .csrf(AbstractHttpConfigurer::disable)
+            // Jeton dans l'en-tête Authorization, aucun cookie ni session : le
+            // navigateur n'envoie rien de lui-même, donc pas d'attaque CSRF
+            // possible (règle Sonar S4502 revue, sans objet ici).
+            .csrf(AbstractHttpConfigurer::disable) // NOSONAR java:S4502
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
