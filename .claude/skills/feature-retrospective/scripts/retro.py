@@ -611,8 +611,9 @@ def main(argv=None):
                 out = hook_stop(repo, payload)
                 if out:
                     print(json.dumps(out))
-        except Exception:  # noqa: BLE001 - fail open
-            pass
+        except Exception as exc:  # noqa: BLE001 - fail open, but visibly
+            print(json.dumps({"systemMessage": f"feature-retrospective {a.cmd} failed: {exc}. "
+                              "The session continues without the retrospective reminder."}))
         return 0
     try:
         if a.cmd in ("upsert", "lint"):

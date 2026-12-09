@@ -674,8 +674,93 @@ def fetch_github_pr(repo, number):
 # ── Claude Code hook ─────────────────────────────────────────────────────────
 
 SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", "|&", ";;"}
-WRAPPERS = {"sudo", "command", "env", "time", "nohup", "exec", "xargs"}
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+# Wrappers run the command that follows them; the set holds the options that take a value.
+WRAPPERS = {"sudo": {"-u", "-g", "-h", "-p", "-C", "-D", "-r", "-t", "-U"}, "command": set(),
+            "env": {"-u", "-C", "--chdir", "--unset"}, "time": {"-o", "-f"}, "nohup": set(),
+            "exec": {"-a"}, "nice": {"-n"}, "timeout": {"-s", "-k", "--signal", "--kill-after"},
+            "xargs": {"-I", "-n", "-L", "-P", "-d", "-E", "-s", "-a"}, "stdbuf": {"-i", "-o", "-e"}}
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+QUICK_FILTER = re.compile(r"(?<![\w.-])(git|gh|eval)(?![\w-])|\.exe\b")
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][\w.-]*)\1")
+
+
+def strip_heredocs(command):
+    """Remove here-document bodies, which are data, not commands.
+
+    Returns (command without bodies, bodies of unquoted here-documents). An unquoted
+    body still expands $(...) and backticks, so the caller analyses those.
+    """
+    lines, out, live_bodies = command.split("\n"), [], []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        i += 1
+        for m in HEREDOC.finditer(line):
+            if _in_single_quotes(line, m.start()):
+                continue
+            quoted, tag, dash = bool(m.group(1)), m.group(2), m.group(0).startswith("<<-")
+            body = []
+            while i < len(lines):
+                end = lines[i].lstrip("\t") if dash else lines[i]
+                i += 1
+                if end == tag:
+                    break
+                body.append(lines[i - 1])
+            if not quoted:
+                live_bodies.append("\n".join(body))
+    return "\n".join(out), live_bodies
+
+
+def _in_single_quotes(line, pos):
+    """True if position pos of the line is inside a single-quoted string."""
+    inside, i = False, 0
+    while i < pos:
+        if line[i] == "\\" and not inside:
+            i += 2
+            continue
+        if line[i] == "'":
+            inside = not inside
+        i += 1
+    return inside
+
+
+def substitutions(text):
+    """Commands run by $(...) and backticks, also inside double quotes."""
+    found, i, quote = [], 0, None
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+            continue
+        if quote == "'":
+            if ch == "'":
+                quote = None
+        elif ch == "'" and quote is None:
+            quote = "'"
+        elif ch == '"':
+            quote = None if quote == '"' else '"'
+        elif text.startswith("$(", i) and not text.startswith("$((", i):
+            depth, j = 1, i + 2
+            while j < len(text) and depth:
+                if text[j] == "(":
+                    depth += 1
+                elif text[j] == ")":
+                    depth -= 1
+                j += 1
+            found.append(text[i + 2:j - 1])
+            i = j
+            continue
+        elif ch == "`":
+            j = text.find("`", i + 1)
+            if j == -1:
+                break
+            found.append(text[i + 1:j])
+            i = j + 1
+            continue
+        i += 1
+    return found
 
 
 def _unquoted_newlines_to_semicolons(command):
@@ -702,8 +787,13 @@ def _unquoted_newlines_to_semicolons(command):
     return "".join(out)
 
 
-def split_commands(command):
-    """Split a shell command line into simple commands (lists of words)."""
+def split_commands(command, complete=None):
+    """Split a shell command line into simple commands (lists of words).
+
+    This is a subset of shell parsing: lists, pipes, subshells, redirections and
+    quoting. If `complete` is a list, False is appended when the line could not be
+    tokenised (unbalanced quotes), in which case a rough split is used.
+    """
     text = _unquoted_newlines_to_semicolons(command)
     try:
         lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
@@ -711,7 +801,9 @@ def split_commands(command):
         lexer.commenters = ""
         tokens = list(lexer)
     except ValueError:
-        tokens = text.replace(";", " ; ").replace("&&", " && ").split()
+        if complete is not None:
+            complete.append(False)
+        tokens = text.replace(";", " ; ").replace("&&", " && ").replace("|", " | ").split()
     commands, current = [], []
     skip_target = False
     for tok in tokens:
@@ -734,19 +826,38 @@ def split_commands(command):
     return commands
 
 
-def strip_wrappers(words):
+def strip_wrappers(words, cwd=None):
+    """Drop environment assignments and wrappers (sudo, env, timeout…).
+
+    Returns (words, cwd): `env -C DIR` changes the directory of the command."""
     i = 0
     while i < len(words):
         w = words[i]
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w):
             i += 1
-        elif w in WRAPPERS:
-            i += 1
-            while i < len(words) and words[i].startswith("-"):
-                i += 1
-        else:
+            continue
+        name = os.path.basename(w)
+        if name not in WRAPPERS:
             break
-    return words[i:]
+        with_value = WRAPPERS[name]
+        i += 1
+        while i < len(words) and words[i].startswith("-") and words[i] != "--":
+            opt = words[i]
+            if opt in with_value and i + 1 < len(words):
+                if name == "env" and opt in ("-C", "--chdir") and cwd is not None:
+                    cwd = os.path.join(cwd, os.path.expanduser(words[i + 1]))
+                i += 2
+            else:
+                if name == "env" and opt.startswith("--chdir=") and cwd is not None:
+                    cwd = os.path.join(cwd, os.path.expanduser(opt.split("=", 1)[1]))
+                i += 1
+        if i < len(words) and words[i] == "--":
+            i += 1
+        if name == "timeout" and i < len(words):
+            i += 1  # the duration
+        while name == "env" and i < len(words) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[i]):
+            i += 1
+    return words[i:], cwd
 
 
 def parse_git(words, cwd):
@@ -1028,32 +1139,63 @@ def hook_gh(decision, policy, cwd, args):
         decision.ask("GWG103", "Changes repository settings (branches, protections or refs) through the API.")
 
 
+def _shell_script(words):
+    """The script of `bash -c '…'`, `sh -ec '…'` and the like, or None."""
+    for i, w in enumerate(words[1:], start=1):
+        if not w.startswith("-") or w.startswith("--"):
+            return None
+        if "c" in w[1:] and i + 1 < len(words):
+            return words[i + 1]
+    return None
+
+
+def analyse(decision, policy, command, cwd, depth=0):
+    """Walk a command line in order, tracking `cd`, and check every git and gh call."""
+    if depth > 3:
+        return
+    text, live_bodies = strip_heredocs(command)
+    for inner in substitutions(text) + [s for body in live_bodies for s in substitutions(body)]:
+        analyse(decision, policy, inner, cwd, depth + 1)
+    complete = []
+    for words in split_commands(text, complete):
+        words, run_cwd = strip_wrappers(words, cwd)
+        if not words:
+            continue
+        prog = os.path.basename(words[0])
+        if prog in ("cd", "pushd") and len(words) > 1 and words[1] != "-":
+            target = os.path.expanduser(words[-1])
+            if "$" not in target:
+                cwd = os.path.normpath(os.path.join(cwd, target))
+            continue
+        script = _shell_script(words) if prog in SHELLS else None
+        if script is not None:
+            analyse(decision, policy, script, run_cwd, depth + 1)
+        elif prog == "eval" and len(words) > 1:
+            analyse(decision, policy, " ".join(words[1:]), run_cwd, depth + 1)
+        elif prog in ("git", "git.exe"):
+            repo, sub, args = parse_git(words, run_cwd)
+            if sub:
+                hook_git(decision, policy, repo, sub, args)
+        elif prog in ("gh", "gh.exe"):
+            hook_gh(decision, policy, run_cwd, words[1:])
+    if complete and QUICK_FILTER.search(text):
+        decision.warn("GWG080", "This command line could not be fully parsed (unbalanced quotes?); "
+                      "its git and gh calls were checked from a rough split only.")
+
+
 def hook_main(policy, payload):
     if os.environ.get("GIT_GUARDIAN_DISABLE") == "1":
         return None
     if payload.get("tool_name") != "Bash":
         return None
     command = (payload.get("tool_input") or {}).get("command") or ""
+    if not QUICK_FILTER.search(command):
+        return None
     cwd = payload.get("cwd") or os.getcwd()
     decision = Decision()
-    pending = [(c, 0) for c in split_commands(command)]
-    while pending:
-        words, depth = pending.pop(0)
-        words = strip_wrappers(words)
-        if not words:
-            continue
-        prog = os.path.basename(words[0])
-        if prog in ("bash", "sh", "zsh") and "-c" in words and depth < 2:
-            idx = words.index("-c")
-            if idx + 1 < len(words):
-                pending.extend((c, depth + 1) for c in split_commands(words[idx + 1]))
-            continue
-        if prog in ("git", "git.exe"):
-            repo, sub, args = parse_git(words, cwd)
-            if sub:
-                hook_git(decision, policy, repo, sub, args)
-        elif prog in ("gh", "gh.exe"):
-            hook_gh(decision, policy, cwd, words[1:])
+    analyse(decision, policy, command, cwd)
+    decision.warnings = list(dict.fromkeys(decision.warnings))
+    decision.reasons = list(dict.fromkeys(decision.reasons))
     header = f"git-workflow-guardian (policy: {policy['name']})"
     if decision.level:
         reason = header + "\n" + "\n".join(decision.reasons + decision.warnings)
@@ -1068,6 +1210,15 @@ def hook_main(policy, payload):
         return {"systemMessage": text,
                 "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": text}}
     return None
+
+
+def hook_failure(event, exc):
+    """Fail open, but visibly: the developer must know the guard is not working."""
+    text = (f"git-workflow-guardian is NOT checking this {('command' if event == 'PreToolUse' else 'session')}: "
+            f"{exc}. The command is allowed. Fix the skill (python3 .claude/skills/git-workflow-guardian/"
+            "scripts/guardian.py check) or set GIT_GUARDIAN_DISABLE=1 to silence this.")
+    return {"systemMessage": text,
+            "hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
 
 
 # ── Output ───────────────────────────────────────────────────────────────────
@@ -1140,30 +1291,38 @@ def main(argv=None):
     args = parser.parse_args(argv)
     cmd = args.cmd or "check"
 
-    try:
-        policy = load_policy(args.config, args.policy)
-        if cmd == "hook":
-            try:
-                payload = json.loads(sys.stdin.read() or "{}")
-                result = hook_main(policy, payload)
-            except Exception as exc:  # fail open: the hook must never break the session
-                print(f"git-workflow-guardian: hook error ignored ({exc})", file=sys.stderr)
-                return 0
-            if result:
-                print(json.dumps(result))
-            return 0
-        repo = find_repo(args.repo)
-        if cmd == "session-start":
+    if cmd == "hook":  # never exits non-zero: an error is reported, the command allowed
+        try:
+            payload = json.loads(sys.stdin.read() or "{}")
+            command = str((payload.get("tool_input") or {}).get("command") or "")
+            if os.environ.get("GIT_GUARDIAN_DISABLE") == "1" or not QUICK_FILTER.search(command):
+                return 0  # fast path: nothing that can run git or gh, policy not even read
+            result = hook_main(load_policy(args.config, args.policy), payload)
+        except Exception as exc:  # noqa: BLE001 - fail open, visibly
+            result = hook_failure("PreToolUse", exc)
+        if result:
+            print(json.dumps(result))
+        return 0
+    if cmd == "session-start":
+        try:
+            policy = load_policy(args.config, args.policy)
+            repo = find_repo(args.repo)
             if repo is None:
                 return 0
             state, findings = run_check(repo, policy)
-            serious = [f for f in findings if f.level != INFO]
-            if serious:
-                text = ("git-workflow-guardian: " + "; ".join(f"[{f.level}] {f.message}" for f in serious)
-                        + " Run `/git-workflow-guardian` for details.")
-                print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
-                                                         "additionalContext": text}}))
+        except Exception as exc:  # noqa: BLE001
+            print(json.dumps(hook_failure("SessionStart", exc)))
             return 0
+        serious = [f for f in findings if f.level != INFO]
+        if serious:
+            text = ("git-workflow-guardian: " + "; ".join(f"[{f.level}] {f.message}" for f in serious)
+                    + " Run `/git-workflow-guardian` for details.")
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
+                                                     "additionalContext": text}}))
+        return 0
+    try:
+        policy = load_policy(args.config, args.policy)
+        repo = find_repo(args.repo)
         if cmd == "branch-name":
             state = {"policy": policy["name"], "policy_description": policy["description"]}
             findings = validate_branch_name(args.name, policy)

@@ -294,7 +294,8 @@ class Hooks(unittest.TestCase):
         script = os.path.join(os.path.dirname(__file__), "..", "scripts", "retro.py")
         r = subprocess.run([sys.executable, "-B", script, "--repo", "/nonexistent", "stop-hook"],
                            input="not json", capture_output=True, text=True)
-        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("feature-retrospective stop-hook failed", json.loads(r.stdout)["systemMessage"])
 
     def test_state_lives_outside_the_working_tree(self):
         self.feature()

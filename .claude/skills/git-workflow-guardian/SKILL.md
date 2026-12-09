@@ -84,12 +84,16 @@ paths (`git add <path>`), never `git add .` or `-A`.
 
 ## 5. Automatic guard
 
-`.claude/settings.json` registers `scripts/guardian.py hook` for Bash commands
-starting with `git` or `gh`, and `session-start` at the beginning of a session. The
+`.claude/settings.json` registers `scripts/guardian.py hook` for every Bash command (it
+returns at once unless the line contains `git`, `gh` or `eval`, including inside
+`bash -c`, `$( … )` or after `cd`), and `session-start` at the beginning of a session. The
 hook denies the dangerous cases (push or commit to a protected branch, `git add .`,
 staged secrets, `gh pr merge`, production deploys) and asks for confirmation on
 destructive ones. When a command is denied, read the reason, explain it, and propose
 the recovery it gives; do not try another spelling of the same command.
+
+If Claude Code shows "git-workflow-guardian did not run" or "is NOT checking", the guard
+is off for that command: say so to the developer instead of carrying on silently.
 
 This guard is a convenience, not an enforcement: only GitHub branch rules protect the
 shared branches (see README).

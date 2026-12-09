@@ -331,4 +331,4 @@ the reversal is recorded in the later one.
 - Goal: Make Git conventions and delivery history hard to get wrong for the team and its AI assistants.
 - Delivered: git-workflow-guardian (read-only checks, PreToolUse hook denying or asking before dangerous git and gh commands) and feature-retrospective (backlog rebuilt from 155 issues, 49 PRs and Git history, Stop hook reminder).
 - Decisions: The current dev_v1 → develop → main policy stays active, dev → main is only a proposal; hooks fail open but say so; the model writes entries, scripts only check them; the bootstrap runs only on request.
-- Verification: Tested: unit tests of both skills on temporary repositories; hooks checked in a live Claude Code session.
+- Verification: Tested: 63 guardian and 30 retrospective unit tests; hook commands run from settings.json through sh; live Claude Code session: bash -c, "$(…)", cd … && git push, status && gh pr merge denied, heredoc text allowed.

@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/git-workflow-guardian/scripts/guardian.py\" --repo \"$CLAUDE_PROJECT_DIR\" session-start || true",
-            "timeout": 15
+            "timeout": 15,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/git-workflow-guardian/scripts/guardian.py\" --repo \"$CLAUDE_PROJECT_DIR\" session-start || echo '{\"systemMessage\": \"git-workflow-guardian did not run at session start (python3 missing or crashed).\"}'"
           }
         ]
       },
@@ -15,8 +15,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/feature-retrospective/scripts/retro.py\" --repo \"$CLAUDE_PROJECT_DIR\" session-start || true",
-            "timeout": 15
+            "timeout": 15,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/feature-retrospective/scripts/retro.py\" --repo \"$CLAUDE_PROJECT_DIR\" session-start || echo '{\"systemMessage\": \"feature-retrospective did not run at session start (python3 missing or crashed): no end-of-task reminder this session.\"}'"
           }
         ]
       }
@@ -27,15 +27,8 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git *)",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/git-workflow-guardian/scripts/guardian.py\" hook || true",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "if": "Bash(gh *)",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/git-workflow-guardian/scripts/guardian.py\" hook || true",
-            "timeout": 15
+            "timeout": 15,
+            "command": "python3 -S \"$CLAUDE_PROJECT_DIR/.claude/skills/git-workflow-guardian/scripts/guardian.py\" hook || echo '{\"systemMessage\": \"git-workflow-guardian did not run (python3 missing or crashed): this command was NOT checked.\"}'"
           }
         ]
       }
@@ -45,8 +38,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/feature-retrospective/scripts/retro.py\" --repo \"$CLAUDE_PROJECT_DIR\" stop-hook || true",
-            "timeout": 15
+            "timeout": 15,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/feature-retrospective/scripts/retro.py\" --repo \"$CLAUDE_PROJECT_DIR\" stop-hook || echo '{\"systemMessage\": \"feature-retrospective did not run (python3 missing or crashed).\"}'"
           }
         ]
       }

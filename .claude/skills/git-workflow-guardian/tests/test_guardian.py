@@ -489,6 +489,56 @@ class Hook(Base):
         self.assertIsNone(decision(hook(self.repo.path, cmd)), "text inside a message is not a command")
         self.assertEqual(decision(hook(self.repo.path, "git status\ngit push origin main")), "deny")
 
+    def test_compound_wrapped_and_nested_commands(self):
+        for cmd in ("FOO=1 git push origin main", "env -u X FOO=1 git push origin main",
+                    "sudo -u dev git push origin main", "timeout 30 git push origin main",
+                    "bash -lc 'git push origin main'", 'sh -ec "git push origin main"',
+                    "git status && gh pr merge 209", "true; (git push origin main)",
+                    'echo "$(git push origin main)"', "echo `gh pr merge 1`",
+                    "eval 'git push origin main'", "cat <<EOF\n$(gh pr merge 1)\nEOF"):
+            self.assertEqual(decision(hook(self.repo.path, cmd)), "deny", cmd)
+
+    def test_heredoc_bodies_are_data(self):
+        for cmd in ("cat > /tmp/x.md <<'EOF'\n- [ ] `git status && gh pr merge 209`\nEOF",
+                    "cat <<EOF\ngit push origin main\nEOF\necho done",
+                    "cat <<-EOF\n\tgh pr merge 1\n\tEOF"):
+            self.assertIsNone(decision(hook(self.repo.path, cmd)), cmd)
+        self.assertEqual(decision(hook(self.repo.path, "cat <<'EOF'\nx\nEOF\ngit push origin main")), "deny")
+
+    def test_cd_changes_the_repository_checked(self):
+        self.repo.git("switch", "-q", "dev_v1")
+        with tempfile.TemporaryDirectory() as elsewhere:
+            self.assertEqual(decision(hook(elsewhere, f"cd {self.repo.path} && git commit -m x")), "deny")
+            self.assertIsNone(hook(self.repo.path, f"cd {elsewhere} && git commit -m x"),
+                              "outside a repository git fails by itself: nothing to check")
+
+    def test_unbalanced_quotes_warn_and_still_check(self):
+        result = hook(self.repo.path, "git status 'oops")
+        self.assertIsNone(decision(result))
+        self.assertIn("GWG080", result["systemMessage"])
+        self.assertEqual(decision(hook(self.repo.path, "git push origin main 'oops")), "deny")
+
+    def test_unrelated_commands_take_the_fast_path(self):
+        for cmd in ("ls -la", "python3 -m pytest -q", "cat .github/workflows/ci.yml", "npm run build",
+                    "grep -rn digit src",
+                    'python3 .claude/skills/feature-retrospective/scripts/retro.py upsert --id GH-1 '
+                    '--field "Decisions=never git push origin main"'):
+            self.assertIsNone(hook(self.repo.path, cmd), cmd)
+
+    def test_broken_policy_fails_open_visibly(self):
+        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git push origin main"},
+                              "cwd": str(self.repo.path)}).encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "policy.json"
+            bad.write_text("{not json")
+            for config in (bad, Path(tmp) / "missing.json"):
+                proc = subprocess.run([sys.executable, str(SCRIPT), "--config", str(config), "hook"],
+                                      input=payload, stdout=subprocess.PIPE, env=GIT_ENV)
+                self.assertEqual(proc.returncode, 0)
+                out = json.loads(proc.stdout)
+                self.assertIn("NOT checking", out["systemMessage"])
+                self.assertIsNone(decision(out), "a broken guardian must not block every command")
+
     def test_disable_switch_and_bad_input(self):
         self.assertIsNone(hook(self.repo.path, "git push origin main", env={"GIT_GUARDIAN_DISABLE": "1"}))
         proc = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=b"not json",
@@ -509,3 +559,57 @@ class Hook(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettingsIntegration(unittest.TestCase):
+    """Runs the hook commands exactly as .claude/settings.json declares them, through sh."""
+
+    ROOT = Path(__file__).resolve().parents[4]
+
+    def setUp(self):
+        self.settings = json.loads((self.ROOT / ".claude" / "settings.json").read_text())
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def command(self, event):
+        hooks = [h for group in self.settings["hooks"][event] for h in group["hooks"]]
+        return [h["command"] for h in hooks]
+
+    def run_hook(self, command, payload, path=None):
+        env = dict(GIT_ENV, CLAUDE_PROJECT_DIR=str(self.ROOT))
+        if path is not None:
+            env["PATH"] = path
+        proc = subprocess.run(["/bin/sh", "-c", command], input=json.dumps(payload).encode(),
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = proc.stdout.decode().strip()
+        return json.loads(out) if out else None
+
+    def test_one_bash_hook_without_filter(self):
+        groups = self.settings["hooks"]["PreToolUse"]
+        self.assertEqual([g["matcher"] for g in groups], ["Bash"])
+        self.assertEqual(len(groups[0]["hooks"]), 1)
+        self.assertNotIn("if", groups[0]["hooks"][0], "an 'if' filter misses bash -c and $(...)")
+
+    def test_both_skills_are_wired(self):
+        text = json.dumps(self.settings)
+        self.assertIn("guardian.py", text)
+        self.assertEqual(len(self.command("Stop")), 1)
+        self.assertIn("retro.py", self.command("Stop")[0])
+        self.assertEqual(len(self.command("SessionStart")), 2)
+
+    def test_pre_tool_use_denies_through_the_real_command(self):
+        (cmd,) = self.command("PreToolUse")
+        for line in ("gh pr merge 209", "bash -c 'gh pr merge 1'", 'echo "$(gh pr merge 1)"', "ls\ngh pr merge 1"):
+            out = self.run_hook(cmd, {"tool_name": "Bash", "tool_input": {"command": line}, "cwd": self.tmp.name})
+            self.assertEqual(decision(out), "deny", line)
+        self.assertIsNone(self.run_hook(cmd, {"tool_name": "Bash", "tool_input": {"command": "ls -la"},
+                                              "cwd": self.tmp.name}))
+
+    def test_missing_python_is_reported_not_silent(self):
+        for event in ("PreToolUse", "Stop", "SessionStart"):
+            for cmd in self.command(event):
+                out = self.run_hook(cmd, {"tool_name": "Bash", "tool_input": {"command": "git push origin main"},
+                                          "cwd": self.tmp.name, "session_id": "t"}, path="/nonexistent")
+                self.assertIn("did not run", out["systemMessage"], cmd)
+                self.assertIsNone(decision(out))

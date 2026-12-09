@@ -31,14 +31,14 @@ together:
 1. **`AGENTS.md`** (read through `CLAUDE.md`) asks for the skill after substantive work.
 2. **A `SessionStart` hook** records the commit where the session started, in
    `.git/feature-retrospective/sessions.json` (outside the working tree, never committed).
-3. **A `Stop` hook** runs when Claude is about to finish. If the session left substantive
+3. **A `Stop` hook** runs when Claude is about to finish (the `git-workflow-guardian` hooks run before tool calls, so the two never interact). If the session left substantive
    changes (uncommitted changes, or the developer's own commits made during the session) and
    did not touch the retrospective, it asks Claude once to run the skill or to state that no
    entry is needed. It does not repeat for the same changes, and never fires when
    `stop_hook_active` is set, so it cannot loop.
 
 The hook only decides *whether* to remind: it reads Git, writes nothing in the repository,
-calls no model and no network, and lets the session end on any error. Claude writes the
+calls no model and no network. On any error, or if `python3` is missing, it lets the session end and Claude Code shows a "feature-retrospective … did not run" or "failed" message. Claude writes the
 entry itself, from the diff it can see.
 
 A change counts as substantive if it touches files outside `docs/RETROSPECTIVE_BACKLOG.md` and

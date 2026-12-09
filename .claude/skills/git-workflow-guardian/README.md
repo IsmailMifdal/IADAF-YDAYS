@@ -85,13 +85,15 @@ guardian never claims they are on.
 ### The hooks
 
 `.claude/settings.json` registers two hooks, active for anyone who opens the project
-in Claude Code:
+in Claude Code (next to the `feature-retrospective` hooks, which do not interact with them):
 
 - **SessionStart** (`startup`, `resume`): runs the check and, only if there is a
   WARNING or BLOCKING finding, gives Claude a one-line summary. No network.
-- **PreToolUse** on Bash, filtered with `"if": "Bash(git *)"` and `"if": "Bash(gh *)"`
-  so that other commands do not start Python. It parses the command (including
-  `cd … && git …`, multi-line commands and `bash -c`), never rewrites it, and answers:
+- **PreToolUse** on every Bash command, without an `"if"` filter: a test in a live session
+  showed that `"if": "Bash(gh *)"` lets `bash -c 'gh pr merge 1'` and `echo "$(gh pr merge 1)"`
+  through. The script returns at once when the command does not contain `git`, `gh` or
+  `eval` (about 0.1 s per Bash command, mostly Python start-up). It never rewrites the command,
+  and answers:
 
 | Decision | Cases |
 |---|---|
@@ -108,10 +110,32 @@ Escape hatches, set **by the developer** in the shell that starts Claude Code:
 - `GIT_GUARDIAN_DISABLE=1`: switches the hook off.
 - `GIT_GUARDIAN_POLICY=target`: evaluates against the proposed convention.
 
-The hooks fail open: if Python is missing or the script crashes, the command runs
-(`|| true`), because a broken guard must not block the whole team. On Windows, Claude
-Code runs hooks through Git Bash; if `python3` is not on its `PATH`, the hook does
-nothing. Install Python 3 or create the alias.
+**What the parser understands.** This is a subset of shell syntax, not a full parser:
+lists and pipes (`&&`, `||`, `;`, `|`, new lines), subshells `( … )`, `cd`/`pushd` (later
+git commands are checked in that directory), environment prefixes (`FOO=1 git …`),
+wrappers (`env`, `sudo`, `command`, `time`, `nohup`, `exec`, `nice`, `timeout`, `xargs`,
+`stdbuf`, with their options), `bash`/`sh`/`zsh -c '…'` (also `-lc`, `-ec`), `eval '…'`,
+`$( … )` and backticks (also inside double quotes and unquoted here-documents),
+redirections, and `git -C`. Here-document bodies are data, not commands. Not understood:
+variables used as commands (`$GIT push`), aliases and shell functions, scripts run from
+files (`./release.sh`), `cd` to a path built from variables. A line with unbalanced quotes
+is checked from a rough split and gets warning GWG080.
+
+**When something breaks, the command runs, and Claude Code says so.**
+
+| Failure | Behaviour |
+|---|---|
+| `python3` missing, or the script killed | The settings command prints "git-workflow-guardian did not run … NOT checked" (shown to the developer) |
+| Script error, `policy.json` missing or invalid | The hook prints "git-workflow-guardian is NOT checking this command: <error>" to the developer and to Claude, and allows the command |
+| The command runs outside a Git repository (wrong path) | Nothing to check: git itself fails there |
+| The hook exceeds its 15 s timeout | Claude Code reports a hook error and runs the command |
+
+**`ask` depends on the permission mode.** In a live test (Claude Code auto mode), the hook answered `ask` for `git reset --hard …` and the command ran without a confirmation prompt being visible to the assistant. Only `deny` stops a command in every mode; the cases in the **ask** row are protected by the developer's attention, not by the hook alone.
+
+Failing closed would block every developer on a broken Python install; failing silently
+would let people believe they are protected. On Windows, Claude Code runs hooks through
+Git Bash: if `python3` is not on its `PATH`, you will see the "did not run" message.
+Install Python 3 or create the alias.
 
 ## Current and target policies
 
@@ -153,14 +177,16 @@ To activate the target policy after the team approves it, change `active_policy`
 python3 -m unittest discover -s .claude/skills/git-workflow-guardian/tests -v
 ```
 
-53 tests, about 25 seconds, no network. They create repositories in a temporary
+63 tests, about 30 seconds, no network. They create repositories in a temporary
 directory with an isolated Git configuration, and never touch the project's branches.
 Covered: valid and invalid names in both policies; suggestions; work on `main`;
 detached HEAD; dirty tree and staged secrets; missing base branch; outdated local base;
 missing remote; wrong base (`main` instead of `dev_v1`); hotfix base; unrelated
 history; merge in progress; published branch rename; PR paths and titles; releases in
-both policies; GitHub metadata; every hook decision; fail-open behaviour; session
-start.
+both policies; GitHub metadata; every hook decision; compound, wrapped and nested
+commands; here-documents; `cd` tracking; unbalanced quotes; missing or invalid
+`policy.json`; and the exact hook commands of `.claude/settings.json` run through `sh`,
+including with `python3` missing.
 
 ## Troubleshooting
 
@@ -174,6 +200,7 @@ start.
 | A command was "blocked by hook" | Read the reason: it gives the rule and the recovery. For a deliberate exception, the developer runs the command in their own terminal. |
 | `exit 3` / `not inside a Git repository` | Run from the repository, or pass `--repo`. |
 | The hook seems inactive | Check `python3 --version` in the shell Claude Code uses, and `/hooks` in Claude Code. `GIT_GUARDIAN_DISABLE` may be set. |
+| Text in a file or message is "blocked" | Here-document bodies are skipped; text passed in `-m "…"` or `--body "…"` is not parsed. Report any other false positive with the exact command. |
 
 ## What GitHub must enforce
 
