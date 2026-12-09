@@ -7,6 +7,8 @@
 - **Modifie** : l'ADR-0001, critère D2 (lignes de code à supprimer), règle 3
   (port `PaymentProvider`), étape 1 (`user-service` gardé), étape 2 (`iadaf-security` vérifie
   aussi le RS256 via JWKS) et conséquences (part du code supprimée)
+- **Modifié par** : l'ADR-0003 (conventions d'API : retrait de `POST /api/ai/translate`,
+  effacement qui accepte toute réponse 2xx)
 - **Règles métier** : `../specs/authentication-use-cases.md` (écrites une seule fois, là)
 - **Diagrammes** : `../diagrams/authentication/`,
   `../diagrams/architecture/03a-component-demarches-service.md` et
@@ -74,7 +76,7 @@ Option A (435/500), proposée par Benoît le 2026-11-18, acceptée par Ismail le
 | Routes publiques | inscription, connexion, rafraîchissement, déconnexion de cet appareil, réinitialisation, Google, jeton anonyme, prospection, notification Stripe |
 | Routes du compte (jeton d'accès) | profil, mot de passe, déconnexion partout, effacement, achats et droits, paiement |
 | Jeton anonyme | émis par `POST /api/auth/anonymous` ; le front le garde en cache côté serveur et le renouvelle avant expiration, un seul appel à la fois ; le mobile demande le sien |
-| Routes du jeton anonyme | la gateway n'accepte `scope=anonymous` que sur `/api/ai/chat`, `/api/ai/chat/stream`, `/api/ai/translate`, `/api/ai/analyze-document`, `/api/ai/health` |
+| Routes du jeton anonyme | la gateway n'accepte `scope=anonymous` que sur `/api/ai/chat`, `/api/ai/chat/stream`, `/api/ai/analyze-document`, `/api/ai/health` |
 | Clients hors navigateur | mobile et Stripe appellent `api.<domaine>`, un bloc Caddy sans CORS (Cross-Origin Resource Sharing) ni `/actuator` ; le site passe toujours par le front |
 | Notification Stripe | publique, sans limite de débit ; la gateway relaie le corps brut sans le modifier (règles : spec UC12) |
 | Limitation de débit | chaque service limite ses routes, garde ses compteurs dans sa base et les purge : `user-service` (authentification, mot de passe, prospection), `ai-service` (LLM : 200 par heure et par compte, sinon 30 par heure et par IP, plus un plafond global de 1 000 par jour pour les appels sans compte ; analyse de pièces : 60 par heure et par compte), `document-service` (dépôt de pièces : 60 par heure et par compte), `analytics-service` (contestations : 30 par heure et par compte) |
@@ -184,7 +186,7 @@ toutes les sessions d'un compte à la fois, par une date (`sessions_revoked_at`,
 |---|---|---|---|---|
 | Fermer côté serveur la session d'un seul appareil (35) | 5 : on révoque sa famille | 5 : on supprime sa ligne | 1 : seulement toutes les sessions du compte, par une date | 5 : on révoque sa famille |
 | Repérer un jeton volé (35) | 5 : un jeton déjà utilisé qui revient révoque la famille | 0 : rien ne distingue le voleur | 0 : rien ne distingue le voleur | 5 : comme l'opaque renouvelé |
-| Simplicité (30) | 3 : une table ; un délai de grâce à prévoir pour deux rafraîchissements en même temps (onglets), question ouverte | 5 : une table, rien d'autre | 4 : aucune table ; une signature et ses contrôles | 2 : comme l'opaque renouvelé, plus une signature et ses contrôles |
+| Simplicité (30) | 3 : une table ; un délai de grâce à prévoir pour deux rafraîchissements en même temps (onglets) : question 2 | 5 : une table, rien d'autre | 4 : aucune table ; une signature et ses contrôles | 2 : comme l'opaque renouvelé, plus une signature et ses contrôles |
 | **Total /500** | **440** | **325** | **155** | **410** |
 
 Retenu : opaque, renouvelé à chaque usage. Avec le JWT renouvelé, ce sont les deux seuls à
@@ -198,7 +200,8 @@ qui ne peut pas garder de secret (ici le mobile, et le front, qui ne s'authentif
 une clé. `user-service` n'est pas un serveur OAuth : la règle est suivie par analogie.
 
 Effet du renouvellement après la restauration d'une sauvegarde : un jeton renouvelé depuis est
-inconnu (l'appareil se reconnecte) ; un jeton déjà utilisé redevient valable (question ouverte).
+inconnu (l'appareil se reconnecte) ; un jeton déjà utilisé redevient valable, d'où la révocation
+de toutes les sessions (question 5).
 
 Écartés avant le tableau :
 
@@ -224,7 +227,7 @@ API sans cookie.
 |---|---|---|---|---|
 | Un script injecté dans la page n'emporte pas les jetons (35) | 5 : le JavaScript ne lit pas un cookie `httpOnly` | 1 : le script lit ce que le JavaScript garde | 5 : comme le front qui relaie | 5 : les jetons ne quittent pas le serveur |
 | La gateway reste fermée aux navigateurs : ni CORS ni cookies (35) | 5 : le site passe par le front ; `api.<domaine>` reste sans CORS ni cookie | 1 : `api.<domaine>` doit accepter le site (CORS) | 1 : `api.<domaine>` doit accepter le site (CORS) et ses cookies | 5 : comme le front qui relaie |
-| Simplicité (30) | 4 : le relais existe ; reste à poser et lire deux cookies, et à les renouveler (deux requêtes en même temps : délai de grâce, question ouverte) | 1 : pas de relais, mais CORS et CSP (`connect-src 'self'`, `front/src/proxy.ts`) à ouvrir ; les pages rendues par le serveur ne connaissent plus l'utilisateur ; renouvellement dans le navigateur | 1 : CORS avec cookies et CSP à ouvrir ; les pages rendues par le serveur ne voient pas un cookie posé par `api.<domaine>` | 2 : le front garde une base, que l'étape 6 supprime |
+| Simplicité (30) | 4 : le relais existe ; reste à poser et lire deux cookies, et à les renouveler (deux requêtes en même temps : un seul rafraîchissement par session, question 2) | 1 : pas de relais, mais CORS et CSP (`connect-src 'self'`, `front/src/proxy.ts`) à ouvrir ; les pages rendues par le serveur ne connaissent plus l'utilisateur ; renouvellement dans le navigateur | 1 : CORS avec cookies et CSP à ouvrir ; les pages rendues par le serveur ne voient pas un cookie posé par `api.<domaine>` | 2 : le front garde une base, que l'étape 6 supprime |
 | **Total /500** | **470** | **100** | **240** | **410** |
 
 Retenu : cookies `httpOnly` posés par le front, qui relaie. Le JavaScript ne lit pas les jetons,
@@ -270,7 +273,7 @@ aucune option ne le dépasse sur un critère ; aucun poids ne fait passer une au
 front l'égale seulement si ce critère pèse 100).
 
 Recette : la barrière par mot de passe (`deploy/caddy.d/staging.caddy.example`) ne couvre que le
-bloc du site (question ouverte).
+bloc du site (question 8 : en-tête secret sur `api.recette.<domaine>`).
 
 Écartés avant le tableau :
 
@@ -302,7 +305,7 @@ et n'ajoute aucun outil. Sensibilité : le minuteur en mémoire ne passe devant 
 « Simplicité » pèse plus de 80 sur 100, les autres poids réduits en proportion ; aucune autre
 option ne dépasse la tâche en base sur un critère.
 
-L'alerte à l'exploitant est à écrire dans toutes les options (canal : question ouverte).
+L'alerte à l'exploitant est à écrire dans toutes les options (canal : question 9).
 
 Deux instances de `user-service` qui prennent la même tâche : les données ne craignent rien, les
 effacements se rejouent sans erreur. La tâche est prise verrouillée (`FOR UPDATE SKIP LOCKED`) et
@@ -346,7 +349,7 @@ pendant les appels.
     prospection (`users.lead_emails`) et le journal des effacements (`INSERT … SELECT`), puis
     vide les tables du front.
   - Échec : rien n'est écrit ; une adresse déjà prise par un compte du mobile fait échouer la
-    copie (question ouverte).
+    copie ; la question 7 l'évite (aucune création de compte en production avant l'étape 5).
   - Non copiés : liens de réinitialisation, compteurs, ancienne table `public.lead_emails`
     (étape 3 bis).
   - Retour arrière, avant le redémarrage du front (réouverture) seulement, `user-service` arrêté
@@ -370,7 +373,8 @@ pendant les appels.
 - Chaque utilisateur se reconnecte une fois, à l'étape 5 ; le mobile est coupé de la copie
   jusqu'au redémarrage du front.
 - `user-service` devient un chemin critique de la connexion et de l'assistant sans compte (jeton
-  anonyme).
+  anonyme), puis du dépôt de pièces à partir de l'étape 3 bis : `document-service` lui demande le
+  droit au pack à chaque dépôt et refuse le dépôt s'il ne répond pas (question 6).
 - La gateway est joignable depuis Internet : un DNS et un certificat de plus.
 - À l'étape 3 changent : `SECURITY.md` (gateway publique, rôle `iadaf_accounts`),
   `deploy/Caddyfile`, `docker-compose.prod.yml`, `deploy/caddy.d/`, `DEPLOYMENT.md` (schéma, DNS)
@@ -400,10 +404,10 @@ pendant les appels.
 
 ## Questions ouvertes
 
-À trancher avec Ismail avant l'étape 3 (ISM-154). Une proposition par question, par Benoît le
-2026-12-04 : notes de 0 à 5 avec leur raison ; « Proposé » devient « Retenu » une fois tranché, et
-les textes qui en dépendent (cet ADR, la spec, les diagrammes) changent dans la même pull request.
-Seules les questions 4 (catalogue) et 8 (recette) n'engagent pas l'étape 3.
+Tranchées par Ismail le 2026-12-06 (pull request #203), avant l'étape 3 (ISM-154) : chaque
+proposition de Benoît du 2026-12-04 est retenue telle quelle ; notes de 0 à 5 avec leur raison. Les
+textes qui en dépendent (cet ADR, la spec, les diagrammes, le registre) suivent. Seules les
+questions 4 (catalogue) et 8 (recette) n'engagent pas l'étape 3.
 
 ### 1. Mots de passe existants de plus de 72 octets
 
@@ -420,7 +424,7 @@ quels comptes sont concernés.
 | Simplicité (30) | 5 : rien à écrire ; des tests | 2 : un cas de refus et un parcours de plus | 3 : du code qui refait ce que fait la bibliothèque |
 | **Total /500** | **470** | **250** | **410** |
 
-Proposé : la vérification compatible. Elle tient à trois conditions :
+Retenu : la vérification compatible. Elle tient à trois conditions :
 
 - la connexion (UC2), le mot de passe actuel d'UC5 et la preuve d'UC7 acceptent jusqu'à 200
   caractères, comme le front ; la règle « 12 caractères à 72 octets » ne vaut que pour un nouveau
@@ -449,7 +453,7 @@ WHERE used_at IS NULL`) : deux demandes ne reçoivent jamais deux suites.
 | Simplicité (30) | 3 : un verrou et une table en mémoire dans le front | 3 : un refus de plus dans `user-service`, un cas de plus dans le front | 2 : deux jetons valables dans une famille, à suivre |
 | **Total /500** | **405** | **370** | **305** |
 
-Proposé : le front ne lance qu'un rafraîchissement par session, dans son proxy seulement
+Retenu : le front ne lance qu'un rafraîchissement par session, dans son proxy seulement
 (`front/src/proxy.ts` a sa propre mémoire, séparée de celle des routes ; le relais `/api/auth/*` de
 l'étape 5 n'expose pas le rafraîchissement), et partage la paire. La règle « un jeton réutilisé
 révoque toute sa famille » ne change pas. Étapes : 3 (écriture conditionnelle), 5 (front).
@@ -470,7 +474,7 @@ fournisseur Google d'Auth.js (`front/src/auth.ts`), retiré à l'étape 5.
 | Simplicité d'ensemble (25) | 4 : `user-service` vérifie un JWT ; le front refait, côté serveur, le flux qu'Auth.js faisait (code, PKCE, son secret) | 2 : `user-service` gère état, redirections, PKCE et un retour par client |
 | **Total /500** | **455** | **290** |
 
-Proposé : le client obtient le jeton d'identité. `user-service` émet le `nonce` (usage unique, 5
+Retenu : le client obtient le jeton d'identité. `user-service` émet le `nonce` (usage unique, 5
 minutes, avec sa limite de débit), comme pour UC7 ; le front garde un flux côté serveur, sans ouvrir
 sa CSP à Google. Étapes : 3 (`user-service`, mobile), 5 (front). Sensibilité : le flux conduit par
 `user-service` ne passe devant que si « Secret client hors des clients » pèse plus de 69 sur 100,
@@ -492,7 +496,7 @@ Stripe et reçoit les notifications. La question n'engage pas l'étape 3 ; la qu
 | Pas de lien de construction entre services (15) | 5 : chacun livre seul | 2 : lien à l'exécution, sur le paiement | 1 : les deux images dépendent du même fichier |
 | **Total /500** | **400** | **240** | **365** |
 
-Proposé : `user-service` possède slug, prix et pièces demandées ; le prix affiché vient de sa route
+Retenu : `user-service` possède slug, prix et pièces demandées ; le prix affiché vient de sa route
 publique, qui ne donne jamais les pièces. Étape : 3 bis. Sensibilité : le fichier commun passe
 devant si « Un nouveau pack se décrit à un seul endroit » pèse plus de 44 sur 100, ou « Pas de lien
 de construction » moins de 7, les autres poids réduits en proportion.
@@ -512,7 +516,7 @@ l'ancien.
 | Gêne pour les utilisateurs (25) | 2 : une reconnexion, après un incident rare | 5 : aucune reconnexion | 5 : aucune reconnexion |
 | **Total /500** | **425** | **320** | **300** |
 
-Proposé : révoquer toutes les sessions et supprimer liens et nonces, dans la commande de rejeu
+Retenu : révoquer toutes les sessions et supprimer liens et nonces, dans la commande de rejeu
 (UC9). Étape : 3. Sensibilité : il reste premier tant que « Gêne pour les utilisateurs » pèse au
 plus 44 sur 100, « Sécurité » au moins 20 et « Simplicité » au moins 12, les autres poids réduits en
 proportion.
@@ -535,7 +539,7 @@ le dépôt d'un jeton RS256 ; la question porte sur la suite.
 | Dépôt possible si `user-service` est arrêté (20) | 1 : dépôt refusé | 5 : aucun appel | 5 : aucun appel |
 | **Total /500** | **395** | **365** | **240** |
 
-Proposé : refus du RS256 au dépôt jusqu'à l'étape 3 bis, puis appel à `user-service`, refus si
+Retenu : refus du RS256 au dépôt jusqu'à l'étape 3 bis, puis appel à `user-service`, refus si
 celui-ci ne répond pas. Il est déjà sur le chemin critique de la connexion (§ Conséquences). Les
 types viennent du propriétaire du catalogue (question 4). Le marquage de l'étape du pack, sauté par
 un dépôt du mobile, reste à planifier (ISM-41) ; il ne bloque pas l'étape 3, car le mobile n'arrive
@@ -560,7 +564,7 @@ comptes aux adresses du site.
 | Rien n'est déplacé sans la personne (RGPD) (20) | 5 : aucune donnée déplacée | 3 : contact par e-mail | 2 : données déplacées sans elle |
 | **Total /500** | **395** | **340** | **305** |
 
-Proposé : aucune création de compte en production avant l'étape 5 ; le réglage n'est retiré qu'après
+Retenu : aucune création de compte en production avant l'étape 5 ; le réglage n'est retiré qu'après
 la copie, à la bascule. Avant, le mobile vise la recette, où `user-service` efface ses comptes (UC7)
 ; une répétition de la copie en recette vide d'abord ses comptes. Étapes : 3 (réglage), 5 (réglage
 retiré, copie). Sensibilité : le contrôle avant la copie passe devant si « Mobile en production plus
@@ -583,7 +587,7 @@ tranchée, la recette de l'étape 3 ne publie ni l'enregistrement DNS ni le bloc
 | Simplicité (25) | 4 : un `matcher` Caddy, une variable ; `deploy/smoke-test.sh` envoie l'en-tête | 3 : liste à tenir | 5 : rien à écrire | 1 : une autorité et un certificat par testeur |
 | **Total /500** | **440** | **315** | **360** | **375** |
 
-Proposé : l'en-tête secret. Étape : mise en recette de l'étape 3. Sensibilité : il reste premier
+Retenu : l'en-tête secret. Étape : mise en recette de l'étape 3. Sensibilité : il reste premier
 tant que « Recette fermée au public » pèse entre 12 et 60 sur 100 et « Simplicité » entre 5 et 58,
 les autres poids réduits en proportion.
 
@@ -603,7 +607,7 @@ ou l'identifiant de session Stripe.
 | Pas de donnée personnelle hors d'IADAF (30) | 4 : identifiants pseudonymes, via le fournisseur SMTP déjà utilisé | 4 : comme la première option | 5 : aucun contenu | 5 : rien ne sort | 3 : un tiers de plus |
 | **Total /500** | **440** | **430** | **430** | **340** | **310** |
 
-Proposé : l'e-mail, un seul par tâche après trois échecs, et la sonde. Étapes : 3 (UC7), 3 bis
+Retenu : l'e-mail, un seul par tâche après trois échecs, et la sonde. Étapes : 3 (UC7), 3 bis
 (UC12). Sensibilité : il reste premier tant que « L'exploitant le voit sans chercher » pèse au moins
 34 sur 100, et « Rien de nouveau à déployer » ou « Pas de donnée personnelle hors d'IADAF » au plus
 36, les autres poids réduits en proportion : choix serré.
@@ -622,7 +626,7 @@ encore valable (15 minutes au plus), mais le compte n'existe plus. Le front rép
 | Même résultat à chaque essai (15) | 2 : succès, puis erreur | 5 : `DELETE` idempotent (RFC 9110) | 3 : succès, puis 404 |
 | **Total /500** | **350** | **450** | **350** |
 
-Proposé : 204 si l'identifiant est au journal, sans demander de preuve (plus rien n'est effacé).
+Retenu : 204 si l'identifiant est au journal, sans demander de preuve (plus rien n'est effacé).
 C'est un nouvel usage du journal : T8 le note au registre. Étape : 3. Sensibilité : le 401 ne passe
 devant que si « Ne révèle rien à un tiers » ou « Simplicité » pèse plus de 62 sur 100, les autres
 poids réduits en proportion.
@@ -641,7 +645,7 @@ interne. Les appels à l'assistant restent limités par IP de visiteur dans `ai-
 | Pas de secret de plus (30) | 5 : aucun | 1 : un secret de production | 5 : aucun |
 | **Total /500** | **465** | **170** | **325** |
 
-Proposé : sur `POST /api/auth/anonymous` seulement, un compteur pour les appels sans
+Retenu : sur `POST /api/auth/anonymous` seulement, un compteur pour les appels sans
 `X-Forwarded-For`, 60 par heure (quinze fois le besoin, pour les redémarrages). Le relais
 `/api/auth/*` du front (étape 5) exclut cette route, test à l'appui : sinon un visiteur viderait le
 compteur partagé. Étapes : 3, 5. Sensibilité : aucune option ne le dépasse sur un critère ; aucun

@@ -14,9 +14,10 @@ Où tournent les composants en production une fois l'étape 6 de l'ADR-0002 livr
 chemins ils se parlent. Un serveur, Docker Compose, un seul réseau. Ce qui change avec
 l'ADR-0002 : un second bloc Caddy, `api.<domaine>` ; les sorties vers Stripe, Google et SMTP
 partent de `user-service` au lieu du front ; le front ne joint plus PostgreSQL (étapes 5 et 6).
-Hors champ : `staging` (serveur à part, mêmes conteneurs, accès restreint ; question ouverte
-pour `api.recette.<domaine>`, ADR-0002) et `local` (sans Caddy, ports sur la boucle locale) ;
-les volumes ; le téléchargement des modèles et l'OCR d'`ai-service`.
+Hors champ : `staging` (serveur à part, mêmes conteneurs, accès restreint ;
+`api.recette.<domaine>` derrière un en-tête secret, ADR-0002, question 8) et `local` (sans
+Caddy, ports sur la boucle locale) ; les volumes ; le téléchargement des modèles et l'OCR
+d'`ai-service`.
 
 ## Diagramme
 
@@ -95,8 +96,8 @@ flowchart LR
   (ADR-0002, ligne « IP du client »).
 - Caddy ne dépend plus du front pour démarrer (`depends_on` retiré à l'étape 3, ADR-0002) :
   `api.<domaine>` répond même front arrêté.
-- Google : question ouverte « qui conduit l'échange avec Google » (ADR-0002) ; les chemins
-  dessinés valent dans les deux cas.
+- Google : le client obtient le jeton d'identité, `user-service` le vérifie (ADR-0002,
+  question 3).
 - Points uniques de défaillance : un seul `user-service`, `discovery-service` et PostgreSQL ;
   `user-service` est sur le chemin de la connexion et de l'assistant sans compte (ADR-0002,
   Conséquences).

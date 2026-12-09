@@ -10,9 +10,10 @@
 ## Contexte
 
 Comment `user-service` ouvre une session après un mot de passe, puis la renouvelle sans mot de
-passe. Ne couvre pas l'échange avec Google (UC3, question ouverte de l'ADR-0002) ni le jeton
-anonyme (`02-sequence-anonymous-token.md`). Côté web, le front relaie ; le mobile appelle
-`api.<domaine>` directement, avec les mêmes messages à partir de la gateway.
+passe. Ne couvre pas l'échange avec Google (UC3 ; le client obtient le jeton d'identité,
+ADR-0002, question 3) ni le jeton anonyme (`02-sequence-anonymous-token.md`). Côté web, le
+front relaie ; le mobile appelle `api.<domaine>` directement, avec les mêmes messages à partir de
+la gateway.
 
 ## Diagrammes
 
@@ -109,5 +110,5 @@ sequenceDiagram
 - Données personnelles qui traversent : adresse e-mail et mot de passe (visiteur → front →
   gateway → `user-service`) ; IP (`X-Forwarded-For`, compteurs T5) ; jetons (cookies `httpOnly`
   côté web). Repris dans `06-data-flow.md`.
-- Question ouverte : délai de grâce pour deux renouvellements simultanés (ADR-0002) ; sans lui,
-  le second révoque la famille.
+- Deux renouvellements simultanés : le front n'en lance qu'un par session, dans son proxy, et
+  partage la paire (ADR-0002, question 2) ; un jeton réutilisé révoque toujours sa famille.

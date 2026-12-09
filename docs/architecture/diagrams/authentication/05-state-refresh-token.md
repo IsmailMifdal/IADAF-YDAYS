@@ -3,7 +3,7 @@
 > **Feature** : ISM-107 (sous ISM-111), GitHub #142
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (§ Jetons et
 > sessions ; § Conservation)
-> **ADR liés** : ADR-0002 (Jeton de rafraîchissement ; Questions ouvertes)
+> **ADR liés** : ADR-0002 (Jeton de rafraîchissement ; questions 2 et 5)
 > **Réalise** : cycle de vie des sessions : ouverture et renouvellement (UC1, UC2, UC3),
 > révocation (UC4, UC5, UC6, UC7, UC10) · **Voir aussi** : `02-sequence-sign-in-and-refresh.md`,
 > `03-component.md`
@@ -50,7 +50,7 @@ stateDiagram-v2
   vol ; chaque successeur repart pour sa propre durée.
 - Après une révocation, le jeton d'accès déjà émis vit jusqu'à son expiration (spec § Jetons
   et sessions).
-- Questions ouvertes (ADR-0002 § Questions ouvertes) : le délai de grâce pour deux
-  rafraîchissements simultanés changerait la transition « Utilisé, rafraîchir » ; la
-  restauration d'une sauvegarde peut faire revenir des familles révoquées et des jetons déjà
-  utilisés.
+- Deux rafraîchissements simultanés : le front n'en lance qu'un par session et partage la paire
+  (ADR-0002, question 2) ; la transition « Utilisé, rafraîchir » ne change pas.
+- Restauration d'une sauvegarde : la commande de rejeu révoque toutes les familles (ADR-0002,
+  question 5) ; aucune famille révoquée ni aucun jeton déjà utilisé ne revient.

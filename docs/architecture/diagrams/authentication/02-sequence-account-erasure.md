@@ -12,8 +12,8 @@
 Comment `user-service` orchestre l'effacement d'un compte : services d'abord, compte en dernier,
 puis un second passage. État visé après l'étape 5 de l'ADR-0002 (comptes copiés) ; jusque-là, le
 front efface et `deploy/replay-erasures.sh` rejoue. Ne montre pas l'obtention de la preuve Google,
-nonce compris (question ouverte de l'ADR-0002). Le mobile appelle `api.<domaine>` directement,
-avec les mêmes messages à partir de la gateway.
+nonce compris (émis par `user-service`, ADR-0002, question 3). Le mobile appelle
+`api.<domaine>` directement, avec les mêmes messages à partir de la gateway.
 
 ## Diagrammes
 
@@ -52,7 +52,7 @@ sequenceDiagram
       loop chaque service
         U->>U: signer un jeton account:erase (RS256, 60 s)
         U->>S: effacer les données du compte (account:erase)
-        S-->>U: 204, ou échec
+        S-->>U: 2xx, ou échec
       end
       alt un service a échoué (4a)
         U-->>G: échec (5xx), compte gardé
@@ -85,7 +85,7 @@ sequenceDiagram
   loop chaque service
     U->>U: signer un jeton account:erase (RS256, 60 s)
     U->>S: effacer les données du compte (account:erase)
-    S-->>U: 204, ou échec
+    S-->>U: 2xx, ou échec
   end
   alt tous ont réussi
     U->>DB: tâche supprimée
@@ -109,4 +109,7 @@ sequenceDiagram
 - Données personnelles qui traversent : preuve (mot de passe ou jeton Google, jamais gardée) ;
   identifiant du compte (vers les services, au journal et dans la tâche du second passage, T8).
   Repris dans `06-data-flow.md`.
-- Question ouverte : nouvelle demande après un effacement réussi (ADR-0002).
+- Un service répond 200 avec le nombre de lignes effacées (ADR-0003, effacement `/me`) :
+  `user-service` accepte toute réponse 2xx.
+- Nouvelle demande après un effacement réussi : 204 si l'identifiant est au journal des
+  effacements, sans preuve (ADR-0002, question 10).

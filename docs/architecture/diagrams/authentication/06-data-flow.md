@@ -103,7 +103,7 @@ flowchart LR
   Stockage du jeton de désinscription : question ouverte (spec § Questions ouvertes).
 - Compteurs de débit : chaque service qui limite garde les siens (ADR-0002, ligne « Limitation
   de débit ») ; D4 les regroupe.
-- Question ouverte « qui conduit l'échange avec Google » (ADR-0002) : si c'est `user-service`,
-  les données d'identité viennent de Google, pas de la personne.
+- Échange avec Google : le client obtient le jeton d'identité et l'envoie (ADR-0002,
+  question 3) ; les données d'identité passent par le client.
 - E-mails de prospection : pas encore envoyés (`01b-use-case-billing-and-consent.md`) ; un flux
   `P4 → Mail` s'ajoutera alors.

@@ -18,7 +18,7 @@ Les règles métier de l'authentification et ses cas non triviaux (ISM-107, GitH
 |---|---|
 | Jeton d'accès | JWT, 15 minutes, `sub` = UUID du compte |
 | Jeton de rafraîchissement | 256 bits aléatoires, stocké en SHA-256, 7 jours, usage unique |
-| Famille | les jetons issus d'une même connexion ; un jeton réutilisé révoque toute sa famille |
+| Famille | les jetons issus d'une même connexion ; un jeton réutilisé révoque toute sa famille ; le front ne lance qu'un rafraîchissement par session, dans son proxy, et partage la paire (ADR-0002, question 2) |
 | Révocation de toutes les sessions | changement ou réinitialisation du mot de passe, « se déconnecter partout », effacement |
 | Déconnexion de cet appareil | sa famille seulement |
 | Après une révocation | le jeton d'accès vit encore 15 minutes au plus |
@@ -30,6 +30,7 @@ Les règles métier de l'authentification et ses cas non triviaux (ISM-107, GitH
 | Règle | Valeur |
 |---|---|
 | Mot de passe (inscription, réinitialisation, changement) | 12 caractères à 72 octets UTF-8 ; bcrypt coût 12, celui du front aujourd'hui |
+| Mot de passe existant de plus de 72 octets | vérifié tel quel (bcrypt compare les 72 premiers octets) ; la connexion, le mot de passe actuel (UC5) et la preuve (UC7) acceptent jusqu'à 200 caractères ; jamais réencodé (ADR-0002, question 1) |
 | Mots de passe compromis | refusés s'ils figurent dans une liste |
 | Mot de passe existant plus court | valable jusqu'à son prochain changement |
 | Pas d'énumération | connexion et réinitialisation : même réponse, même temps, compte ou non |
@@ -66,7 +67,8 @@ Valeurs reprises du front, sauf la preuve d'effacement (nouvelle). Compteurs en 
 | Inscription aux e-mails d'information (UC14) | IP | 5 par heure |
 | Désinscription (UC15) | à fixer | à fixer à l'étape 3 bis |
 | Connexion Google (UC3), rafraîchissement | IP | à fixer à l'étape 3 |
-| Jeton anonyme (UC8) | IP (pour le front : § Questions ouvertes) | à fixer à l'étape 3 |
+| Nonce Google (UC3) | IP | à fixer à l'étape 3 |
+| Jeton anonyme (UC8) | IP ; appels sans `X-Forwarded-For` (le front) : un compteur à part, sur `POST /api/auth/anonymous` seulement | IP : à fixer à l'étape 3 ; front : 60 par heure (ADR-0002, question 11) |
 | Notification Stripe | — | aucune (ADR-0002) |
 
 ### Conservation
@@ -80,6 +82,7 @@ aussitôt.
 | Lien de réinitialisation (empreinte) | 30 minutes, ou jusqu'à son usage |
 | Jeton de rafraîchissement (empreinte, famille, compte, dates) | 7 jours après son émission, ou jusqu'à la révocation de sa famille |
 | Nonce d'effacement (UC7) | 5 minutes, ou jusqu'à son usage |
+| Nonce Google (UC3) | 5 minutes, ou jusqu'à son usage |
 | Compteurs de débit (empreintes HMAC), dans chaque service | 48 heures (plus que la plus longue fenêtre, 24 heures) |
 | Tâche du second passage (identifiant du compte) | jusqu'à sa réussite ; si l'échec dure, jusqu'à l'effacement à la main (UC7, 7a) |
 | Journal des effacements (identifiant, date) | 30 jours (plus que les 14 jours des sauvegardes), puis purgé |
@@ -90,8 +93,7 @@ aussitôt.
 
 - Source de la liste des mots de passe compromis, fixée à l'étape 3 ; un service externe irait
   dans `docs/rgpd/sous-traitants.md`.
-- Mots de passe existants de plus de 72 octets : ADR-0002 § Questions ouvertes.
-- Limite de débit du jeton anonyme pour le front : ADR-0002 § Questions ouvertes.
+- Les onze questions de l'ADR-0002 sont tranchées (2026-12-06) : ADR-0002 § Questions ouvertes.
 - Stockage du jeton de désinscription (UC15) : en clair dans le front aujourd'hui ; empreinte
   dans `user-service` ? Fixé à l'étape 3 bis.
 
@@ -114,7 +116,8 @@ aussitôt.
 | 2b | adresse sans compte, compte Google seul ou mot de passe faux | même message, même temps ; échec |
 
 - **Données** : adresse et empreinte du mot de passe lues (T1) ; session (T1) ; compteurs (T5).
-- **Question ouverte** : délai de grâce pour deux rafraîchissements simultanés (ADR-0002).
+- **Rafraîchissements simultanés** : le front n'en lance qu'un par session et partage la paire
+  (ADR-0002, question 2).
 
 ## UC3 — Se connecter avec Google (prévu)
 
@@ -160,8 +163,9 @@ aussitôt.
 - **Données** : identifiant Google, adresse, nom et photo, jusqu'à l'effacement (T1) ; aucun jeton
   Google gardé ; compteurs (T5) ; demande d'assistance après 3d (adresse, message) : finalité et
   durée à fixer au registre.
+- **Échange avec Google** : le client obtient le jeton d'identité et l'envoie ; `user-service`
+  émet le `nonce` (usage unique, 5 minutes) (ADR-0002, question 3).
 - **Questions ouvertes** :
-  - qui conduit l'échange avec Google, le client ou `user-service` (ADR-0002) ;
   - relier Google à un compte à mot de passe, quand l'adresse sera vérifiée (tâche Linear) ;
   - procédure de l'exploitant après 3d : même personne sur un nouveau compte Google, ou nouveau
     titulaire de l'adresse (tâche Linear) ;
@@ -223,7 +227,7 @@ aussitôt.
 | 2b | trop de tentatives pour ce compte | refus sans vérifier, indique quand réessayer ; échec |
 | 4a | un service échoue | compte gardé, échec annoncé ; l'utilisateur recommence, les effacements faits se rejouent sans erreur |
 | 5a | la transaction échoue | rien n'est supprimé du compte ; comme 4a |
-| 7a | le second passage échoue | nouvel essai et alerte à l'exploitant ; si l'échec dure, effacement à la main ; succès pour l'utilisateur |
+| 7a | le second passage échoue | nouvel essai et alerte à l'exploitant (un e-mail après trois échecs, et la sonde : ADR-0002, question 9) ; si l'échec dure, effacement à la main ; succès pour l'utilisateur |
 
 - **Preuve d'identité** :
   - le mot de passe ressaisi ;
@@ -242,10 +246,10 @@ aussitôt.
   (T2) ; journal des effacements (T8) ; compte dans les sauvegardes, 14 jours (T8) ; compteurs
   (T5) ; chez Stripe, adresse et identifiant joints aux paiements passés, selon la durée de
   Stripe (T2).
-- **Questions ouvertes** :
-  - après une restauration, des familles révoquées et des jetons déjà utilisés redeviennent
-    valables (ADR-0002 et UC9) ;
-  - nouvelle demande après un effacement réussi : quelle réponse (ADR-0002).
+- **Après une restauration** : la commande de rejeu (UC9) révoque toutes les sessions et supprime
+  liens et nonces (ADR-0002, question 5).
+- **Nouvelle demande après un effacement réussi** : 204 si l'identifiant est au journal des
+  effacements (T8), sans demander de preuve (ADR-0002, question 10).
 
 ## UC12 — Acheter un pack (prévu)
 
@@ -293,8 +297,9 @@ aussitôt.
 - **Données** : adresse, identifiant du compte, version des CGV et heure transmis à Stripe (T2) ;
   droits aux packs jusqu'à l'effacement (T2) ; registre des ventes (T2) ; aucune donnée bancaire
   chez IADAF.
+- **Catalogue** : `user-service` possède slug, prix et pièces demandées ; le prix affiché vient
+  de sa route publique (ADR-0002, question 4).
 - **Questions ouvertes** :
-  - qui possède le catalogue des packs (ADR-0002) ;
   - paiements différés (`checkout.session.async_payment_succeeded`) non traités ;
   - confirmation de la renonciation sur un support durable (L221-13), et L221-28 1° ou 13°, à
     voir avec le responsable des CGV.

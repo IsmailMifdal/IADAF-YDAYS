@@ -3,7 +3,7 @@
 > **Feature** : ISM-107 (sous ISM-111), GitHub #142
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (§ Jetons et
 > sessions ; § Limitation de débit ; UC7)
-> **ADR liés** : ADR-0002 (Décision ; Plan de migration ; Questions ouvertes), ADR-0001 (règle 3)
+> **ADR liés** : ADR-0002 (Décision ; Plan de migration ; questions 3, 4 et 6), ADR-0001 (règle 3)
 > **Réalise** : UC1 à UC15 (structure commune) · **Voir aussi** : `01a-use-case-account.md`,
 > `01b-use-case-billing-and-consent.md`, `02-sequence-sign-in-and-refresh.md`,
 > `02-sequence-anonymous-token.md`, `02-sequence-account-erasure.md`,
@@ -79,6 +79,8 @@ flowchart LR
 - Effacement : `ai-service`, `demarches-service` et `document-service` reçoivent l'ordre ;
   `analytics-service` ne garde pas de donnée de compte (spec UC7, données effacées et
   conservées). Chemin, par la gateway ou en direct : note de `02-sequence-account-erasure.md`.
-- Questions ouvertes qui peuvent ajouter une flèche (Google, droits vérifiés par
-  `document-service`, catalogue des packs) : ADR-0002 § Questions ouvertes.
+- Questions tranchées de l'ADR-0002 qui touchent les flèches : le client obtient le jeton
+  Google (question 3) ; `user-service` possède le catalogue (question 4) ; la flèche
+  `document-service` → `user-service` (droit au pack à chaque dépôt, question 6) s'ajoute à
+  l'étape 3 bis.
 - Données personnelles qui traversent ces flèches : flux de données `06-data-flow.md`.

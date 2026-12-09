@@ -31,7 +31,7 @@ sequenceDiagram
   Note over C: front : aucun jeton en cache ou expiration proche, un seul appel à la fois. Mobile : au besoin
   C->>G: POST /api/auth/anonymous (mobile : X-Forwarded-For)
   G->>U: POST /api/auth/anonymous (mobile : X-Forwarded-For)
-  U->>DB: compter l'essai (empreinte HMAC de l'IP)
+  U->>DB: compter l'essai (empreinte HMAC de l'IP, ou compteur du front sans X-Forwarded-For)
   DB-->>U: compteur
   alt trop d'essais
     U-->>G: 429, Retry-After
@@ -97,5 +97,5 @@ sequenceDiagram
   envoyé au fournisseur LLM, hors UE avec OpenAI (T3) ; conversation du chat gardée dans le
   schéma `ai`, sans compte (durée : registre T3) ; IP (`X-Forwarded-For`, compteurs T5). Repris
   dans `06-data-flow.md`.
-- Question ouverte : limite de débit du jeton anonyme (ADR-0002) ; le compteur de l'appel du
-  front et sa branche 429 en dépendent.
+- Appel du front, sans `X-Forwarded-For` : un compteur à part, 60 par heure, sur cette route
+  seulement ; le relais `/api/auth/*` du front l'exclut (ADR-0002, question 11).
