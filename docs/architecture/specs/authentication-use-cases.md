@@ -99,6 +99,8 @@ aussitôt.
 
 - Source de la liste des mots de passe compromis, fixée à l'étape 3 ; un service externe irait
   dans `docs/rgpd/sous-traitants.md`.
+- Nombre de nonces d'effacement (UC7) : un nouveau remplace-t-il le précédent ? Cela bornerait
+  les nonces sans limite de débit propre ; fixé avec le code de l'étape 3.
 - Les onze questions de l'ADR-0002 sont tranchées (2026-12-06) : ADR-0002 § Questions ouvertes.
 - Inscription sans énumération : réponse toujours « consultez votre courrier », et un e-mail
   « vous avez déjà un compte » à une adresse connue ; hors ISM-164, à décider par Ismail.

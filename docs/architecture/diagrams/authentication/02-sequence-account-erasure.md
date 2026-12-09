@@ -36,7 +36,7 @@ sequenceDiagram
   Ut->>C: effacer mon compte
   C->>G: POST /api/auth/account/erasure-nonce (jeton d'accès)
   G->>U: POST /api/auth/account/erasure-nonce (jeton d'accès)
-  U->>DB: remplacer le nonce d'effacement du compte (empreinte SHA-256, usage effacement, 5 min)
+  U->>DB: créer le nonce d'effacement du compte (empreinte SHA-256, usage effacement, 5 min)
   DB-->>U: fait
   U-->>G: 200, nonce
   G-->>C: 200, nonce
@@ -57,38 +57,38 @@ sequenceDiagram
 sequenceDiagram
   title sd — UC7 Effacer son compte (backend)
   actor Ut as Utilisateur
-  participant F as front (relais web)
+  participant C as client (front côté serveur, ou mobile)
   participant G as api-gateway
   participant U as user-service
   participant DB as PostgreSQL (schéma accounts)
   participant S as service[i] (ai, démarches, documents)
 
-  Ut->>F: effacer mon compte, preuve d'identité
-  F->>G: DELETE /api/auth/account (jeton d'accès, preuve)
+  Ut->>C: effacer mon compte, preuve d'identité
+  C->>G: DELETE /api/auth/account (jeton d'accès, preuve)
   G->>U: DELETE /api/auth/account (jeton d'accès, preuve)
   U->>DB: identifiant au journal des effacements ?
   DB-->>U: oui ou non
   alt déjà effacé : nouvelle demande (ADR-0002, question 10)
     U-->>G: 204, sans demander de preuve
-    G-->>F: 204
-    F-->>Ut: compte effacé et cookies effacés
+    G-->>C: 204
+    C-->>Ut: compte effacé et cookies effacés
   else compte présent
   U->>DB: compter l'essai (par compte)
   DB-->>U: compteur
   alt 2b trop d'essais
     U-->>G: 429, Retry-After
-    G-->>F: 429
-    F-->>Ut: réessayer plus tard
+    G-->>C: 429
+    C-->>Ut: réessayer plus tard
   else sous la limite
     U->>U: vérifier la preuve (empreinte du compte, ou jeton Google comme dans UC3)
     opt preuve Google
-      U->>DB: consommer le nonce s'il est connu, inutilisé, d'usage effacement, de ce compte et de moins de 5 min
+      U->>DB: si le jeton est bien signé : consommer le nonce s'il est connu, inutilisé, d'usage effacement, de ce compte et de moins de 5 min
       DB-->>U: consommé, ou aucune ligne
     end
     alt 2a preuve fausse, pas récente ou d'un autre compte
       U-->>G: 403, rien n'est effacé
-      G-->>F: 403
-      F-->>Ut: preuve refusée, rien n'est effacé
+      G-->>C: 403
+      C-->>Ut: preuve refusée, rien n'est effacé
     else preuve acceptée
       U->>DB: supprimer les jetons de rafraîchissement du compte
       DB-->>U: fait
@@ -99,14 +99,14 @@ sequenceDiagram
       end
       alt un service a échoué (4a)
         U-->>G: échec (5xx), compte gardé
-        G-->>F: échec
-        F-->>Ut: échec, compte gardé, recommencer
+        G-->>C: échec
+        C-->>Ut: échec, compte gardé, recommencer
       else tous ont réussi
         U->>DB: une transaction : compte, droits aux packs, prospection, journal, tâche du second passage
         DB-->>U: validée, ou annulée (5a)
         U-->>G: 204, ou échec (5xx) si annulée
-        G-->>F: même code
-        F-->>Ut: compte effacé et cookies effacés, ou échec
+        G-->>C: même code
+        C-->>Ut: compte effacé et cookies effacés, ou échec
       end
     end
   end
@@ -148,9 +148,8 @@ sequenceDiagram
   sont fixés à l'étape 3, comme le chemin vers les services (par la gateway ou en direct).
 - Preuve Google (spec UC7, Preuve d'identité) : signature, `iss`, `aud` et `exp` comme dans UC3 ;
   émise il y a moins de 5 minutes (`iat`) ; `sub` égal à l'identifiant Google du compte connecté ;
-  nonce consommé, d'usage effacement et de ce compte. Un seul nonce d'effacement par compte : un
-  nouveau remplace le précédent, ce qui borne les nonces sans limite de débit propre (proposé,
-  fixé avec le code de l'étape 3).
+  nonce consommé, d'usage effacement et de ce compte. Borne du nombre de nonces d'effacement :
+  question ouverte (spec § Questions ouvertes).
 - Route du nonce proposée selon l'ADR-0003 (R1, R2) : `POST /api/auth/account/erasure-nonce`,
   action (200), jeton d'accès exigé.
 - Un jeton `account:erase` par appel : un service lent ne fait pas expirer le jeton du suivant.

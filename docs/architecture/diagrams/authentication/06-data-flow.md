@@ -55,6 +55,7 @@ flowchart LR
   Pers -.->|"PII: adresse, nom ; SECRET: mot de passe, jeton de rafraîchissement"| P1
   Pers -.->|"SECRET: jeton d'identité Google ; PII: identifiant Google, adresse, nom, photo"| P1
   Google -->|"clés publiques"| P1
+  P1 -.->|"SECRET: nonce Google"| Pers
   P1 -.->|"SECRET: jetons d'accès et de rafraîchissement"| Pers
   P1 -.->|"PII: adresse, nom, photo, identifiant Google ; SECRET: empreintes"| D1
   Pers -.->|"PII: nom, adresse ; SECRET: jeton d'accès, mot de passe, liens de confirmation et de réinitialisation"| P2
@@ -73,6 +74,7 @@ flowchart LR
   P4 -.->|"PII: adresse (effacement, UC15)"| D3
   Pers -.->|"SECRET: jeton d'accès, preuve d'identité"| P5
   P5 -.->|"SECRET: nonce d'effacement"| Pers
+  Google -->|"clés publiques"| P5
   P5 -.->|"PII: identifiant du compte (effacement) ; SECRET: nonce d'effacement"| D1
   P5 -.->|"PII: identifiant du compte (effacement)"| D2
   P5 -.->|"PII: identifiant du compte (effacement)"| D3
