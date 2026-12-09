@@ -10,6 +10,15 @@
             "timeout": 15
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/feature-retrospective/scripts/retro.py\" --repo \"$CLAUDE_PROJECT_DIR\" session-start || true",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -26,6 +35,17 @@
             "type": "command",
             "if": "Bash(gh *)",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/git-workflow-guardian/scripts/guardian.py\" hook || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/feature-retrospective/scripts/retro.py\" --repo \"$CLAUDE_PROJECT_DIR\" stop-hook || true",
             "timeout": 15
           }
         ]

@@ -54,6 +54,9 @@ Claude Code loads it as the `git-workflow-guardian` skill).
 - UI texts in the 4 languages.
 - The simplest code that works; follow the style of the file you edit.
 - Credit the assistant in the commit (`Co-Authored-By:`).
+- After substantive repository-changing work, update `docs/RETROSPECTIVE_BACKLOG.md` before the
+  final report (Claude Code: the `feature-retrospective` skill; otherwise
+  [docs/retrospective](docs/retrospective/README.md)). Not for read-only or Git-only tasks.
 - One task per session: name the session (chat, thread, conversation) after the
   Linear task, `ISM-<n> <task title>`.
 - Never set a Linear task to Done: it moves there when Ismail merges the PR.
