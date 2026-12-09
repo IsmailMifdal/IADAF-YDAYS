@@ -6,8 +6,8 @@ import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.RemoteKeySourceException;
-import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.AfterAll;
@@ -226,7 +226,8 @@ class InternalJwtDecodersTest {
             jwt.sign(new RSASSASigner(KEY));
             String token = jwt.serialize();
 
-            assertThrows(JwtValidationException.class, () -> decoder.decode(token));
+            JwtValidationException ex = assertThrows(JwtValidationException.class, () -> decoder.decode(token));
+            assertThat(mentions(ex, "typ")).isTrue();
         }
 
         @Test
