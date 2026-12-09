@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Internal-token contract (SECURITY.md, « Jetons internes »): nothing in the
-# backend answers without a token signed by the frontend.
+# backend answers without a token signed by the frontend (HS256) or by
+# user-service (RS256, ADR-0002).
 source "$(dirname "$0")/lib.sh"
 
 section "Sans jeton : tout est refusé"
@@ -18,6 +19,27 @@ check "X-User-Id seul" "$(status http://127.0.0.1:8082/demarches -H 'X-User-Id: 
 FORGED=$(cd "$REPO/front" && INTERNAL_JWT_SECRET="an-attacker-key-that-is-also-32-bytes-long!!" node scripts/dev-token.mjs victim)
 check "jeton signé avec une autre clé" "$(status "$GATEWAY_URL/api/demarches" -H "Authorization: Bearer $FORGED")" 401
 check "effacement sans scope" "$(status -X DELETE "$GATEWAY_URL/api/demarches/me" -H "Authorization: Bearer $(token victim)")" 403
+
+section "Émetteurs et algorithmes : un vérificateur par émetteur (ADR-0002)"
+# Services Java sur le module iadaf-security. Le refus RS256 du dépôt de pièce
+# (Q6) attend un vrai jeton user-service (ISM-155) : il est prouvé par
+# DocumentControllerSecurityTest.
+# Témoins : le même forgeur signe un jeton accepté et des jetons complets. Sans
+# eux, un jeton vide (python ou openssl absent) donnerait aussi 401.
+check "témoin : HS256 iss=iadaf-frontend accepté" "$(status http://127.0.0.1:8082/demarches -H "Authorization: Bearer $(forged HS256 iadaf-frontend)")" 200
+check "témoin : jeton RS256 forgé complet" "$(forged RS256 iadaf-frontend | grep -cE '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{300,}$')" 1
+check "témoin : jeton alg none forgé" "$(forged none iadaf-frontend | grep -cE '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.$')" 1
+for url in "http://127.0.0.1:8082/demarches" "http://127.0.0.1:8083/documents?packSlug=impots" \
+           "http://127.0.0.1:8085/analytics/document-checks"; do
+  check "HS256 avec iss=iadaf-user-service : $url" "$(status "$url" -H "Authorization: Bearer $(forged HS256 iadaf-user-service)")" 401
+  check "RS256 avec iss=iadaf-frontend : $url" "$(status "$url" -H "Authorization: Bearer $(forged RS256 iadaf-frontend)")" 401
+  check "émetteur inconnu : $url" "$(status "$url" -H "Authorization: Bearer $(forged HS256 iadaf-intrus)")" 401
+  check "alg none : $url" "$(status "$url" -H "Authorization: Bearer $(forged none iadaf-frontend)")" 401
+  # 503 tant que user-service ne publie pas son JWKS (ISM-155) ; 401 ensuite.
+  check "RS256 user-service, JWKS injoignable : $url" "$(status "$url" -H "Authorization: Bearer $(forged RS256 iadaf-user-service)")" 503
+  check "panne JWKS au format ProblemDetail : $url" "$(content_type "$url" -H "Authorization: Bearer $(forged RS256 iadaf-user-service)")" application/problem+json
+  check "refus au format ProblemDetail : $url" "$(content_type "$url")" application/problem+json
+done
 
 section "Healthchecks ouverts"
 for url in "$GATEWAY_URL/actuator/health" "http://127.0.0.1:8082/actuator/health" "http://127.0.0.1:8086/ai/health"; do

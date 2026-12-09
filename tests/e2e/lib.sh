@@ -61,6 +61,14 @@ token() {
   (cd "$REPO/front" && INTERNAL_JWT_SECRET="$JWT_SECRET" node scripts/dev-token.mjs "${1:-}" "${2:-60}" ${3:+"$3"})
 }
 
+# Forged token: forged <alg> <issuer> (HS256 with the real secret, RS256 with
+# a key no JWKS publishes, or none). See forge_token.py.
+forged() {
+  INTERNAL_JWT_SECRET="$JWT_SECRET" python "$REPO/tests/e2e/forge_token.py" "$1" "$2" "$WORK"
+}
+
+content_type() { curl -s -o /dev/null -w '%{content_type}' "$@"; }
+
 # signup <email> <password> — registers and signs in; cookie jar in $WORK/<email>.jar
 signup() {
   local jar="$WORK/$1.jar"
