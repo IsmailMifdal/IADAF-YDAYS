@@ -713,7 +713,16 @@ def split_commands(command):
     except ValueError:
         tokens = text.replace(";", " ; ").replace("&&", " && ").split()
     commands, current = [], []
+    skip_target = False
     for tok in tokens:
+        if skip_target:  # the file or descriptor of a redirection: not an argument
+            skip_target = False
+            continue
+        if tok and set(tok) <= set("<>&") and ("<" in tok or ">" in tok):
+            if current and current[-1].isdigit():  # "2" in "2>&1"
+                current.pop()
+            skip_target = True
+            continue
         if tok in SEPARATORS or set(tok) <= set(";&|()") and tok:
             if current:
                 commands.append(current)
