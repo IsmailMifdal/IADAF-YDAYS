@@ -350,6 +350,8 @@ pendant les appels.
     vide les tables du front.
   - Échec : rien n'est écrit ; une adresse déjà prise par un compte du mobile fait échouer la
     copie ; la question 7 l'évite (aucune création de compte en production avant l'étape 5).
+  - Comptes copiés : adresse vérifiée à la date de la copie (spec § Comptes et mots de passe,
+    ISM-164).
   - Non copiés : liens de réinitialisation, compteurs, ancienne table `public.lead_emails`
     (étape 3 bis).
   - Retour arrière, avant le redémarrage du front (réouverture) seulement, `user-service` arrêté

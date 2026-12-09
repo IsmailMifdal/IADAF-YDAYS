@@ -35,7 +35,9 @@ Les règles métier de l'authentification et ses cas non triviaux (ISM-107, GitH
 | Mot de passe existant plus court | valable jusqu'à son prochain changement |
 | Pas d'énumération | connexion et réinitialisation : même réponse, même temps, compte ou non |
 | Hash factice | même coût que les vrais ; l'e-mail part hors de la requête |
-| Inscription | révèle encore un compte existant (pas de vérification d'adresse) ; seule sa limitation de débit la freine (§ Limitation de débit) |
+| Inscription | révèle encore un compte existant ; seule sa limitation de débit la freine (§ Limitation de débit) |
+| Adresse vérifiée | un compte à mot de passe l'est au clic sur le lien de confirmation (UC1) ; un compte Google, quand Google la déclare vérifiée (UC3, 3a) ; un compte copié du front à l'étape 5, à la date de la copie (ISM-164) |
+| Compte non vérifié | ne se connecte pas (UC2, 2c) ; ne reçoit aucun lien de réinitialisation (UC4, 2b) ; effacé 7 jours après sa création (§ Conservation) |
 | Pas de liaison | un compte a un mot de passe ou un identifiant Google, jamais les deux |
 | E-mail d'alerte | après changement ou réinitialisation du mot de passe ; dit quoi faire si ce n'est pas le titulaire |
 | Échec d'envoi | journalisé ; le changement tient |
@@ -60,6 +62,8 @@ Valeurs reprises du front, sauf la preuve d'effacement (nouvelle). Compteurs en 
 |---|---|---|
 | Connexion (UC2) | IP ; adresse | 20 par 15 minutes ; 10 par 15 minutes |
 | Inscription (UC1) | IP | 5 par heure |
+| Nouveau lien de confirmation (UC2, 2c) | IP ; adresse | 5 par heure ; 3 par heure |
+| Lien de confirmation (UC1, pas 4) | IP | 10 par 15 minutes |
 | Demande de réinitialisation (UC4) | IP ; adresse | 5 par heure ; 3 par heure |
 | Lien de réinitialisation (UC4, pas 4) | IP | 10 par 15 minutes |
 | Changement de mot de passe (UC5) | compte | 10 par 15 minutes |
@@ -79,6 +83,8 @@ aussitôt.
 
 | Donnée | Durée |
 |---|---|
+| Lien de confirmation de l'adresse (empreinte) | 24 heures, ou jusqu'à son usage |
+| Compte non vérifié (nom, adresse, empreinte du mot de passe) | 7 jours après sa création ; un nouveau lien ne prolonge pas ce délai |
 | Lien de réinitialisation (empreinte) | 30 minutes, ou jusqu'à son usage |
 | Jeton de rafraîchissement (empreinte, famille, compte, dates) | 7 jours après son émission, ou jusqu'à la révocation de sa famille |
 | Nonce d'effacement (UC7) | 5 minutes, ou jusqu'à son usage |
@@ -94,8 +100,47 @@ aussitôt.
 - Source de la liste des mots de passe compromis, fixée à l'étape 3 ; un service externe irait
   dans `docs/rgpd/sous-traitants.md`.
 - Les onze questions de l'ADR-0002 sont tranchées (2026-12-06) : ADR-0002 § Questions ouvertes.
+- Inscription sans énumération : réponse toujours « consultez votre courrier », et un e-mail
+  « vous avez déjà un compte » à une adresse connue ; hors ISM-164, à décider par Ismail.
 - Stockage du jeton de désinscription (UC15) : en clair dans le front aujourd'hui ; empreinte
   dans `user-service` ? Fixé à l'étape 3 bis.
+
+## UC1 — Créer un compte avec un mot de passe (prévu)
+
+| | |
+|---|---|
+| Acteurs | Visiteur ; service d'e-mail |
+| Intérêts | Visiteur : un compte à son adresse ; IADAF : seulement de vraies adresses, et personne ne prend l'adresse d'un autre |
+| Garantie minimale | aucun compte vérifié ; aucune session |
+| Succès | compte à l'adresse vérifiée ; le visiteur peut se connecter (UC2) |
+
+1. Le visiteur saisit son nom, son adresse e-mail et un mot de passe.
+2. Le système crée le compte, non vérifié, et envoie un lien de confirmation (durée :
+   § Conservation).
+3. Le visiteur ouvre le lien.
+4. Le système consomme le lien et marque l'adresse vérifiée, sans ouvrir de session.
+
+| Ext. | Si | Alors |
+|---|---|---|
+| 2a | trop d'inscriptions (IP) | refus, indique quand réessayer ; échec |
+| 2b | mot de passe hors règles | refus ; retour à 1 |
+| 2c | adresse déjà prise, compte vérifié ou non | refus (révèle le compte : § Comptes et mots de passe) ; échec |
+| 2d | l'envoi échoue | échec journalisé ; le compte attend ; un nouveau lien se demande à la connexion (UC2, 2c) |
+| 4a | lien inconnu, expiré ou déjà utilisé (compte effacé après 7 jours compris) | refus, renvoi vers la connexion (UC2, 2c) ou une nouvelle inscription ; échec |
+| 4b | trop de tentatives (IP) | refus, indique quand réessayer ; échec |
+
+- **Lien** : 256 bits aléatoires, stocké en SHA-256, usage unique ; un nouveau lien annule les
+  précédents, comme pour la réinitialisation (UC4).
+- **Pourquoi** (ISM-164) :
+  - 24 heures : le courrier arrive parfois tard, et beaucoup lisent le lien le lendemain ; le
+    risque reste faible, car le lien ne fait que confirmer l'adresse.
+  - Pas de session au pas 4 : un lien volé ne donne aucun accès ; il faut encore le mot de passe.
+  - Effacement à 7 jours, sans prolongation : sinon un tiers bloquerait une adresse en
+    redemandant des liens. Le titulaire de l'adresse se réinscrit ensuite.
+  - Une nouvelle inscription ne remplace pas un compte non vérifié : le titulaire, en cliquant,
+    confirmerait le mot de passe choisi par un tiers.
+- **Données** : nom, adresse et empreinte du mot de passe (T1) ; lien (T1) ; nom et adresse
+  transmis au service d'e-mail (T1) ; compteurs (T5).
 
 ## UC2 — Se connecter avec un mot de passe (prévu)
 
@@ -114,6 +159,7 @@ aussitôt.
 |---|---|---|
 | 2a | trop de tentatives (IP ou adresse) | refus sans vérifier, indique quand réessayer ; échec |
 | 2b | adresse sans compte, compte Google seul ou mot de passe faux | même message, même temps ; échec |
+| 2c | compte non vérifié, mot de passe juste | refus, adresse à confirmer ; le visiteur peut demander un nouveau lien (UC1, pas 2 ; limite : § Limitation de débit) ; échec |
 
 - **Données** : adresse et empreinte du mot de passe lues (T1) ; session (T1) ; compteurs (T5).
 - **Rafraîchissements simultanés** : le front n'en lance qu'un par session et partage la paire
@@ -143,7 +189,7 @@ aussitôt.
 | 3b. Compte sans mot de passe ni identifiant, même adresse (créé avec Google avant la bascule) | rattaché une seule fois ; connexion |
 | 3c. Compte à mot de passe, même adresse | refus, renvoi vers UC2 ou UC4 ; échec |
 | 3d. Compte rattaché à un autre identifiant, même adresse | refus sans dire qu'un compte existe, contact des mentions légales proposé ; échec |
-| Sinon | création du compte, avec le nom et la photo de Google |
+| Sinon | création du compte, adresse vérifiée (3a), avec le nom et la photo de Google |
 
 | Ext. | Si | Alors |
 |---|---|---|
@@ -169,7 +215,9 @@ aussitôt.
   - relier Google à un compte à mot de passe, quand l'adresse sera vérifiée (tâche Linear) ;
   - procédure de l'exploitant après 3d : même personne sur un nouveau compte Google, ou nouveau
     titulaire de l'adresse (tâche Linear) ;
-  - un refus là où une première connexion réussit d'habitude laisse encore deviner un compte.
+  - un refus là où une première connexion réussit d'habitude laisse encore deviner un compte ;
+  - compte à mot de passe non vérifié à la même adresse : 3c le refuse jusqu'à son effacement
+    (7 jours) ; l'effacer tout de suite, puisque Google prouve l'adresse ? (ISM-164).
 
 ## UC4 — Réinitialiser un mot de passe oublié (prévu)
 
@@ -181,8 +229,8 @@ aussitôt.
 | Succès | nouveau mot de passe ; toutes les sessions révoquées ; plus aucun lien utilisable ; e-mail d'alerte tenté |
 
 1. Le visiteur saisit son adresse e-mail.
-2. Le système répond le même message et envoie au compte à mot de passe un lien (durée :
-   § Conservation), qui annule les précédents.
+2. Le système répond le même message et envoie au compte à mot de passe, adresse vérifiée, un
+   lien (durée : § Conservation), qui annule les précédents.
 3. Le visiteur ouvre le lien et choisit un nouveau mot de passe.
 4. Le système consomme le lien, enregistre le mot de passe et révoque toutes les sessions.
 5. Le système envoie l'e-mail d'alerte.
@@ -190,13 +238,16 @@ aussitôt.
 | Ext. | Si | Alors |
 |---|---|---|
 | 2a | trop de demandes (IP ou adresse) | refus, indique quand réessayer ; échec |
-| 2b | adresse sans compte, ou compte Google seul | même message, même temps, rien n'est envoyé ; échec |
+| 2b | adresse sans compte, compte Google seul ou compte non vérifié | même message, même temps, rien n'est envoyé ; échec |
 | 4a | lien inconnu, expiré ou déjà utilisé | refus, nouvelle demande proposée ; échec |
 | 4b | mot de passe hors règles | refus ; retour à 3 |
 | 4c | trop de tentatives (IP) | refus, indique quand réessayer ; échec |
 | 5a | l'e-mail d'alerte échoue | échec journalisé ; succès |
 
-- **Règle** : le lien n'est stocké que sous forme d'empreinte et ne sert qu'une fois.
+- **Règles** :
+  - le lien n'est stocké que sous forme d'empreinte et ne sert qu'une fois ;
+  - seule une adresse vérifiée reçoit un lien : le lien ne part jamais vers une adresse que
+    personne n'a confirmée (ISM-164).
 - **Données** : nom et adresse transmis au service d'e-mail (T1) ; lien (T1) ; compteurs (T5).
 
 ## UC7 — Effacer son compte (prévu)

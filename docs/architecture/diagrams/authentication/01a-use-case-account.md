@@ -1,7 +1,7 @@
 # Diagramme de cas d'utilisation — authentication — comptes et connexion
 
 > **Feature** : ISM-107 (sous ISM-111), GitHub #142
-> **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC2, UC3, UC4, UC7)
+> **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC1, UC2, UC3, UC4, UC7)
 > **ADR liés** : ADR-0002
 > **Réalisé par** : `02-sequence-sign-in-and-refresh.md`,
 > `02-sequence-anonymous-token.md`, `02-sequence-account-erasure.md`
@@ -14,7 +14,7 @@ IADAF entier. UC8 et UC9 y figurent parce que l'ADR-0002 les change (jeton anony
 `user-service`). Achats, prospection et export : `01b-use-case-billing-and-consent.md`.
 
 Le renouvellement de session et le second passage d'effacement ne sont pas des cas d'utilisation :
-personne ne les déclenche. Le premier relève du succès d'UC1, UC2 et UC3 ; le second est un pas
+personne ne les déclenche. Le premier relève du succès d'UC2 et UC3 ; le second est un pas
 d'UC7.
 
 ## Diagramme
@@ -62,6 +62,7 @@ flowchart LR
   Operator --- UC7
   UC3 --- GoogleIdP
   UC7 --- GoogleIdP
+  UC1 --- MailService
   UC4 --- MailService
   UC5 --- MailService
 ```
@@ -73,7 +74,7 @@ que l'objectif et le résultat.
 
 | UC | Objectif | Acteur | Résultat observable |
 |---|---|---|---|
-| UC1 | Créer un compte avec une adresse e-mail et un mot de passe | Visiteur | Compte créé et connecté |
+| UC1 | Créer un compte avec une adresse e-mail et un mot de passe, confirmée par un lien reçu par e-mail (spec UC1) | Visiteur | Compte à l'adresse vérifiée ; connexion possible |
 | UC2 | Se connecter avec un mot de passe (spec UC2) | Visiteur | Connecté |
 | UC3 | Se connecter avec Google (spec UC3) | Visiteur | Connecté |
 | UC4 | Réinitialiser un mot de passe oublié par un lien reçu par e-mail (spec UC4) | Visiteur | Nouveau mot de passe ; toutes les sessions révoquées ; titulaire prévenu |
@@ -91,6 +92,6 @@ que l'objectif et le résultat.
   UC10 et UC11 ont une session pour précondition.
 - Acteurs secondaires d'UC7 : Google, par qui un compte sans mot de passe prouve son identité ;
   l'exploitant, alerté si le second passage échoue (spec UC7, 7a).
-- UC2, UC3, UC4 et UC7 ont un texte abrégé dans la spec ; les autres tiennent en une ligne ici.
-- Hors ADR-0002, en tâches Linear : changer son adresse e-mail (RGPD, art. 16), vérifier
-  l'adresse à l'inscription, voir ses appareils connectés, second facteur.
+- UC1, UC2, UC3, UC4 et UC7 ont un texte abrégé dans la spec ; les autres tiennent en une ligne ici.
+- Hors ADR-0002, en tâches Linear : changer son adresse e-mail (RGPD, art. 16), voir ses
+  appareils connectés, second facteur.
