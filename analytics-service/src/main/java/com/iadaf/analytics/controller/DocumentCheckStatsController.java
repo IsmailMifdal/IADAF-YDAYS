@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,7 +28,6 @@ import java.util.Map;
  * contrôle tirés d'un vocabulaire fermé, aucun texte libre. Rien ne permet d'y
  * glisser une donnée personnelle, même par erreur.
  */
-@Validated
 @RestController
 @RequestMapping("/analytics/document-checks")
 @RequiredArgsConstructor

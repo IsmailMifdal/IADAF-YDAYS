@@ -1,12 +1,10 @@
 package com.iadaf.analytics.controller;
 
 import com.iadaf.analytics.TestTokens;
-import com.iadaf.analytics.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -14,6 +12,8 @@ import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -21,10 +21,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Contrôleur derrière la sécurité commune ({@code IadafSecurityConfiguration}),
+ * chargée par l'{@code @Import} de {@code AnalyticsServiceApplication}.
+ */
 @WebMvcTest(DocumentCheckStatsController.class)
-@Import(SecurityConfig.class)
 @ActiveProfiles("test")
 class DocumentCheckStatsControllerTest {
 
@@ -87,13 +92,31 @@ class DocumentCheckStatsControllerTest {
         verify(jdbc, never()).update(anyString(), any(SqlParameterSource.class));
     }
 
+    /** Corps refusé : ProblemDetail générique, sans la valeur refusée. */
+    @Test
+    void aRefusedBodyIsAProblemDetail() throws Exception {
+        mockMvc.perform(post("/analytics/document-checks")
+                        .header(HttpHeaders.AUTHORIZATION, TestTokens.bearer("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"category":"passport-of-anna","checks":[]}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value("Invalid request content."))
+                .andExpect(content().string(not(containsString("passport-of-anna"))));
+    }
+
+    /** Refus de la couche sécurité au format ProblemDetail (401, puis 403). */
     @Test
     void readingTotalsNeedsTheAnalyticsScope() throws Exception {
         mockMvc.perform(get("/analytics/document-checks"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
         mockMvc.perform(get("/analytics/document-checks")
                         .header(HttpHeaders.AUTHORIZATION, TestTokens.bearer("user-1")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
         mockMvc.perform(get("/analytics/document-checks")
                         .header(HttpHeaders.AUTHORIZATION, TestTokens.bearer("ops", "analytics:read")))
                 .andExpect(status().isOk());

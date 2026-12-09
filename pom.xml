@@ -68,6 +68,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Module interne partagé par les services : même version que le projet (les modules n'ont pas de version propre). -->
+            <dependency>
+                <groupId>com.iadaf</groupId>
+                <artifactId>iadaf-security</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
             <!-- Versions épinglées : une déclaration directe l'emporte sur les BOM importés. -->
             <dependency>
                 <groupId>org.bouncycastle</groupId>

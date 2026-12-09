@@ -311,6 +311,9 @@ services:
       - EUREKA_CLIENT_SERVICE-URL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-iadaf_db}?currentSchema=analytics
       - INTERNAL_JWT_SECRET=${INTERNAL_JWT_SECRET:?INTERNAL_JWT_SECRET is required — see .env.example}
+      # Clés publiques des jetons RS256 de user-service ; pas un secret. Chemin
+      # interne, sans le /api que retire la gateway (ADR-0002 : GET /api/auth/.well-known/jwks.json).
+      - USER_SERVICE_JWKS_URI=http://user-service:8081/auth/.well-known/jwks.json
       - SPRING_DATASOURCE_USERNAME=iadaf_analytics
       - SPRING_DATASOURCE_PASSWORD=${ANALYTICS_DB_PASSWORD:-dev-analytics-db}
     networks:

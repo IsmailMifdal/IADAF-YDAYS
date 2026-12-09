@@ -2,7 +2,9 @@ eureka:
   client:
     enabled: false
 
-# Clé de test uniquement (32 octets minimum).
+# Valeurs de test uniquement : clé de 32 octets minimum, JWKS jamais lu
+# (les tests n'envoient que des jetons HS256).
 iadaf:
   security:
     internal-jwt-secret: test-secret-at-least-32-bytes-long-0123456789
+    jwk-set-uri: http://localhost:0/jwks.json

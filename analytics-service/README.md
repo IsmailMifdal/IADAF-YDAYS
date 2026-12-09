@@ -7,8 +7,9 @@ fiabilité de chaque contrôle.
 ## Technologies
 
 - Spring Boot 4.0.8 (Spring Framework 7), Spring Cloud Netflix Eureka
-- Spring Security OAuth2 Resource Server : jetons internes HS256 signés par le
-  frontend (voir [SECURITY.md](../SECURITY.md#-jetons-internes))
+- Module partagé `iadaf-security` : jetons internes HS256 signés par le
+  frontend ou RS256 signés par user-service, erreurs au format ProblemDetail
+  (voir [SECURITY.md](../SECURITY.md#-jetons-internes))
 - PostgreSQL, schéma `analytics`, compte `iadaf_analytics` limité à ce
   schéma ; migrations Flyway (`src/main/resources/db/migration`)
 
@@ -30,7 +31,8 @@ donnée personnelle, ne peut y entrer.
 |----------|------|
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://postgres:5432/iadaf_db?currentSchema=analytics` |
 | `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` | Compte `iadaf_analytics` (docker-compose.yml) |
-| `INTERNAL_JWT_SECRET` | Clé des jetons internes (32 octets minimum, refuse de démarrer sinon) |
+| `INTERNAL_JWT_SECRET` | Clé des jetons HS256 du frontend (32 octets minimum, refuse de démarrer sinon) |
+| `USER_SERVICE_JWKS_URI` | Clés publiques (JWKS) des jetons RS256 de user-service (obligatoire, refuse de démarrer sinon) |
 
 Port : 8085. Santé : `GET /actuator/health` (sans jeton, sans détail).
 
