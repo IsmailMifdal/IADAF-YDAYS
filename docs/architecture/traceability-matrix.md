@@ -22,10 +22,10 @@ Chaque cas d'utilisation relié à ses règles, sa réalisation, ses composants 
 
 | UC | Règles | Réalisation | Composants | Tests | Statut |
 |---|---|---|---|---|---|
-| UC1 Créer un compte avec un mot de passe | spec UC1, § Comptes et mots de passe, § Limitation de débit, § Conservation | séquence à l'étape 3 (voir Écarts) | front, gateway, `user-service`, service d'e-mail | à venir, étape 3 | prévu |
+| UC1 Créer un compte avec un mot de passe | spec UC1, § Comptes et mots de passe, § Limitation de débit, § Conservation | `02-sequence-sign-up.md` | front, gateway, `user-service`, service d'e-mail | à venir, étape 3 | prévu |
 | UC2 Se connecter avec un mot de passe | spec UC2, § Comptes et mots de passe, § Jetons et sessions, § Limitation de débit | `02-sequence-sign-in-and-refresh.md` ; états du jeton : `05-state-refresh-token.md` | front, gateway, `user-service` | à venir, étape 3 | prévu |
 | UC3 Se connecter avec Google | spec UC3, § Comptes et mots de passe, § Jetons et sessions, § Limitation de débit | renouvellement de session seulement : `02-sequence-sign-in-and-refresh.md` ; états du jeton : `05-state-refresh-token.md` ; échange avec Google : voir Écarts | front, gateway, `user-service`, Google | à venir, étape 3 | prévu |
-| UC4 Réinitialiser un mot de passe oublié | spec UC4, § Comptes et mots de passe, § Jetons et sessions, § Limitation de débit, § Conservation | séquence à l'étape 3 (voir Écarts) ; états du jeton : `05-state-refresh-token.md` | front, gateway, `user-service`, service d'e-mail | à venir, étape 3 | prévu |
+| UC4 Réinitialiser un mot de passe oublié | spec UC4, § Comptes et mots de passe, § Jetons et sessions, § Limitation de débit, § Conservation | `02-sequence-password-reset.md` ; états du jeton : `05-state-refresh-token.md` | front, gateway, `user-service`, service d'e-mail | à venir, étape 3 | prévu |
 | UC5 Changer son mot de passe | spec § Comptes et mots de passe, § Jetons et sessions, § Limitation de débit | cas simple (ligne de 01a) ; états du jeton : `05-state-refresh-token.md` | front, gateway, `user-service`, service d'e-mail | à venir, étape 3 | prévu |
 | UC6 Se déconnecter de tous ses appareils | spec § Jetons et sessions | cas simple (ligne de 01a) ; états du jeton : `05-state-refresh-token.md` | front, gateway, `user-service` | à venir, étape 3 | prévu |
 | UC7 Effacer son compte | spec UC7, § Jetons et sessions, § Limitation de débit, § Conservation | `02-sequence-account-erasure.md` ; états du jeton : `05-state-refresh-token.md` ; preuve Google : voir Écarts | front, gateway, `user-service`, Google, `ai-service`, `demarches-service`, `document-service` | à venir, étapes 3, 3 bis et 4 | prévu |
@@ -45,8 +45,10 @@ Source de chaque ligne : ISM-107 (GitHub #142).
 
 ## Écarts
 
-- UC1, UC4 et UC12 ont un texte dans la spec mais pas de diagramme de séquence ; il sera dessiné
-  avec le code de leur étape : 3 pour UC1 et UC4, 3 bis pour UC12 (ADR-0002).
+- UC12 a un texte dans la spec mais pas de diagramme de séquence ; il sera dessiné avec le code
+  de l'étape 3 bis (ADR-0002).
+- UC2, 2c (nouveau lien de confirmation, mot de passe juste exigé) : la séquence de connexion ne
+  dessine que le refus ; la demande du nouveau lien est dessinée avec le code d'UC2, à l'étape 3.
 - UC3, et UC7 pour sa preuve Google : le client obtient le jeton d'identité, `user-service` émet
   le nonce (ADR-0002, question 3) ; leur séquence est dessinée à l'étape 3.
 - UC9 : la commande de rejeu est testée aux étapes 3 (démarches, documents) et 4 (`ai-service`),

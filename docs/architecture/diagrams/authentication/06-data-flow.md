@@ -7,7 +7,8 @@
 > ouvertes)
 > **Réalise** : UC1 à UC15 (données personnelles) · **Voir aussi** : `03-component.md`,
 > `02-sequence-sign-in-and-refresh.md`, `02-sequence-anonymous-token.md`,
-> `02-sequence-account-erasure.md`, `docs/rgpd/registre-des-traitements.md`
+> `02-sequence-account-erasure.md`, `02-sequence-sign-up.md`, `02-sequence-password-reset.md`,
+> `docs/rgpd/registre-des-traitements.md`
 
 ## Contexte
 

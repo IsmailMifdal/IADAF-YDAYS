@@ -4,7 +4,8 @@
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC1, UC2, UC3, UC4, UC7)
 > **ADR liés** : ADR-0002
 > **Réalisé par** : `02-sequence-sign-in-and-refresh.md`,
-> `02-sequence-anonymous-token.md`, `02-sequence-account-erasure.md`
+> `02-sequence-anonymous-token.md`, `02-sequence-account-erasure.md`, `02-sequence-sign-up.md`,
+> `02-sequence-password-reset.md`
 > **Voir aussi** : `01b-use-case-billing-and-consent.md`, `03-component.md`
 
 ## Contexte
