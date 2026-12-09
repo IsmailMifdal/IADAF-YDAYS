@@ -83,8 +83,8 @@ final class ProblemDetailSecurityHandlers implements AuthenticationEntryPoint, A
      * Écrit le corps ProblemDetail du statut déjà posé : statut et titre
      * seulement. Le motif d'un refus Bearer (400, 401 sur jeton invalide, 403)
      * est déjà dans {@code WWW-Authenticate} ; un jeton absent ou une panne
-     * (503) n'en ont pas. Pas d'{@code instance} : ce corps est écrit hors de
-     * Spring MVC, qui l'ajoute seul.
+     * (503) n'en ont pas. Ni {@code instance} ni {@code detail}, comme les
+     * corps de Spring MVC (voir {@link ProblemDetailBodyAdvice}).
      *
      * @param response réponse dont le statut est posé
      * @throws IOException si l'écriture échoue

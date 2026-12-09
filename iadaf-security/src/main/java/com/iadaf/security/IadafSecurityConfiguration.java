@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.PropertySource;
 import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -24,12 +25,14 @@ import java.time.Duration;
  * interrogé par Docker et Eureka sans jeton. Les refus et les erreurs des
  * contrôleurs sont au format ProblemDetail.
  * Propriétés : {@code iadaf.security.internal-jwt-secret} et
- * {@code iadaf.security.jwk-set-uri}.
+ * {@code iadaf.security.jwk-set-uri} ; réglages communs dans
+ * {@code iadaf-security.properties}.
  */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@Import(ApiExceptionHandler.class)
+@Import({ApiExceptionHandler.class, ProblemDetailBodyAdvice.class})
+@PropertySource("classpath:iadaf-security.properties")
 public class IadafSecurityConfiguration {
 
     /** Délai de connexion au JWKS de user-service, puis entre deux lectures. */

@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.web.ErrorProperties;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.WebApplicationContext;
@@ -78,6 +81,11 @@ class IadafSecurityConfigurationTest {
         @GetMapping("/items")
         String items() {
             return "items";
+        }
+
+        @GetMapping("/items/{id}")
+        String item(@PathVariable long id) {
+            return "item";
         }
 
         @PostMapping("/items")
@@ -280,9 +288,35 @@ class IadafSecurityConfigurationTest {
                 metadata, JSONCompareMode.LENIENT);
     }
 
-    /** ApiExceptionHandler est importé avec la configuration. */
+    /** ApiExceptionHandler est importé avec la configuration ; sans le chemin dans le corps (ADR-0003 R3). */
     @Test
     void answersControllerErrorsWithProblemDetail() throws Exception {
-        assertProblem(get("/boom").header(HttpHeaders.AUTHORIZATION, frontendToken(null)), 500);
+        MockHttpServletResponse response = assertProblem(
+                get("/boom").header(HttpHeaders.AUTHORIZATION, frontendToken(null)), 500);
+
+        JSONAssert.assertEquals("{\"title\":\"Internal Server Error\",\"status\":500}",
+                response.getContentAsString(), JSONCompareMode.STRICT);
+    }
+
+    /** Ni le chemin ({@code instance}) ni la valeur reçue ({@code detail}) ne reviennent dans le corps (ADR-0003 R3). */
+    @Test
+    void keepsRequestValuesOutOfErrorBodies() throws Exception {
+        MockHttpServletResponse response = assertProblem(
+                get("/items/anna-42").header(HttpHeaders.AUTHORIZATION, frontendToken(null)), 400);
+
+        JSONAssert.assertEquals("{\"title\":\"Bad Request\",\"status\":400}",
+                response.getContentAsString(), JSONCompareMode.STRICT);
+    }
+
+    /**
+     * La page {@code /error} de Spring Boot ne renvoie pas le chemin brut (ADR-0003 R3).
+     * Lu par le type de Spring Boot : une clé qu'il n'applique plus ferait échouer le test.
+     */
+    @Test
+    void hidesThePathOnTheErrorPage() {
+        ErrorProperties error = Binder.get(context.getEnvironment())
+                .bindOrCreate("spring.web.error", ErrorProperties.class);
+
+        assertThat(error.getIncludePath()).isEqualTo(ErrorProperties.IncludeAttribute.NEVER);
     }
 }

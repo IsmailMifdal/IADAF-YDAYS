@@ -19,7 +19,10 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * {@code @Order(Ordered.HIGHEST_PRECEDENCE)}, et ne gère jamais
  * {@code Exception}. Les exceptions métier passent par le handler métier du
  * service, pas par {@code @ResponseStatus}, que la réponse 500 ci-dessous
- * masquerait.
+ * masquerait. Le {@code detail} et l'{@code instance} de tout corps
+ * ProblemDetail sont retirés ({@link ProblemDetailBodyAdvice}) : un message
+ * pour l'utilisateur passe par le statut, ou par une propriété portant un code
+ * que le front traduit.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
