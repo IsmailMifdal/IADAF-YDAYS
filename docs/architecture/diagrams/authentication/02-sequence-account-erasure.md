@@ -3,21 +3,53 @@
 > **Feature** : ISM-107 (sous ISM-111), GitHub #142
 > **Spécifications** : `docs/architecture/specs/authentication-use-cases.md` (UC7 ; § Jetons et
 > sessions ; § Limitation de débit ; § Conservation)
-> **ADR liés** : ADR-0002
+> **ADR liés** : ADR-0002 (questions 3 et 10), ADR-0003 (R1, R2 ; PR #204)
 > **Réalise** : UC7 ; les pas 4 et 5 rejoués par UC9 · **Voir aussi** : `01a-use-case-account.md`,
-> `03-component.md`
+> `02-sequence-google-sign-in.md` (vérification d'un jeton d'identité), `03-component.md`
 
 ## Contexte
 
 Comment `user-service` orchestre l'effacement d'un compte : services d'abord, compte en dernier,
 puis un second passage. État visé après l'étape 5 de l'ADR-0002 (comptes copiés) ; jusque-là, le
-front efface et `deploy/replay-erasures.sh` rejoue. Ne montre pas l'obtention de la preuve Google,
-nonce compris (émis par `user-service`, ADR-0002, question 3). Le mobile appelle
-`api.<domaine>` directement, avec les mêmes messages à partir de la gateway.
+front efface et `deploy/replay-erasures.sh` rejoue. Pour un compte sans mot de passe, la preuve
+est un jeton d'identité Google obtenu par le client avec un nonce de `user-service` (ADR-0002,
+question 3). Le mobile appelle `api.<domaine>` directement, avec les mêmes messages à partir de
+la gateway.
 
 ## Diagrammes
 
-Deux phases, un diagramme chacune. Les gardes d'un `alt` sont évaluées dans l'ordre.
+Trois diagrammes : la preuve Google (compte sans mot de passe seulement), l'effacement, le second
+passage. Les gardes d'un `alt` sont évaluées dans l'ordre.
+
+### Preuve Google (pas 1, compte sans mot de passe)
+
+```mermaid
+sequenceDiagram
+  title sd — UC7 Effacer son compte, preuve Google (backend)
+  actor Ut as Utilisateur
+  participant C as client (front côté serveur, ou mobile)
+  participant G as api-gateway
+  participant U as user-service
+  participant DB as PostgreSQL (schéma accounts)
+  participant Go as Google
+
+  Ut->>C: effacer mon compte
+  C->>G: POST /api/auth/account/erasure-nonce (jeton d'accès)
+  G->>U: POST /api/auth/account/erasure-nonce (jeton d'accès)
+  U->>DB: remplacer le nonce d'effacement du compte (empreinte SHA-256, usage effacement, 5 min)
+  DB-->>U: fait
+  U-->>G: 200, nonce
+  G-->>C: 200, nonce
+  C->>Go: authentification (nonce, prompt=select_account)
+  Go-->>Ut: choix du compte
+  alt annulation ou refus chez Google
+    Go-->>C: refus
+    C-->>Ut: rien n'est effacé
+  else accord
+    Go-->>C: jeton d'identité (identifiant, nonce, date d'émission)
+    Note over C: preuve envoyée avec la demande d'effacement : diagramme suivant
+  end
+```
 
 ### Effacement (pas 1 à 6)
 
@@ -48,7 +80,11 @@ sequenceDiagram
     G-->>F: 429
     F-->>Ut: réessayer plus tard
   else sous la limite
-    U->>U: vérifier la preuve (empreinte du compte, ou jeton Google : sub, nonce à usage unique)
+    U->>U: vérifier la preuve (empreinte du compte, ou jeton Google comme dans UC3)
+    opt preuve Google
+      U->>DB: consommer le nonce s'il est connu, inutilisé, d'usage effacement, de ce compte et de moins de 5 min
+      DB-->>U: consommé, ou aucune ligne
+    end
     alt 2a preuve fausse, pas récente ou d'un autre compte
       U-->>G: 403, rien n'est effacé
       G-->>F: 403
@@ -110,6 +146,13 @@ sequenceDiagram
 - Règles (preuve d'identité, délai, données conservées) et extensions 2a, 2b, 4a, 5a, 7a : spec
   UC7 ; débit : spec § Limitation de débit ; ce diagramme ne les répète pas. Les noms de routes
   sont fixés à l'étape 3, comme le chemin vers les services (par la gateway ou en direct).
+- Preuve Google (spec UC7, Preuve d'identité) : signature, `iss`, `aud` et `exp` comme dans UC3 ;
+  émise il y a moins de 5 minutes (`iat`) ; `sub` égal à l'identifiant Google du compte connecté ;
+  nonce consommé, d'usage effacement et de ce compte. Un seul nonce d'effacement par compte : un
+  nouveau remplace le précédent, ce qui borne les nonces sans limite de débit propre (proposé,
+  fixé avec le code de l'étape 3).
+- Route du nonce proposée selon l'ADR-0003 (R1, R2) : `POST /api/auth/account/erasure-nonce`,
+  action (200), jeton d'accès exigé.
 - Un jeton `account:erase` par appel : un service lent ne fait pas expirer le jeton du suivant.
 - La tâche du second passage est écrite dans la même transaction que la suppression du compte :
   pas de compte effacé sans second passage programmé.

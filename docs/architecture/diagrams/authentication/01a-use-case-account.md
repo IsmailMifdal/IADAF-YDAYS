@@ -5,7 +5,7 @@
 > **ADR liés** : ADR-0002
 > **Réalisé par** : `02-sequence-sign-in-and-refresh.md`,
 > `02-sequence-anonymous-token.md`, `02-sequence-account-erasure.md`, `02-sequence-sign-up.md`,
-> `02-sequence-password-reset.md`
+> `02-sequence-password-reset.md`, `02-sequence-google-sign-in.md`
 > **Voir aussi** : `01b-use-case-billing-and-consent.md`, `03-component.md`
 
 ## Contexte
