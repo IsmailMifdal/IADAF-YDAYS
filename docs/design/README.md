@@ -59,4 +59,4 @@ Après la soutenance : direction artistique, design system (ISM-56), maquettes w
 - Chaque choix entre plusieurs options passe par une matrice de décision multicritère.
 - Les captures utilisent les comptes de démonstration uniquement, jamais de données réelles.
 - Chaque écran qui affiche des données personnelles a sa section RGPD.
-- Langue : voir [CONTRIBUTING.md](../../CONTRIBUTING.md) (ce dossier est en français, les noms de fichiers, de branches et de composants en anglais).
+- Langue : voir [CONTRIBUTING § 9](../../CONTRIBUTING.md#9-writing-code).

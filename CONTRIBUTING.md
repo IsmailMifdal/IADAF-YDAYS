@@ -187,7 +187,8 @@ into `main`, then tags the release. Updating the server: [DEPLOYMENT.md § 8](DE
 
 > **Why?** Simple code reads fast and can be picked up by anyone, even from another
 > team. One language for the repository keeps it searchable and consistent; legal
-> documents are written for French authorities and users.
+> documents are written for French authorities and users; the front design study
+> is written for the French-speaking school jury.
 
 ## 10. AI assistants
 
