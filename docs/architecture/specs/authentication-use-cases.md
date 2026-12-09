@@ -37,7 +37,7 @@ Les règles métier de l'authentification et ses cas non triviaux (ISM-107, GitH
 | Hash factice | même coût que les vrais ; l'e-mail part hors de la requête |
 | Inscription | révèle encore un compte existant ; seule sa limitation de débit la freine (§ Limitation de débit) |
 | Adresse vérifiée | un compte à mot de passe l'est au clic sur le lien de confirmation (UC1) ; un compte Google, quand Google la déclare vérifiée (UC3, 3a) ; un compte copié du front à l'étape 5, à la date de la copie (ISM-164) |
-| Compte non vérifié | ne se connecte pas (UC2, 2c) ; ne reçoit aucun lien de réinitialisation (UC4, 2b) ; effacé 7 jours après sa création (§ Conservation) |
+| Compte non vérifié | ne se connecte pas (UC2, 2c) ; une réinitialisation (UC4) le vérifie, car son lien prouve l'accès à la boîte ; effacé 7 jours après sa création (§ Conservation) |
 | Pas de liaison | un compte a un mot de passe ou un identifiant Google, jamais les deux |
 | E-mail d'alerte | après changement ou réinitialisation du mot de passe ; dit quoi faire si ce n'est pas le titulaire |
 | Échec d'envoi | journalisé ; le changement tient |
@@ -137,10 +137,12 @@ aussitôt.
   - 24 heures : le courrier arrive parfois tard, et beaucoup lisent le lien le lendemain ; le
     risque reste faible, car le lien ne fait que confirmer l'adresse.
   - Pas de session au pas 4 : un lien volé ne donne aucun accès ; il faut encore le mot de passe.
-  - Effacement à 7 jours, sans prolongation : sinon un tiers bloquerait une adresse en
-    redemandant des liens. Le titulaire de l'adresse se réinscrit ensuite.
+  - Effacement à 7 jours, sans prolongation : une inscription abandonnée ne garde pas de
+    données (minimisation).
   - Une nouvelle inscription ne remplace pas un compte non vérifié : le titulaire, en cliquant,
     confirmerait le mot de passe choisi par un tiers.
+  - Adresse prise par un tiers : le titulaire réinitialise le mot de passe (UC4) ; le lien
+    vérifie l'adresse, remplace le mot de passe du tiers et révoque ses sessions.
 - **E-mail de confirmation** : sans le nom (choisi par qui s'inscrit, pour une adresse que
   personne n'a encore confirmée) ; dit quoi faire si ce n'est pas le titulaire.
 - **Données** : nom, adresse, empreinte du mot de passe et date de vérification (T1) ; lien
@@ -220,9 +222,7 @@ aussitôt.
   - relier Google à un compte à mot de passe, quand l'adresse sera vérifiée (tâche Linear) ;
   - procédure de l'exploitant après 3d : même personne sur un nouveau compte Google, ou nouveau
     titulaire de l'adresse (tâche Linear) ;
-  - un refus là où une première connexion réussit d'habitude laisse encore deviner un compte ;
-  - compte à mot de passe non vérifié à la même adresse : 3c le refuse jusqu'à son effacement
-    (7 jours) ; l'effacer tout de suite, puisque Google prouve l'adresse ? (ISM-164).
+  - un refus là où une première connexion réussit d'habitude laisse encore deviner un compte.
 
 ## UC4 — Réinitialiser un mot de passe oublié (prévu)
 
@@ -231,19 +231,20 @@ aussitôt.
 | Acteurs | Visiteur ; service d'e-mail |
 | Intérêts | Visiteur : retrouver l'accès ; IADAF : seul le titulaire de l'adresse change le mot de passe, un voleur perd l'accès |
 | Garantie minimale | mot de passe inchangé ; la réponse ne dit pas si l'adresse a un compte |
-| Succès | nouveau mot de passe ; toutes les sessions révoquées ; plus aucun lien utilisable ; e-mail d'alerte tenté |
+| Succès | nouveau mot de passe ; adresse vérifiée ; toutes les sessions révoquées ; plus aucun lien utilisable ; e-mail d'alerte tenté |
 
 1. Le visiteur saisit son adresse e-mail.
-2. Le système répond le même message et envoie au compte à mot de passe, adresse vérifiée, un
+2. Le système répond le même message et envoie au compte à mot de passe, vérifié ou non, un
    lien (durée : § Conservation), qui annule les précédents.
 3. Le visiteur ouvre le lien et choisit un nouveau mot de passe.
-4. Le système consomme le lien, enregistre le mot de passe et révoque toutes les sessions.
+4. Le système consomme le lien, enregistre le mot de passe, marque l'adresse vérifiée et révoque
+   toutes les sessions.
 5. Le système envoie l'e-mail d'alerte.
 
 | Ext. | Si | Alors |
 |---|---|---|
 | 2a | trop de demandes (IP ou adresse) | refus, indique quand réessayer ; échec |
-| 2b | adresse sans compte, compte Google seul ou compte non vérifié | même message, même temps, rien n'est envoyé ; échec |
+| 2b | adresse sans compte, ou compte Google seul | même message, même temps, rien n'est envoyé ; échec |
 | 4a | lien inconnu, expiré ou déjà utilisé | refus, nouvelle demande proposée ; échec |
 | 4b | mot de passe hors règles | refus ; retour à 3 |
 | 4c | trop de tentatives (IP) | refus, indique quand réessayer ; échec |
@@ -251,8 +252,9 @@ aussitôt.
 
 - **Règles** :
   - le lien n'est stocké que sous forme d'empreinte et ne sert qu'une fois ;
-  - seule une adresse vérifiée reçoit un lien : le lien ne part jamais vers une adresse que
-    personne n'a confirmée (ISM-164).
+  - un compte non vérifié reçoit aussi le lien : sans cela, un tiers inscrit à l'adresse d'un
+    autre la bloquerait ; le lien ne sert qu'au titulaire de la boîte, et son usage vérifie
+    l'adresse (ISM-164).
 - **Données** : nom et adresse transmis au service d'e-mail (T1) ; lien (T1) ; compteurs (T5).
 
 ## UC7 — Effacer son compte (prévu)
