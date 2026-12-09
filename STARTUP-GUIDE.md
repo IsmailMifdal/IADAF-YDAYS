@@ -29,8 +29,15 @@ Renseigner au minimum dans `.env` :
 ```bash
 OPENAI_API_KEY=sk-...                  # sans elle, le chatbot tourne en mode dégradé
 AUTH_SECRET=$(openssl rand -base64 32) # obligatoire, la stack refuse de démarrer sans
+INTERNAL_JWT_SECRET=$(openssl rand -hex 32)        # obligatoire, 32 octets minimum
+DOCUMENT_ENCRYPTION_KEY=$(openssl rand -base64 32) # obligatoire, 32 octets en base64
 POSTGRES_PASSWORD=...                  # à changer hors développement
 ```
+
+Les valeurs d'exemple de `.env.example` sont des textes descriptifs, pas des
+clés : celles d'`INTERNAL_JWT_SECRET` et de `DOCUMENT_ENCRYPTION_KEY` sont
+refusées au démarrage (trop courte, ou pas du base64 de 32 octets), et celle
+d'`AUTH_SECRET` doit être remplacée, car elle est publique.
 
 Optionnel — sans ces variables, le bouton de paiement affiche « non configuré » :
 
@@ -50,7 +57,7 @@ Le premier build est long : l'AI Service installe PyTorch et ses dépendances.
 ### 3. Vérifier
 
 ```bash
-docker compose ps                      # les 5 services doivent être "healthy"
+docker compose ps                      # tous "healthy", sauf db-provision (terminé) et mailpit (sans healthcheck)
 bash tests/health-checks/check-all-services.sh
 ```
 
@@ -118,13 +125,22 @@ Carte de test : `4242 4242 4242 4242`, date future, CVC quelconque.
 
 ## 📊 Ports utilisés
 
+En développement, tous ces ports sont publiés sur `127.0.0.1` uniquement
+(`docker-compose.yml` pour le frontend, `docker-compose.override.yml` pour les
+autres). En production, seul Caddy publie 80 et 443 (voir DEPLOYMENT.md).
+
 | Service | Port | URL |
 |---------|------|-----|
 | Frontend (Next.js) | 3000 | http://localhost:3000 |
 | API Gateway | 8080 | http://localhost:8080 |
+| User Service | 8081 | http://localhost:8081 |
+| Demarches Service | 8082 | http://localhost:8082 |
+| Document Service | 8083 | http://localhost:8083 |
+| Analytics Service | 8085 | http://localhost:8085 |
 | AI Service | 8086 | http://localhost:8086 |
 | Discovery (Eureka) | 8761 | http://localhost:8761 |
 | PostgreSQL | 5432 | localhost:5432 |
+| Mailpit (e-mails de dev) | 8025 | http://127.0.0.1:8025 |
 
 ---
 
@@ -163,8 +179,9 @@ premier accès — ouvrez http://localhost:3000 une fois.
 
 ### Registre Eureka vide
 
-Le Discovery Service doit démarrer en premier ; comptez ~30 s pour que les
-autres s'enregistrent. `docker compose up` respecte l'ordre via les
+Le Discovery Service doit démarrer en premier ; au premier démarrage, comptez
+plusieurs minutes pour que les autres s'enregistrent (jusqu'à ~85 s pour Eureka
+et ~370 s pour les JVM sur une machine chargée, d'après `docker-compose.yml`). `docker compose up` respecte l'ordre via les
 `healthcheck`.
 
 ### Le chatbot répond en mode dégradé
@@ -179,13 +196,13 @@ docker compose logs ai-service | grep -i openai
 
 ## ✅ Checklist de validation
 
-- [ ] `.env` créé, `AUTH_SECRET` et `OPENAI_API_KEY` renseignés
-- [ ] `docker compose ps` — les 5 services sont `healthy`
+- [ ] `.env` créé, `AUTH_SECRET`, `INTERNAL_JWT_SECRET`, `DOCUMENT_ENCRYPTION_KEY` et `OPENAI_API_KEY` renseignés
+- [ ] `docker compose ps` — tous les services sont `healthy` (sauf `db-provision`, terminé, et `mailpit`)
 - [ ] http://localhost:3000 répond
 - [ ] Création de compte puis connexion fonctionnelles
 - [ ] Une route privée (`/myFolders`) redirige vers `/login` en navigation privée
 - [ ] http://localhost:8086/ai/health renvoie `200`
-- [ ] Eureka liste `API-GATEWAY` et `AI-SERVICE`
+- [ ] Eureka liste `API-GATEWAY`, `AI-SERVICE`, `USER-SERVICE`, `DEMARCHES-SERVICE`, `DOCUMENT-SERVICE` et `ANALYTICS-SERVICE`
 
 ---
 
@@ -196,5 +213,6 @@ docker compose logs ai-service | grep -i openai
 Il n'y a **pas de compte applicatif par défaut** : les utilisateurs se créent
 via `/register`.
 
-⚠️ Régénérer `AUTH_SECRET` et `POSTGRES_PASSWORD` avant toute mise en ligne —
-voir [SECURITY.md](SECURITY.md).
+⚠️ Ne jamais mettre en ligne avec ce `.env` : sur un serveur, le `.env` est
+créé par `deploy/generate-secrets.sh`, qui tire tous les secrets au hasard —
+voir [DEPLOYMENT.md](DEPLOYMENT.md) et [SECURITY.md](SECURITY.md).

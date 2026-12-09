@@ -9,9 +9,15 @@ Ce document décrit comment mettre en place et utiliser l'environnement de déve
 
 ## Architecture
 
-L'environnement Docker comprend :
-- **PostgreSQL 15** : Base de données principale avec 4 schémas (users, demarches, documents, analytics)
-- **pgAdmin 4** : Interface web pour gérer PostgreSQL
+L'environnement Docker (`docker-compose.yml`) comprend :
+- **PostgreSQL 16** (`postgres:16-alpine`) : base `iadaf_db`, un schéma et un compte par service (voir « Structure de la base de données ») ;
+- **db-provision** : conteneur ponctuel qui crée les comptes par service à chaque démarrage (`docker/postgres/provision.sql`) ;
+- les services applicatifs : `discovery-service` (Eureka), `api-gateway`, `user-service`, `demarches-service`, `document-service`, `analytics-service`, `ai-service` et `frontend` — voir le tableau « Architecture » du [README](README.md) ;
+- **Mailpit**, en développement uniquement (`docker-compose.override.yml`), qui capture les e-mails.
+
+pgAdmin ne fait plus partie de la stack (il figurait dans une version antérieure de ce document).
+
+`docker-compose.override.yml`, chargé automatiquement en développement, publie les ports internes sur `127.0.0.1`. En production, `docker-compose.prod.yml` ajoute Caddy (HTTPS), tire les images de GHCR et ne publie que les ports 80 et 443 : voir [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Configuration
 
@@ -23,19 +29,23 @@ Copiez le fichier `.env.example` en `.env` et modifiez les valeurs si nécessair
 cp .env.example .env
 ```
 
-Le fichier `.env` contient les variables suivantes :
+Les variables sont documentées dans `.env.example`. La stack refuse de démarrer sans
+`AUTH_SECRET`, `INTERNAL_JWT_SECRET` et `DOCUMENT_ENCRYPTION_KEY` : les générer comme
+indiqué dans [STARTUP-GUIDE.md](STARTUP-GUIDE.md). Pour PostgreSQL, en
+développement :
 
 ```env
-# PostgreSQL Configuration
 POSTGRES_DB=iadaf_db
-POSTGRES_USER=iadaf_user
-POSTGRES_PASSWORD=iadaf_password
-POSTGRES_PORT=5432
-
-# pgAdmin Configuration
-PGADMIN_EMAIL=admin@iadaf.com
-PGADMIN_PASSWORD=admin
-PGADMIN_PORT=5050
+POSTGRES_USER=iadaf_user        # superutilisateur : provisionnement, sauvegardes, administration
+POSTGRES_PASSWORD=...           # valeur de développement ; jamais en production
+# Mots de passe des comptes par service : facultatifs en dev (valeurs dev-* par défaut),
+# exigés en production (deploy/generate-secrets.sh).
+FRONTEND_DB_PASSWORD=
+PROFILES_DB_PASSWORD=
+DEMARCHES_DB_PASSWORD=
+DOCUMENTS_DB_PASSWORD=
+ANALYTICS_DB_PASSWORD=
+AI_DB_PASSWORD=
 ```
 
 ⚠️ **Important** : Le fichier `.env` ne doit jamais être commité dans Git (il est déjà dans `.gitignore`).
@@ -44,11 +54,13 @@ PGADMIN_PORT=5050
 
 ### Démarrer les services
 
-Pour démarrer PostgreSQL et pgAdmin en arrière-plan :
+Pour construire et démarrer toute la stack en arrière-plan (la commande rend la main quand tous les healthchecks passent) :
 
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
 ```
+
+Pour PostgreSQL seul : `docker compose up -d postgres`.
 
 ### Voir les logs
 
@@ -62,7 +74,7 @@ Pour voir les logs d'un service spécifique :
 
 ```bash
 docker compose logs -f postgres
-docker compose logs -f pgadmin
+docker compose logs -f api-gateway
 ```
 
 ### Arrêter les services
@@ -97,13 +109,15 @@ docker compose ps
 
 ## Accès aux services
 
-### PostgreSQL
+### PostgreSQL (développement uniquement)
+
+Publié sur `127.0.0.1:5432` par `docker-compose.override.yml` ; jamais publié en production.
 
 - **Host** : `localhost`
 - **Port** : `5432`
-- **Database** : `iadaf_db`
-- **Username** : `iadaf_user`
-- **Password** : `iadaf_password`
+- **Database** : `iadaf_db` (`POSTGRES_DB`)
+- **Username** : `iadaf_user` (`POSTGRES_USER`, superutilisateur)
+- **Password** : la valeur de `POSTGRES_PASSWORD` du `.env` (défaut de développement : `iadaf_password`)
 
 **Connexion depuis la ligne de commande** :
 
@@ -111,54 +125,27 @@ docker compose ps
 psql -h localhost -p 5432 -U iadaf_user -d iadaf_db
 ```
 
-**Connexion depuis un service Spring Boot** : Les services sont déjà configurés pour utiliser ces paramètres via les variables d'environnement.
+**Connexion depuis un service** : chaque service utilise son propre compte, limité à son schéma (voir « Configuration des services Spring Boot » ci-dessous) ; seul l'administrateur utilise le superutilisateur.
 
-### pgAdmin
+### Client graphique
 
-- **URL** : [http://localhost:5050](http://localhost:5050)
-- **Email** : `admin@iadaf.com`
-- **Password** : `admin`
-
-## Configuration de la connexion PostgreSQL dans pgAdmin
-
-Pour connecter pgAdmin à PostgreSQL :
-
-1. Ouvrir [http://localhost:5050](http://localhost:5050) dans un navigateur
-2. Se connecter avec :
-   - Email : `admin@iadaf.com`
-   - Password : `admin`
-3. Cliquer sur **"Add New Server"** ou **"Ajouter un nouveau serveur"**
-4. Dans l'onglet **"General"** :
-   - **Name** : `IADAF Database`
-5. Dans l'onglet **"Connection"** :
-   - **Host name/address** : `postgres` (nom du service Docker)
-   - **Port** : `5432`
-   - **Maintenance database** : `iadaf_db`
-   - **Username** : `iadaf_user`
-   - **Password** : `iadaf_password`
-   - ✅ Cocher **"Save password"** pour ne pas avoir à la ressaisir
-6. Cliquer sur **"Save"**
+pgAdmin n'est plus fourni par la stack. N'importe quel client PostgreSQL (pgAdmin, DBeaver, l'extension de l'IDE…) se connecte en développement avec les paramètres ci-dessus.
 
 ## Structure de la base de données
 
-La base de données `iadaf_db` contient 4 schémas séparés :
+La base de données `iadaf_db` contient 9 schémas, chacun propriété d'un seul compte (`docker/postgres/init/01-init.sql`, `docker/postgres/provision.sql`) :
 
-### 1. Schema `users`
-Utilisé par le **user-service** (port 8081)
-- Tables pour la gestion des utilisateurs
-- Authentification et autorisation
-
-### 2. Schema `demarches`
-Utilisé par le **demarches-service** (port 8082)
-- Tables pour la gestion des démarches administratives
-
-### 3. Schema `documents`
-Utilisé par le **document-service** (port 8083)
-- Tables pour la gestion des documents
-
-### 4. Schema `analytics`
-Utilisé par le **analytics-service** (port 8085)
-- Tables pour les analyses et statistiques
+| Schéma | Compte propriétaire | Utilisé par |
+|--------|--------------------|-------------|
+| `users` | `iadaf_frontend` | frontend : comptes de connexion, prospects, droits sur les packs |
+| `billing` | `iadaf_frontend` | frontend : registre des ventes |
+| `ratelimit` | `iadaf_frontend` | frontend : compteurs de limitation de débit |
+| `erasures` | `iadaf_frontend` | frontend : journal des comptes supprimés |
+| `profiles` | `iadaf_profiles` | user-service (port 8081) |
+| `demarches` | `iadaf_demarches` | demarches-service (port 8082) |
+| `documents` | `iadaf_documents` | document-service (port 8083), pièces chiffrées |
+| `analytics` | `iadaf_analytics` | analytics-service (port 8085) |
+| `ai` | `iadaf_ai` | ai-service (port 8086), conversations |
 
 ## Initialisation de la base de données
 
@@ -199,18 +186,6 @@ netstat -ano | findstr :5432
 ```
 
 Si le port est occupé, arrêtez le service qui l'utilise ou modifiez le port dans `docker-compose.yml`.
-
-### pgAdmin ne démarre pas
-
-Vérifiez que le port 5050 n'est pas déjà utilisé :
-
-```bash
-# Linux/Mac
-lsof -i :5050
-
-# Windows
-netstat -ano | findstr :5050
-```
 
 ### Les données ne persistent pas
 
@@ -263,12 +238,17 @@ SELECT schema_name FROM information_schema.schemata;
 
 ```sql
 \dt users.*
+\dt billing.*
+\dt profiles.*
 \dt demarches.*
 \dt documents.*
 \dt analytics.*
+\dt ai.*
 ```
 
 ### Sauvegarder la base de données
+
+En développement seulement. Sur un serveur, utiliser `deploy/backup.sh` (dump chiffré, rotation, copie hors serveur) et `deploy/restore-test.sh` : voir [DEPLOYMENT.md](DEPLOYMENT.md), § 6 et § 9.
 
 ```bash
 docker exec -it iadaf-postgres pg_dump -U iadaf_user iadaf_db > backup.sql
@@ -283,15 +263,22 @@ docker exec -i iadaf-postgres psql -U iadaf_user -d iadaf_db < backup.sql
 ## Structure des fichiers
 
 ```
-ia-daf/
-├── docker-compose.yml          # Configuration Docker Compose
-├── .env.example                # Template des variables d'environnement
-├── .env                        # Variables d'environnement (non commité)
-├── DOCKER.md                   # Cette documentation
+IADAF-YDAYS/
+├── docker-compose.yml           # La stack, commune au développement et à la production
+├── docker-compose.override.yml  # Développement : ports sur 127.0.0.1, Mailpit (chargé automatiquement)
+├── docker-compose.prod.yml      # Production : Caddy, images GHCR, limites mémoire, logs plafonnés
+├── .dockerignore                # Contexte de build des services Java (racine)
+├── .env.example                 # Modèle des variables d'environnement
+├── .env                         # Variables d'environnement (non commité)
+├── DOCKER.md                    # Cette documentation
+├── */Dockerfile, front/DockerFile  # Une image par service, construite en multi-stage
+├── deploy/                      # Caddyfile, scripts de déploiement, sauvegarde et restauration
 └── docker/
     └── postgres/
-        └── init/
-            └── 01-init.sql     # Script d'initialisation SQL
+        ├── init/
+        │   ├── 01-init.sql      # Schémas, à l'initialisation d'un volume vierge
+        │   └── 03-auth.sql
+        └── provision.sql        # Comptes par service, rejoué à chaque démarrage (db-provision)
 ```
 
 ## Bonnes pratiques
@@ -315,5 +302,4 @@ ia-daf/
 
 - [Documentation Docker Compose](https://docs.docker.com/compose/)
 - [Documentation PostgreSQL](https://www.postgresql.org/docs/)
-- [Documentation pgAdmin](https://www.pgadmin.org/docs/)
 - [Spring Boot avec PostgreSQL](https://spring.io/guides/gs/accessing-data-postgresql/)

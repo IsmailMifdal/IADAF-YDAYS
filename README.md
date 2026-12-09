@@ -82,7 +82,7 @@ Puis renseigner dans `.env` :
 | `AUTH_SECRET` | ✅ | Signature des sessions Auth.js — `openssl rand -base64 32` |
 | `DOCUMENT_ENCRYPTION_KEY` | ✅ | Chiffrement des pièces déposées — `openssl rand -base64 32`. **À sauvegarder à part** : sans elle, les pièces sont illisibles |
 | `INTERNAL_JWT_SECRET` | ✅ | Clé des jetons internes frontend → backend (32 octets min.) — `openssl rand -hex 32` |
-| `SMTP_URL` / `MAIL_FROM` | ➖ | E-mails de réinitialisation du mot de passe ; en dev, le lien s'affiche dans les logs |
+| `SMTP_URL` / `MAIL_FROM` | ➖ | E-mails de réinitialisation du mot de passe ; avec `docker compose` en dev, Mailpit les capture (http://127.0.0.1:8025) ; avec `npm run dev` sans `SMTP_URL`, le lien s'affiche dans les logs |
 | `POSTGRES_PASSWORD` | ✅ | À changer impérativement hors développement |
 | `STRIPE_SECRET_KEY` | ➖ | Sans elle, le bouton de paiement affiche « non configuré » |
 | `STRIPE_WEBHOOK_SECRET` | ➖ | Nécessaire pour débloquer les packs après paiement |
@@ -205,7 +205,7 @@ La collecte d'e-mails du chat d'accueil est portée par le frontend
 
 ### User Service
 
-Administration des fiches `users.users` (les comptes de connexion sont dans
+Administration des fiches `profiles.users` (les comptes de connexion sont dans
 `users.app_users`, gérés par le frontend). **Toutes ces routes exigent le
 scope `admin`**, qu'aucun jeton ne porte aujourd'hui : sans propriétaire par
 fiche, elles laissaient n'importe quel compte lire ou supprimer celles des

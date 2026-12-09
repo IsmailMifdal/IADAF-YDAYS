@@ -161,7 +161,7 @@ appel, le frontend signe un JWT ([`lib/aiService.ts`](front/src/app/lib/aiServic
 | `iss` / `aud` | `iadaf-frontend` / `iadaf-backend` |
 | `exp` | 60 secondes |
 | `sub` | Identifiant du compte connecté — **absent** pour un visiteur |
-| `scope` | `account:erase` pour l'effacement d'un compte, jamais sur un appel relayé depuis le navigateur ; `analytics:read` pour les statistiques d'exploitation ; `admin` pour les routes d'administration (fiches `users.users`) — **aucun jeton ne le porte aujourd'hui**, faute de back-office |
+| `scope` | `account:erase` pour l'effacement d'un compte, jamais sur un appel relayé depuis le navigateur ; `analytics:read` pour les statistiques d'exploitation ; `admin` pour les routes d'administration (fiches `profiles.users` du user-service) — **aucun jeton ne le porte aujourd'hui**, faute de back-office |
 
 **Vérifié deux fois** : par la gateway, qui rejette en 401 tout appel sans
 jeton valide, puis par chaque service (Spring Security OAuth2 Resource Server
@@ -460,10 +460,14 @@ journal avant la restauration, puis rejoue les suppressions après
 
 ### Reste à faire
 
-- Politique de confidentialité et mentions légales (aucune page n'existe).
-- Conservation des pièces comptables : la cascade supprime aujourd'hui les
-  achats avec le compte, alors qu'ils doivent être gardés 10 ans
-  (art. L123-22 du Code de commerce).
+- Mentions légales, CGV et politique de confidentialité : les pages existent
+  (`/mentions-legales`, `/cgv`, `/confidentialite`), mais les informations de
+  l'éditeur restent à renseigner dans `front/src/app/lib/legalInfo.ts`
+  (DEPLOYMENT.md, § 10).
+- ~~Conservation des pièces comptables~~ — traité : le registre des ventes
+  (`billing.sales`) n'a aucun lien vers le compte, n'est donc pas supprimé avec
+  lui, et n'est purgé qu'après 10 ans (`SALES_RETENTION_YEARS`,
+  `front/src/app/lib/entitlements.ts` ; art. L123-22 du Code de commerce).
 - Transfert hors UE : les messages du chat partent chez OpenAI.
 
 ---
@@ -537,15 +541,21 @@ de démarrer avec une configuration d'authentification incomplète.
   types, lint, build, `npm audit` (échec sur toute faille élevée ou critique),
   tests Java et Python, construction des 8 images et **scan Trivy bloquant**
   sur toute faille critique corrigeable. Les images ne sont publiées (GHCR)
-  que depuis `main`, après ces contrôles.
+  que depuis `develop` et `main`, après ces contrôles. Les jobs d'images (et
+  donc le scan Trivy) ne font pas partie des contrôles requis pour fusionner
+  une PR : un échec n'empêche pas la fusion, mais bloque la publication et le
+  déploiement.
 - **Actions GitHub épinglées sur un commit** (version en commentaire) : un tag
   déplacé ou détourné ne change pas ce qui s'exécute.
 - **Versions mûres** : une dépendance publiée depuis moins de deux semaines
   n'est pas adoptée sans raison (risque de paquet compromis), sauf correctif
   de sécurité qui l'impose.
 - **Images** : correctifs du système appliqués à la construction
-  (`apk upgrade` / `apt-get upgrade`), **aucun service ne tourne en root**,
-  npm et yarn retirés de l'image du frontend (inutiles à l'exécution).
+  (`apk upgrade` / `apt-get upgrade`), **aucun processus applicatif ne tourne
+  en root** (l'entrypoint de l'AI Service démarre en root le temps de rendre
+  ses volumes à l'utilisateur `app`, puis abandonne ce privilège ; les images
+  officielles de Caddy et PostgreSQL, utilisées telles quelles, démarrent en
+  root), npm et yarn retirés de l'image du frontend (inutiles à l'exécution).
 - **Socle à jour** : Spring Boot 4.0.8 / Spring Framework 7 (la 3.2.0 n'était
   plus maintenue : 12 failles critiques relevées par Trivy, dont Tomcat ; la
   3.5 ne reçoit plus de correctifs gratuits de Spring Framework 6.2), Spring

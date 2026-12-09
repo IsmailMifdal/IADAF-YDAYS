@@ -125,11 +125,14 @@ illisibles ; sans la seconde, les sauvegardes aussi.
 ## 4. Premier démarrage
 
 Les images sont construites, testées et scannées par la CI à chaque push sur
-`main`, puis publiées sur GHCR (`ghcr.io/<owner>/iadaf-<service>:<sha>`).
+`develop` (recette) et `main` (production), puis publiées sur GHCR
+(`ghcr.io/<owner>/iadaf-<service>:<sha>` ; `latest` suit `main`).
 Rien n'est compilé sur le serveur.
 
 ```bash
-# Paquets GHCR privés : jeton GitHub (classic) avec le seul droit read:packages
+# Seulement si les paquets GHCR sont privés : jeton GitHub avec le seul droit
+# read:packages. Au 9 décembre 2026, les paquets sont publics : aucun
+# `docker login` n'est nécessaire pour `docker compose pull`.
 echo "<jeton>" | docker login ghcr.io -u <utilisateur-github> --password-stdin
 
 docker compose pull
@@ -298,6 +301,17 @@ Les PR vers `main` exigent l'approbation du propriétaire du code (le porteur) ;
 celles vers `dev_v1` et `develop`, l'approbation d'un membre de l'équipe. Les
 trois branches exigent la CI verte et les conversations résolues, et refusent le
 force push.
+
+> Constaté le 9 décembre 2026 par l'API GitHub (lecture seule) : sur `dev_v1`,
+> `develop` et `main`, les contrôles requis sont les quatre jobs de test de
+> `ci.yml` (Frontend, Java, AI service, Deployment files), appliqués aux
+> non-administrateurs. Les jobs « Image … » (construction et scan Trivy) ne sont
+> pas requis pour fusionner : leur échec bloque la publication et le
+> déploiement, pas la fusion. L'environnement `prod` exige l'approbation du
+> porteur et n'accepte que `main` et les étiquettes `v*` ; `staging`, `develop`
+> et `v*`. Un ruleset protège la création, le déplacement et la suppression des
+> étiquettes `v*`. Le nombre d'approbations exigé et le refus du force push
+> relèvent de réglages lisibles seulement par un administrateur.
 
 Sur le serveur, chaque déploiement passe par `deploy/deploy.sh`, qui déploie le
 commit extrait : images de ce commit (rien ne change si elles n'existent pas),
