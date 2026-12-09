@@ -71,7 +71,7 @@ sequenceDiagram
   alt déjà effacé : nouvelle demande (ADR-0002, question 10)
     U-->>G: 204, sans demander de preuve
     G-->>C: 204
-    C-->>Ut: compte effacé et cookies effacés
+    C-->>Ut: compte effacé (web : cookies effacés)
   else compte présent
   U->>DB: compter l'essai (par compte)
   DB-->>U: compteur
@@ -106,7 +106,7 @@ sequenceDiagram
         DB-->>U: validée, ou annulée (5a)
         U-->>G: 204, ou échec (5xx) si annulée
         G-->>C: même code
-        C-->>Ut: compte effacé et cookies effacés, ou échec
+        C-->>Ut: compte effacé (web : cookies effacés), ou échec
       end
     end
   end

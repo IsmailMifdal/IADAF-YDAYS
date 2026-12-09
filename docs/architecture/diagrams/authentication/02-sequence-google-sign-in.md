@@ -103,6 +103,7 @@ sequenceDiagram
       C-->>V: connecté
     else compte sans mot de passe ni identifiant, même adresse (3b)
       U->>DB: rattacher l'identifiant si aucun n'est encore rattaché (une transaction)
+      DB-->>U: une ligne, ou aucune
       alt identifiant rattaché
         U->>DB: remplacer la photo, ouvrir la session (même transaction)
         DB-->>U: session enregistrée
@@ -112,6 +113,7 @@ sequenceDiagram
         C-->>V: connecté
       else aucune ligne : un autre rattachement a gagné
         U->>U: relire le compte, réappliquer les cas (même identifiant : connexion, autre : 3d)
+        Note over C,U: réponse du cas obtenu (200, ou 403 de 3d)
       end
     else compte à mot de passe, même adresse (3c)
       U-->>G: 409, compte à mot de passe
@@ -159,7 +161,7 @@ sequenceDiagram
   code de refus est fixé avec le code de l'étape 3.
 - Ni le nom ni l'adresse ne sont modifiés après la création (spec UC3, pas 4) ; seule la photo
   l'est.
-- Aucun jeton Google n'est gardé : le jeton d'identité sert à la vérification, puis est oublié, ni gardé ni journalisé.
+- Aucun jeton Google n'est gardé ni journalisé : il sert à la vérification, puis est oublié.
 - `user-service` ou la base indisponible : 503, aucune session.
 - Données personnelles qui traversent : jeton d'identité (identifiant Google, adresse, nom,
   photo : client → gateway → `user-service`, jamais gardé) ; identifiant, adresse, nom et photo

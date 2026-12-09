@@ -10,10 +10,10 @@
 ## Contexte
 
 Comment `user-service` ouvre une session après un mot de passe, puis la renouvelle sans mot de
-passe. Ne couvre pas l'échange avec Google (UC3, `02-sequence-google-sign-in.md` ; le client obtient le jeton d'identité,
-ADR-0002, question 3) ni le jeton anonyme (`02-sequence-anonymous-token.md`). Côté web, le
-front relaie ; le mobile appelle `api.<domaine>` directement, avec les mêmes messages à partir de
-la gateway.
+passe. Ne couvre pas l'échange avec Google (UC3, `02-sequence-google-sign-in.md` ; le client
+obtient le jeton d'identité, ADR-0002, question 3) ni le jeton anonyme
+(`02-sequence-anonymous-token.md`). Côté web, le front relaie ; le mobile appelle `api.<domaine>`
+directement, avec les mêmes messages à partir de la gateway.
 
 ## Diagrammes
 
