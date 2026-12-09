@@ -325,9 +325,10 @@ the reversal is recorded in the later one.
 <!-- retro-id: GH-211 -->
 ### 2026-12-09 — #211 Claude Code workflow skills: Git guardian and retrospective
 
-- Status: In progress: pull request open, not merged
+- Status: In progress: PR #212 open, not merged
 - Type: Infrastructure
 - Issue: GitHub #211 (no Linear task)
+- PR: #212
 - Goal: Make Git conventions and delivery history hard to get wrong for the team and its AI assistants.
 - Delivered: git-workflow-guardian (read-only checks, PreToolUse hook denying or asking before dangerous git and gh commands) and feature-retrospective (backlog rebuilt from 155 issues, 49 PRs and Git history, Stop hook reminder).
 - Decisions: The current dev_v1 → develop → main policy stays active, dev → main is only a proposal; hooks fail open but say so; the model writes entries, scripts only check them; the bootstrap runs only on request.
