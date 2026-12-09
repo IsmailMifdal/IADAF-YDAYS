@@ -103,12 +103,12 @@ le fournisseur LLM (compatible OpenAI, `llm_service.py`).
 | Méthode | Chemin | Appelant | Rôle | Données personnelles | Cible |
 |---|---|---|---|---|---|
 | GET | `/ai/health` (port 8086, hors passerelle) | Docker, Eureka, e2e | aucun | aucune | garder |
-| GET | `/actuator/health` (port 8086, hors passerelle) | aucun | aucun | aucune | à décider (ISM-142) |
-| POST | `/api/ai/chat` | front (`PackWorkspace`, message d'accueil du pack), e2e, test de la passerelle | jeton, `sub` facultatif | message libre (peut contenir toute donnée) ; tiers : LLM | à décider (ISM-142) : fusionner avec `chat/stream` après migration de `PackWorkspace` |
+| GET | `/actuator/health` (port 8086, hors passerelle) | aucun | aucun | aucune | supprimer (ADR-0003) |
+| POST | `/api/ai/chat` | front (`PackWorkspace`, message d'accueil du pack), e2e, test de la passerelle | jeton, `sub` facultatif | message libre (peut contenir toute donnée) ; tiers : LLM | fusionner avec `chat/stream` après migration de `PackWorkspace` (ADR-0003) |
 | POST | `/api/ai/chat/stream` | front (proxy), e2e | jeton, `sub` facultatif | message libre, sortie SSE ; tiers : LLM | garder |
-| POST | `/api/ai/translate` | aucun | jeton | texte libre ; tiers : LLM | à décider (ISM-142) |
+| POST | `/api/ai/translate` | aucun | jeton | texte libre ; tiers : LLM | supprimer (ADR-0003) |
 | POST | `/api/ai/analyze-document` | front (proxy) | jeton, anonyme accepté | texte libre ; le front envoie un résumé du dossier (pack, noms des pièces, contrôles), sans contenu lu ; tiers : LLM | garder, recadrée (ADR-0001, décision 3) |
-| DELETE | `/api/ai/users/{user_id}/data` | front (effacement du compte), ops, e2e | `account:erase` et `sub == user_id` | **identifiant de compte dans l'URL** | garder, aligner sur `/me` (ISM-142) |
+| DELETE | `/api/ai/users/{user_id}/data` | front (effacement du compte), ops, e2e | `account:erase` et `sub == user_id` | **identifiant de compte dans l'URL** | garder, aligner sur `/me` (ADR-0003) |
 | POST | `/api/ai/documents/{document_id}/analyze` | front (`api/documents/[id]/analyze`), e2e | jeton avec `sub` | lit le fichier via la passerelle ; sortie : contrôles, sans contenu ; tiers : OCR Mistral si l'OCR est configuré (image de la pièce) | garder |
 
 ## Routes Next.js (19, lecture seule)
@@ -168,8 +168,8 @@ flowchart LR
 
 ## Constats
 
-- **NFR-1 — aucune donnée personnelle dans l'URL** (chemin ou requête), à reprendre dans
-  ISM-142. Routes concernées aujourd'hui : `user-service` (e-mail, langue, pays ; refait par
+- **NFR-1 — aucune donnée personnelle dans l'URL** (chemin ou requête), reprise par
+  l'ADR-0003 (R4). Routes concernées aujourd'hui : `user-service` (e-mail, langue, pays ; refait par
   l'ADR-0002), `DELETE /api/ai/users/{user_id}/data` (identifiant de compte) et les routes avec
   `packSlug` ou `type` (démarche suivie).
 - **Routes IA sans appelant applicatif** : `translate`, `/actuator/health`. `chat` double
