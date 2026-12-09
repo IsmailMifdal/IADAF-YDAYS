@@ -162,8 +162,8 @@ sont décidés par l'ADR-0002 : passerelle sur `api.<domaine>`, jeton RS256 de `
 ## Options et matrices
 
 Analyse multicritère (MCDA) : notes 0–5, poids sur 100, totaux sur 500 ; poids proposés par
-Benoît le 2026-11-26, validés par Ismail le 2026-12-06. Seuils de sensibilité calculés en réduisant les
-autres poids en proportion.
+Benoît le 2026-11-26, validés par Ismail le 2026-12-06. Seuils de sensibilité calculés en
+réduisant les autres poids en proportion.
 
 **Versionnage** — stabilité du mobile 30, coût 25, simplicité 25, impact passerelle et Caddy 20.
 
