@@ -11,7 +11,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 /**
  * Retire {@code instance} et {@code detail} des corps ProblemDetail (ADR-0003
- * R3) : Spring MVC y met le chemin de la requête et parfois la valeur reçue,
+ * R3, proposée dans la PR #204) : Spring MVC y met le chemin de la requête et parfois la valeur reçue,
  * qui peuvent porter un identifiant ou une donnée personnelle. Le ProblemDetail
  * est modifié sur place, pas copié.
  */

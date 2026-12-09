@@ -1,9 +1,15 @@
 package com.iadaf.security;
 
 import com.iadaf.security.TestJwts.JwksServer;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.RemoteKeySourceException;
 import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -205,6 +211,22 @@ class InternalJwtDecodersTest {
             String token = rs256(KEY, claims(USER_SERVICE_ISSUER, AUDIENCE, "user-1", 900, null));
 
             assertThat(decoder.decode(token).getSubject()).isEqualTo("user-1");
+        }
+
+        /**
+         * Un jeton {@code typ=at+jwt} (RFC 9068) est refusé : Spring Security
+         * n'accepte que {@code JWT} ou un en-tête absent. user-service ne doit
+         * donc pas suivre la RFC 9068 sur ce point (ISM-155).
+         */
+        @Test
+        void refusesAnAtJwtType() throws JOSEException {
+            JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
+                    .keyID(KEY.getKeyID()).type(new JOSEObjectType("at+jwt")).build();
+            SignedJWT jwt = new SignedJWT(header, claims(USER_SERVICE_ISSUER, AUDIENCE, "user-1", 900, null));
+            jwt.sign(new RSASSASigner(KEY));
+            String token = jwt.serialize();
+
+            assertThrows(JwtValidationException.class, () -> decoder.decode(token));
         }
 
         @Test

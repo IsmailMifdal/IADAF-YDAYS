@@ -310,7 +310,8 @@ class IadafSecurityConfigurationTest {
 
     /**
      * La page {@code /error} de Spring Boot ne renvoie pas le chemin brut (ADR-0003 R3).
-     * Lu par le type de Spring Boot : une clé qu'il n'applique plus ferait échouer le test.
+     * Vérifie la valeur liée sous {@code spring.web.error}, la clé de Spring Boot 4
+     * (l'ancienne {@code server.error} y est dépréciée).
      */
     @Test
     void hidesThePathOnTheErrorPage() {

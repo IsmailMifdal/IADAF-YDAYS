@@ -171,6 +171,9 @@ sans s'y fier, puis confie le jeton au seul vérificateur de cet émetteur :
 | `iadaf-frontend` | HS256 | `INTERNAL_JWT_SECRET` (jusqu'à l'étape 6 de l'ADR-0002) |
 | `iadaf-user-service` | RS256 | clé publique lue dans le JWKS de `user-service` (`USER_SERVICE_JWKS_URI`) |
 
+Pour les deux émetteurs, l'en-tête `typ` vaut `JWT` ou est absent : un jeton
+`typ=at+jwt` (RFC 9068) est refusé.
+
 Tout autre émetteur, un algorithme qui ne correspond pas à l'émetteur, et
 `alg: none` sont refusés en 401. Si le JWKS ne répond pas (3 s pour se
 connecter, puis 3 s au plus entre deux lectures), le service répond **503** :
@@ -183,14 +186,17 @@ qui n'accepte que `iadaf-frontend` jusqu'à l'étape 3, le refuse en 401.
 jeton valide, puis par chaque service (module partagé `iadaf-security` pour
 `analytics`, `demarches` et `document`, sa propre copie pour `user-service`
 jusqu'à sa reconstruction à l'étape 3 ; PyJWT pour l'AI Service). Un appel
-direct à un service, sans passer par le frontend, n'aboutit donc nulle part —
+direct à un service, sans jeton du frontend (ou, après l'étape 3, de
+`user-service`), n'aboutit donc nulle part —
 et ne contourne plus la limitation de débit. Seuls `/actuator/health` et
 `/ai/health` répondent sans jeton.
 
 **Erreurs au format ProblemDetail** (RFC 9457, `application/problem+json`).
 Dans les services du module `iadaf-security`, les refus de sécurité (401, 403,
 503) et les erreurs des contrôleurs répondent au même format, sans `detail` ni
-`instance`, pour ne renvoyer aucune valeur venue de la requête. La gateway,
+`instance`, pour ne renvoyer aucune valeur venue de la requête (règle R3 de
+l'[ADR-0003](https://github.com/IsmailMifdal/IADAF-YDAYS/pull/204), proposée).
+La gateway,
 `user-service` (jusqu'à sa reconstruction à l'étape 3) et l'AI Service gardent
 leur propre format.
 
@@ -215,6 +221,8 @@ curl http://localhost:8080/api/demarches -H "Authorization: Bearer $TOKEN"
 > **Limite.** Le frontend détient la clé et peut signer pour n'importe quel
 > compte : c'est lui la frontière de confiance. Une compromission du serveur
 > frontend compromet tout le backend ; sans elle, plus rien n'est appelable.
+> À l'étape 3, `user-service` devient le second émetteur de confiance : sa clé
+> privée RSA mérite la même protection.
 
 ---
 
