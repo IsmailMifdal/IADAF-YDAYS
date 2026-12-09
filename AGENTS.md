@@ -30,12 +30,8 @@ discovery-service Eureka (:8761) · PostgreSQL: one schema and one account per s
 | Front | `cd front && npm ci && npm audit --omit=dev --audit-level=high && npx tsc --noEmit && npx eslint src && npm run build` (Node 24) |
 | AI service | `cd ai-service && python3.12 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt && pytest -q` (Python 3.12) |
 | End-to-end | `cd front && npm ci && cd .. && E2E_SKIP_LLM=1 bash tests/e2e/run-all.sh` (LLM checks need an OpenAI key) |
-| Git workflow check | `python3 .claude/skills/git-workflow-guardian/scripts/guardian.py` (read-only; `--help` for branch, PR and release checks) |
 
-Run the commands for the area you touched before proposing a commit. Run the Git
-workflow check before creating a branch, committing, opening a PR or preparing a
-release, and report its warnings ([guardian](.claude/skills/git-workflow-guardian/README.md);
-Claude Code loads it as the `git-workflow-guardian` skill).
+Run the commands for the area you touched before proposing a commit.
 
 ## Always
 
