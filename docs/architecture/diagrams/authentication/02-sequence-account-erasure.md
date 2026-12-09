@@ -34,6 +34,13 @@ sequenceDiagram
   Ut->>F: effacer mon compte, preuve d'identité
   F->>G: DELETE /api/auth/account (jeton d'accès, preuve)
   G->>U: DELETE /api/auth/account (jeton d'accès, preuve)
+  U->>DB: identifiant au journal des effacements ?
+  DB-->>U: oui ou non
+  alt déjà effacé : nouvelle demande (ADR-0002, question 10)
+    U-->>G: 204, sans demander de preuve
+    G-->>F: 204
+    F-->>Ut: compte effacé et cookies effacés
+  else compte présent
   U->>DB: compter l'essai (par compte)
   DB-->>U: compteur
   alt 2b trop d'essais
@@ -66,6 +73,7 @@ sequenceDiagram
         F-->>Ut: compte effacé et cookies effacés, ou échec
       end
     end
+  end
   end
 ```
 
@@ -101,8 +109,7 @@ sequenceDiagram
 
 - Règles (preuve d'identité, délai, données conservées) et extensions 2a, 2b, 4a, 5a, 7a : spec
   UC7 ; débit : spec § Limitation de débit ; ce diagramme ne les répète pas. Les noms de routes
-  et les codes HTTP sont fixés à l'étape 3, comme le chemin vers les services (par la gateway ou
-  en direct).
+  sont fixés à l'étape 3, comme le chemin vers les services (par la gateway ou en direct).
 - Un jeton `account:erase` par appel : un service lent ne fait pas expirer le jeton du suivant.
 - La tâche du second passage est écrite dans la même transaction que la suppression du compte :
   pas de compte effacé sans second passage programmé.

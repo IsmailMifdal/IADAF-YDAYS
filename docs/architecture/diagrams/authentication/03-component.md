@@ -29,7 +29,7 @@ flowchart LR
   Mob["application mobile"]
   Caddy["Caddy — site et api.#lt;domaine#gt;"]
   Front["front Next.js — relaie /api/auth/*, cookies httpOnly, jeton anonyme en cache"]
-  GW["api-gateway — vérifie le RS256 ; scope=anonymous sur cinq routes /api/ai (ADR-0002)"]
+  GW["api-gateway — vérifie le RS256 ; scope=anonymous sur quatre routes /api/ai (ADR-0002)"]
   API(("API de user-service"))
   JWKS(("JWKS"))
   US["user-service — seul signataire"]
@@ -66,6 +66,7 @@ flowchart LR
   US -.->|"runtime: effacement, account:erase — chemin fixé à l'étape 3"| AI
   US -.->|"runtime: effacement, account:erase — chemin fixé à l'étape 3"| Doc
   US -.->|"runtime: effacement, account:erase — chemin fixé à l'étape 3"| Dem
+  Doc -.->|"runtime: droit au pack à chaque dépôt, question 6 — chemin fixé à l'étape 3 bis"| API
 ```
 
 ## Notes
@@ -80,7 +81,6 @@ flowchart LR
   `analytics-service` ne garde pas de donnée de compte (spec UC7, données effacées et
   conservées). Chemin, par la gateway ou en direct : note de `02-sequence-account-erasure.md`.
 - Questions tranchées de l'ADR-0002 qui touchent les flèches : le client obtient le jeton
-  Google (question 3) ; `user-service` possède le catalogue (question 4) ; la flèche
-  `document-service` → `user-service` (droit au pack à chaque dépôt, question 6) s'ajoute à
-  l'étape 3 bis.
+  Google (question 3) ; `user-service` possède le catalogue (question 4) ; `document-service`
+  demande le droit au pack à `user-service` à chaque dépôt (question 6).
 - Données personnelles qui traversent ces flèches : flux de données `06-data-flow.md`.

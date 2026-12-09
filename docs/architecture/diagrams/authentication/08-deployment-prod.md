@@ -99,6 +99,6 @@ flowchart LR
 - Google : le client obtient le jeton d'identité, `user-service` le vérifie (ADR-0002,
   question 3).
 - Points uniques de défaillance : un seul `user-service`, `discovery-service` et PostgreSQL ;
-  `user-service` est sur le chemin de la connexion et de l'assistant sans compte (ADR-0002,
-  Conséquences).
+  `user-service` est sur le chemin de la connexion, de l'assistant sans compte et du dépôt de
+  pièces (ADR-0002, Conséquences).
 - Sauvegardes : registre T8 et `docs/rgpd/sous-traitants.md`.

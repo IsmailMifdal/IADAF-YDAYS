@@ -5,8 +5,8 @@
 > sessions ; § Conservation)
 > **ADR liés** : ADR-0002 (Jeton de rafraîchissement ; questions 2 et 5)
 > **Réalise** : cycle de vie des sessions : ouverture et renouvellement (UC1, UC2, UC3),
-> révocation (UC4, UC5, UC6, UC7, UC10) · **Voir aussi** : `02-sequence-sign-in-and-refresh.md`,
-> `03-component.md`
+> révocation (UC4, UC5, UC6, UC7, UC9, UC10) · **Voir aussi** :
+> `02-sequence-sign-in-and-refresh.md`, `03-component.md`
 
 ## Contexte
 
@@ -43,7 +43,8 @@ stateDiagram-v2
 ## Notes
 
 - « Famille révoquée » : jeton réutilisé, déconnexion de cet appareil (sa famille) ou
-  révocation de toutes les sessions du compte, dont l'effacement (spec § Jetons et sessions).
+  révocation de toutes les sessions du compte, dont l'effacement, ou de tous les comptes au rejeu
+  après une restauration (UC9) (spec § Jetons et sessions).
 - Une famille révoquée est effacée aussitôt (spec § Conservation) : un jeton présenté ensuite
   est inconnu, refusé, sans effet.
 - Un jeton reste Utilisé jusqu'à son expiration, pour repérer la réutilisation, signe d'un

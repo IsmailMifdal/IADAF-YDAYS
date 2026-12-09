@@ -19,7 +19,7 @@ Les règles métier de l'authentification et ses cas non triviaux (ISM-107, GitH
 | Jeton d'accès | JWT, 15 minutes, `sub` = UUID du compte |
 | Jeton de rafraîchissement | 256 bits aléatoires, stocké en SHA-256, 7 jours, usage unique |
 | Famille | les jetons issus d'une même connexion ; un jeton réutilisé révoque toute sa famille ; le front ne lance qu'un rafraîchissement par session, dans son proxy, et partage la paire (ADR-0002, question 2) |
-| Révocation de toutes les sessions | changement ou réinitialisation du mot de passe, « se déconnecter partout », effacement |
+| Révocation de toutes les sessions | changement ou réinitialisation du mot de passe, « se déconnecter partout », effacement ; tous les comptes au rejeu après une restauration (UC9, ADR-0002, question 5) |
 | Déconnexion de cet appareil | sa famille seulement |
 | Après une révocation | le jeton d'accès vit encore 15 minutes au plus |
 | Session en base | empreinte, famille, compte, dates ; ni IP ni navigateur |
@@ -128,8 +128,8 @@ aussitôt.
 | Garantie minimale | aucune session ; aucun compte créé ni modifié |
 | Succès | comme UC2 ; le compte, sans mot de passe, est rattaché à l'identifiant Google |
 
-1. Le visiteur choisit Google ; Google l'authentifie et renvoie identifiant, adresse (vérifiée ou
-   non), nom et photo.
+1. Le visiteur choisit Google ; le client demande un `nonce` à `user-service`, puis Google
+   l'authentifie et renvoie identifiant, adresse (vérifiée ou non), nom et photo.
 2. Le système vérifie le jeton d'identité (JWKS de Google, `iss`, `aud` parmi les clients
    d'IADAF, `exp`, `nonce`).
 3. Le système applique les cas ci-dessous, dans l'ordre.

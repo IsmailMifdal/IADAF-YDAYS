@@ -186,7 +186,7 @@ toutes les sessions d'un compte à la fois, par une date (`sessions_revoked_at`,
 |---|---|---|---|---|
 | Fermer côté serveur la session d'un seul appareil (35) | 5 : on révoque sa famille | 5 : on supprime sa ligne | 1 : seulement toutes les sessions du compte, par une date | 5 : on révoque sa famille |
 | Repérer un jeton volé (35) | 5 : un jeton déjà utilisé qui revient révoque la famille | 0 : rien ne distingue le voleur | 0 : rien ne distingue le voleur | 5 : comme l'opaque renouvelé |
-| Simplicité (30) | 3 : une table ; un délai de grâce à prévoir pour deux rafraîchissements en même temps (onglets) : question 2 | 5 : une table, rien d'autre | 4 : aucune table ; une signature et ses contrôles | 2 : comme l'opaque renouvelé, plus une signature et ses contrôles |
+| Simplicité (30) | 3 : une table ; deux rafraîchissements en même temps (onglets) à traiter : question 2 | 5 : une table, rien d'autre | 4 : aucune table ; une signature et ses contrôles | 2 : comme l'opaque renouvelé, plus une signature et ses contrôles |
 | **Total /500** | **440** | **325** | **155** | **410** |
 
 Retenu : opaque, renouvelé à chaque usage. Avec le JWT renouvelé, ce sont les deux seuls à
@@ -406,7 +406,8 @@ pendant les appels.
 
 Tranchées par Ismail le 2026-12-06 (pull request #203), avant l'étape 3 (ISM-154) : chaque
 proposition de Benoît du 2026-12-04 est retenue telle quelle ; notes de 0 à 5 avec leur raison. Les
-textes qui en dépendent (cet ADR, la spec, les diagrammes, le registre) suivent. Seules les
+textes qui en dépendent (cet ADR, la spec, les diagrammes) suivent ; le registre change à la
+livraison de chaque étape (§ Protection des données dès la conception). Seules les
 questions 4 (catalogue) et 8 (recette) n'engagent pas l'étape 3.
 
 ### 1. Mots de passe existants de plus de 72 octets
@@ -575,9 +576,7 @@ proportion : à confirmer avec la date de sortie de l'application.
 
 Constat : la barrière par mot de passe de Caddy (`deploy/caddy.d/staging.caddy.example`) utilise
 l'en-tête `Authorization`, comme le jeton d'accès ; elle laisse passer la notification Stripe,
-vérifiée par sa signature. La question n'engage pas l'étape 3 en production. Tant qu'elle n'est pas
-tranchée, la recette de l'étape 3 ne publie ni l'enregistrement DNS ni le bloc Caddy de
-`api.recette.<domaine>`.
+vérifiée par sa signature. La question n'engage pas l'étape 3 en production.
 
 | Critère (poids) | En-tête secret propre à la recette (`X-Recette-Key`), exigé par Caddy sauf pour Stripe ; l'application de test l'envoie | Liste d'IP de l'équipe | Aucune barrière sur `api.recette.<domaine>` | Certificat client (mTLS) par testeur |
 |---|---|---|---|---|

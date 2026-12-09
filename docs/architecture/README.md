@@ -60,8 +60,8 @@ flowchart LR
 ADR-0002 (accepted) makes the mobile app and Stripe direct clients of the gateway
 (`api.<domaine>`), moves the Google identity check and the sending of e-mails from the front to
 `user-service`, and replaces the internal JWT with `user-service` access tokens; this diagram is
-redrawn as its steps 3 and 5 ship. Who runs the sign-in exchange with Google, the client or
-`user-service`, is an open question of ADR-0002. The diagram labels are in French, like ADR-0002,
+redrawn as its steps 3 and 5 ship. ADR-0002 (question 3) has the client obtain the Google ID
+token, which `user-service` verifies. The diagram labels are in French, like ADR-0002,
 the authentication spec and diagrams (`CONTRIBUTING.md` § 9).
 
 ## How to read the folder
