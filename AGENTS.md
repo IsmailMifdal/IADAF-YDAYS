@@ -35,10 +35,10 @@ Run the commands for the area you touched before proposing a commit.
 
 ## Always
 
-- Write everything in English: code, comments, commits, issues, PRs, docs. Two
-  exceptions: the translated UI texts (`front/src/app/i18n/messages/*.ts`), and the
-  legal and GDPR documents (`docs/rgpd`, the DPIA, the legal pages), which stay in
-  French.
+- Write everything in English: code, comments, commits, issues, PRs, docs. Three
+  exceptions: the translated UI texts (`front/src/app/i18n/messages/*.ts`); the
+  legal and GDPR documents (`docs/rgpd`, the DPIA, the legal pages); the front
+  design study (`docs/design/`). The last two stay in French.
 - Start from a Linear task; branch from an up-to-date `dev_v1`, named
   `<type>/ism-<n>-<short-slug>`.
 - Commit `<type>(<scope>): <imperative subject>`; the PR title (squash-merged into `dev_v1`) must
