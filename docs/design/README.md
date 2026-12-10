@@ -43,7 +43,7 @@ Pour modifier un fichier, chaque membre doit faire vérifier son statut étudian
 | Tâche | Étape | Livrable dans ce dossier | Échéance |
 |---|---|---|---|
 | ISM-166 | Espace de travail | ce fichier | 2026-12-13 |
-| ISM-167 | Rétro-ingénierie v2 | `00-as-built-v2.md` | 2026-12-20 |
+| ISM-167 | Rétro-ingénierie v2 | [`00-as-built-v2.md`](00-as-built-v2.md) | 2026-12-20 |
 | ISM-168 | Rétro-ingénierie v1 et écarts avec v2 | `00-as-built-v1.md` | 2026-12-27 |
 | ISM-169 | Découverte (audit, benchmark, questionnaire) | `01-discovery.md` | 2026-12-31 |
 | ISM-170 | Définition (personas, MoSCoW, mesures de succès) | `02-definition.md` | 2027-01-03 |
