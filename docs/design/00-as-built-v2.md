@@ -61,7 +61,6 @@ Chaque section contient au moins : français 1280, arabe 1280 (capture réelle),
 | 16 | `/packs/[slug]` | connecté | nominal, chargement, IA sans clé, repli statique, introuvable ; dépôt : glisser-déposer survolé, envoi en cours, fichier refusé (type, taille), erreur de chargement des pièces ; pré-vérification : conforme, avec alertes, fermée | [15](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) |
 | 17 | `/payment/[slug]` | connecté | défaut, redirection vers le paiement, erreur, paiement non configuré, introuvable | [7](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-17) |
 | 18 | `/settings` | connecté | chargement, profil, erreur, préférences, sécurité, achats (rempli, vide), suppression du compte | [10](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-18) |
-| 23 | Should | Jetons | rayons 8 et 24 px, `shadow-sm/md/2xl` hors jetons ; 5 primitives redéfinies dans `settings/ui.tsx` | `DESIGN.md` et le code divergent | DS |
 | 19 | `/profil` | connecté | redirection vers `/settings?section=profil` | [3](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-19) |
 
 **Décompte** : 19 `page.tsx` = 19 sections = 106 planches.
@@ -135,6 +134,7 @@ Traitement : **DS** = design system (ISM-56), **Déf.** = définition (ISM-170),
 | 16 | Should | Contenu | pack en arabe : noms de documents en français | traduction partielle | Front |
 | 17 | Should | Contenu | widget de chat : « tu » dans le champ, « vous » dans l'accueil | ton incohérent | Déf. |
 | 18 | Should | Marques génériques | accueil ; émojis en icônes : 💡 sur `/login`, messages du widget, accueil du chat de pack, ✓ / ✕ de la pré-vérification | aspect de gabarit | Déf., DS |
+| 23 | Should | Jetons | rayons 8 et 24 px, `shadow-sm/md/2xl` hors jetons ; 5 primitives redéfinies dans `settings/ui.tsx` | `DESIGN.md` et le code divergent | DS |
 | 19 | Nice | Contenu | « 0.00 Mo » | format de nombre non localisé | Front |
 | 20 | Nice | Mouvement | `transition: all` sur `/myFolders` et toutes les pages `/packs/[slug]` | transitions non ciblées | DS |
 | 21 | Nice | Mise en page | page de pack à 390 | libellés tronqués | DS |
