@@ -106,14 +106,15 @@ async def analyze(
         return Analysis(kind, _overall(checks), checks, text_read=False)
 
     dates = doc_text.find_dates(text)
+    mrz = parse_mrz(text)
     if kind == "identity":
-        checks += rules.identity_checks(parse_mrz(text), dates, today)
+        checks += rules.identity_checks(mrz, dates, today, text)
     elif kind == "address":
         checks += rules.address_checks(dates, today)
     elif kind == "bank":
         checks += rules.bank_checks(text)
 
-    checks += rules.type_coherence_checks(document_type, text)
+    checks += rules.type_coherence_checks(document_type, text, mrz.document_code if mrz else None)
     checks += rules.siret_checks(text)
 
     return Analysis(kind, _overall(checks), checks, text_read=True)

@@ -168,9 +168,10 @@ services:
       # pas menée. docker-compose.override.yml l'active en développement.
       - DOCUMENT_ANALYSIS_ENABLED=${DOCUMENT_ANALYSIS_ENABLED:-false}
       - GATEWAY_URL=http://api-gateway:8080
-      # OCR des photos et scans : envoie l'image des pièces à un tiers (DPA,
-      # hébergement UE, AIPD requis). Vide = désactivé.
-      - OCR_PROVIDER=${OCR_PROVIDER:-}
+      # OCR des photos et scans. tesseract (défaut) : sur cette machine, l'image
+      # ne sort pas du service. mistral : envoie l'image des pièces à un tiers
+      # (DPA, hébergement UE, AIPD requis). off : désactivé.
+      - OCR_PROVIDER=${OCR_PROVIDER:-tesseract}
       - OCR_API_KEY=${OCR_API_KEY:-}
     volumes:
       - ai_vectorstore:/data/vectorstore
@@ -194,10 +195,12 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      # Le premier démarrage télécharge le modèle d'embeddings HuggingFace et
-      # initialise ChromaDB : compter ~4 min. Une fenêtre plus courte fait
+      # Le premier démarrage télécharge le modèle d'embeddings (bge-m3, ~2,3 Go)
+      # et indexe la base de connaissances sur CPU : compter ~12 min. Idem
+      # après un changement de la base ou du modèle ; ensuite, l'index est relu
+      # depuis le volume en quelques secondes. Une fenêtre plus courte fait
       # basculer le conteneur en "unhealthy" alors qu'il démarre normalement.
-      start_period: 360s
+      start_period: 900s
 
   # --- User Service (Spring Boot / JPA) ---
   user-service:

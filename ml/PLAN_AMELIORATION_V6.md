@@ -47,6 +47,121 @@ La recherche est la moitié de la qualité : si la bonne source n'arrive pas dan
 | R4 | **Chunks contextualisés** : préfixer chaque passage par son titre de fiche et sa démarche (« Titre de séjour > Renouvellement > Pièces »). | « Contextual retrieval » (Anthropic) : environ −49 % d'échecs de récupération au top 20 avec embeddings + BM25 contextualisés. Chiffre rapporté de seconde main. | 0,5 j |
 | R5 | **Base de connaissances datée et sourcée** : date de vérification par entrée, URL précise (pas `service-public.fr/`), revue tous les 90 jours. | Les sets et les bases « vieillissent » ; c'est la pratique recommandée pour les données de référence. | continu |
 
+### 2.2 bis Résultats R1 à R3 (2026-12-10) : appliqué
+
+Banc : `ml/eval/bench_retrieval.py`, lancé dans l'image ai-service.
+- 186 questions : 108 gold et 16 éléments multilingues × 4 langues.
+- Corpus sans les patchs dérivés du gold.
+- Score : part des mots-clés attendus présents dans le contexte réellement envoyé au modèle (4,5k caractères).
+
+| Recherche | Score | gold FR | AR | EN | Coût par requête (4 threads) |
+|---|---|---|---|---|---|
+| MiniLM-L12 + bonus lexicaux (avant) | 0,427 | 0,44 | 0,42 | 0,42 | ~10 ms |
+| BM25 seul | 0,472 | 0,50 | 0,37 | 0,53 | 0,1 ms |
+| e5-small hybride (BM25 + dense, RRF) | 0,528 | 0,53 | 0,56 | 0,52 | 16 ms |
+| e5-base hybride | 0,519 | 0,52 | 0,52 | 0,49 | ~25 ms |
+| **bge-m3 hybride (retenu)** | **0,558** | 0,55 | 0,55 | 0,59 | **71 ms** |
+| e5-small hybride + reranker `mmarco-mMiniLMv2` | 0,560 | 0,60 | 0,48 | 0,54 | 1,75 s |
+| e5-small hybride + reranker `bge-reranker-v2-m3` | 0,590 | 0,64 | 0,53 | 0,58 | **16 s** |
+
+**Décisions.**
+- **bge-m3 + BM25 fusionnés par RRF** (`rag_service.py`, `bm25.py`) : +31 % par rapport à avant, dont +31 % en arabe et +40 % en anglais.
+- **Pas de reranker sur CPU.** Le meilleur gagne encore +0,03, mais coûte 1,7 à 16 s par question. Il redevient intéressant sur un GPU dédié (quelques dizaines de ms) : `_RERANKER_MODEL` l'active.
+- **Trouvaille.** PyTorch prend tous les cœurs par défaut, et sur ce CPU de 16 threads, encoder **une** question prenait environ 450 ms au lieu de 9 ms (e5-small) ou 70 ms (bge-m3). Le service en production payait donc ces ~440 ms sur chaque question. Correctif : `RAG_TORCH_THREADS` = 4.
+
+**Bugs corrigés au passage.**
+- Changer de modèle d'embeddings cassait l'index : la collection Chroma garde sa dimension (384 → 1024). Elle est désormais recréée à chaque reconstruction.
+- `/ai/health/ready` répondait « UP » alors que l'indexation avait échoué. Il exige maintenant que les passages et l'index BM25 soient chargés.
+
+**Coûts.**
+- Premier démarrage, ou démarrage après un changement de la base ou du modèle : indexation bge-m3 sur CPU en 9 min 13 s (`start_period` passé à 900 s). Ensuite, l'index est relu depuis le volume.
+- Modèle en cache : environ 2,3 Go.
+
+**Test de bout en bout (`e2e_20261210_121126`, mêmes 14 questions).**
+- 14/14 réussies, 14/14 dans la bonne langue, 0 erreur jusqu'à 16 utilisateurs.
+- TTFT p50 : 0,32 s (avant : 0,20 s ; bge-m3 ajoute ~70 ms d'encodage, et les passages retenus sont plus longs).
+- Durée p50 : 2,6 s.
+
+### 2.2 ter Budget de contexte et longueur des réponses (2026-12-10) : appliqué
+
+**Budget de contexte** (`bench_retrieval.py --budgets`, bge-m3 hybride, même métrique) :
+
+| Contexte envoyé | Brut | Sans lignes `source:` / `tags:` |
+|---|---|---|
+| 4 500 caractères (avant) | 0,558 | 0,572 |
+| 6 000 | 0,604 | 0,624 |
+| **8 000 (retenu)** | 0,645 | **0,656** |
+| 10 000 | 0,662 | 0,682 |
+
+- Retenu : 8 000 caractères sans les lignes de métadonnées, soit **+18 %** de mots-clés attendus dans le contexte. `_TOP_K` passe de 8 à 14 pour que ce soit le budget qui limite, pas le nombre de passages.
+- Au-delà de 8 000, le gain s'aplatit et chaque tranche de 1 000 caractères ajoute environ 270 tokens de prefill.
+- Coût mesuré : TTFT p50 de 0,32 à 0,44 s.
+- Les sources renvoyées sont désormais celles réellement montrées au modèle (avant : tous les passages retrouvés).
+
+**Longueur des réponses** (`probe_prompt_variants.py`, 3 tirages par question, réponses générées en direct) :
+
+| Consigne | FR | ES | AR | Verdict |
+|---|---|---|---|---|
+| Aucune | 1 169 | 1 964 | 1 651 | — |
+| « 80 à 200 mots » dans le message système (**retenue**) | 1 094 | 1 961 | 1 724 | Effet faible, rien de dégradé |
+| La même, en fin de message utilisateur | 872 | 2 104 | 1 398 | Instable |
+| « 250 mots, une ligne par élément » | 1 109 | 2 087 | 621 | AR se mélange au français |
+| « 5 points maximum » | 266 | 969 | 220 | **Rejetée** : omet des pièces exigées, et ES a répondu en français |
+
+Les valeurs sont les longueurs médianes en caractères.
+
+- Avec ce modèle affiné, la longueur vient surtout des données d'entraînement : une consigne ne la change qu'à la marge, sauf à couper de l'information.
+- Le vrai levier est v5C (réponses cibles plus courtes, sans répéter les mêmes pièces pour chaque cas) ou un DPO qui préfère la réponse concise.
+- La consigne retenue garde aussi « ne recopie pas l'état du dossier ni le contexte ».
+
+**Test de bout en bout (`e2e_20261210_122509`).**
+- 14/14 réussies, 14/14 dans la bonne langue, 0 erreur jusqu'à 16 utilisateurs.
+- La réponse la plus longue passe de 2 170 à 1 065 caractères (de 10,5 s à 4,9 s). La médiane reste à 2,6 s.
+- Une réponse arabe a recopié des pseudo-consignes en boucle. Le détecteur de boucle l'a coupée à 431 caractères. Ce n'est pas reproduit en 30 tirages directs : c'est un cas rare, connu, à traiter par v5C/DPO.
+
+**Conformité AI Act art. 50 et retours utilisateurs.**
+- Mention permanente sous la saisie des trois chats (accueil, assistant, pack), en 4 langues : l'utilisateur échange avec une IA qui peut se tromper, et doit vérifier sur service-public.gouv.fr.
+- Badge « Réponse générée par IA » sous chaque réponse. Il remplace le badge « OpenAI », qui était faux depuis le passage au modèle local.
+- 👍/👎 sous chaque réponse enregistrée (assistant et pack). Un second clic retire la note.
+  - Route `POST /ai/feedback` : `message_id` et `rating` 1, -1 ou 0. Seul le propriétaire de la conversation peut noter, comme pour la reprendre.
+  - Colonnes `feedback` et `feedback_at` sur `ai.messages` (migration 0002) : même rétention de 30 jours et même effacement que la conversation.
+  - `message_id` est renvoyé par `/chat` et par l'événement `done` du stream.
+- Utilisation : les réponses 👎 deviennent la file de revue humaine et, une fois corrigées, des paires DPO (« préférée / rejetée »).
+
+### 2.2 quater Pré-vérification des pièces : OCR local et type reconnu (2026-12-10) : appliqué
+
+**Avant :** les scans et les photos n'étaient pas lus, car l'OCR passait par une API externe (Mistral), désactivée pour ne pas envoyer les pièces à un tiers. Seule la qualité de l'image était vérifiée. Le contrôle de type répondait « cohérent » tant qu'il ne voyait rien de contradictoire.
+
+**Maintenant :**
+- **OCR Tesseract 5.5 dans le conteneur ai-service** (fra + eng) ; l'image ne quitte pas le service. C'est le fournisseur par défaut (`OCR_PROVIDER=tesseract`) ; `mistral` reste possible avec un DPA, `off` désactive l'OCR.
+  - PDF scannés : 3 pages au plus, rendues à 300 dpi.
+  - Photos : agrandies à 2 400 px, lues en mode « texte épars » (psm 11). Sur la photo réelle d'un titre de séjour, on passe de 16 mots lus à 575, et la MRZ devient lisible.
+- **Reconnaissance positive du type :**
+  - Chaque libellé de pack attend un ou plusieurs types (carte d'identité, passeport, titre de séjour, visa, domicile, ressources, RIB, assurance maladie, acte de naissance, fiscal, travail).
+  - Le texte lu doit en porter les marques ; la MRZ compte comme preuve forte.
+  - S'il ressemble clairement à autre chose (au moins 2 marques), l'avertissement le nomme (« ressemble plutôt à un justificatif de domicile »).
+  - Sans aucune marque, le résultat est « inconnu », jamais « ok ».
+
+**Sur les 13 vrais documents** (compte de test, pack « Titre de séjour ») :
+
+| Pièce | Avant | Après |
+|---|---|---|
+| Carte d'identité (photo) | non lue | type reconnu (c'est un passeport, accepté pour ce libellé) |
+| Titre de séjour (photo) | non lue | type reconnu ; MRZ lue et valide ; **expiré le 13/07/2026** |
+| Justificatif de domicile (PDF scanné) | non lu | type reconnu ; **daté du 15/06/2026, plus de 3 mois** |
+| Visa, Justificatif de ressources | « cohérence apparente » | type reconnu |
+
+- Coût : environ 0,4 s par PDF scanné et 1,4 à 3,7 s par photo, sur CPU.
+
+**Dates de validité (suite, même jour).**
+- **Lecteur MRZ tolérant aux erreurs d'OCR :**
+  - il répare un caractère en trop ou manquant ;
+  - il corrige les confusions O/0, I/1, S/5… dans les champs qui ne contiennent que des chiffres ;
+  - il ne garde que la lecture dont les chiffres de contrôle sont valides : une MRZ falsifiée reste signalée.
+  - Il lit aussi les vignettes visa (MRV-A, MRV-B), qui n'ont pas de chiffre de contrôle final.
+- **Résultat sur la photo de la pièce d'identité :** la MRZ (45 caractères lus au lieu de 44) est maintenant lue et cohérente ; « valable jusqu'au 09/11/2027 ».
+- **Visa :** la pièce déposée est l'attestation ANEF de validation du VLS-TS. Elle ne contient pas la date de fin du visa. Le contrôle le dit maintenant et renvoie à la vignette visa du passeport, au lieu de « date non lue ».
+
 ### 2.3 Mesure honnête (pré-requis pour savoir si ça s'améliore)
 
 | # | Levier | Standard | Effort |

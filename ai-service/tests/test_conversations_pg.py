@@ -110,6 +110,27 @@ def test_streamed_answer_is_stored_whole(env):
     assert json.loads(other.split("data: ", 1)[1].split("\n", 1)[0])["conversation_id"] != conversation
 
 
+def test_feedback_only_by_the_owner(env):
+    client, _ = env
+    answer = chat(client, token("pg-fb")).json()
+    message_id = answer["message_id"]
+    rate = lambda headers, rating: client.post(
+        "/ai/feedback", json={"message_id": message_id, "rating": rating}, headers=headers
+    ).status_code
+    assert rate(token("pg-fb-other"), -1) == 404
+    assert rate(token(), -1) == 404
+    assert rate(token("pg-fb"), -1) == 204
+    assert sql(env, "select feedback from ai.messages where id = :id", id=message_id) == [(-1,)]
+    assert rate(token("pg-fb"), 0) == 204
+    assert sql(env, "select feedback, feedback_at from ai.messages where id = :id", id=message_id) == [(None, None)]
+    assert rate(token("pg-fb"), 2) == 422
+
+    # The stream names its stored answer too.
+    stream = client.post("/ai/chat/stream", json={"message": "q"}, headers=token("pg-fb")).text
+    done = json.loads(stream.rstrip().rsplit("data: ", 1)[1])
+    assert sql(env, "select role from ai.messages where id = :id", id=done["message_id"]) == [("assistant",)]
+
+
 def test_erasure_cascades_to_messages(env):
     client, _ = env
     mine = chat(client, token("pg-erase")).json()["conversation_id"]

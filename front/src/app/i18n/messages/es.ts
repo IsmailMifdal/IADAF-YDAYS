@@ -193,6 +193,16 @@ export const es: Messages = {
     rateLimited: "Has enviado muchos mensajes. Inténtalo de nuevo en unos minutos.",
   },
 
+  aiDisclosure: {
+    badge: "Respuesta generada por IA",
+    notice:
+      "Estás hablando con una inteligencia artificial. Puede equivocarse: comprueba la información importante en service-public.gouv.fr o con la administración correspondiente.",
+    useful: "Respuesta útil",
+    notUseful: "Respuesta no útil",
+    thanks: "Gracias por tu opinión",
+    failed: "Opinión no guardada",
+  },
+
   packChat: {
     placeholder: "Haz tu pregunta...",
     loading: "La IA está escribiendo su respuesta…",
@@ -499,8 +509,12 @@ export const es: Messages = {
     analysisFailed: "La revisión ha fallado. Inténtalo de nuevo en un instante.",
     toComplete: "Puntos por completar:",
     recommendations: "Recomendaciones:",
-    fallbackWelcome:
-      "¡Bienvenido! 🎉 Estoy aquí para acompañarte en tu trámite **{title}**.\n\n📋 **Documentos que preparar:**\n{docs}\n\n¡No dudes en hacerme tus preguntas, estoy aquí para ayudarte! 💬",
+    welcomeIntro: "¡Bienvenido! 🎉 Estoy aquí para acompañarte en tu trámite **{title}**.",
+    welcomeProvided: "✅ **Ya subidos ({count}/{total}):**",
+    welcomeMissing: "📋 **Todavía por preparar:**",
+    welcomeComplete:
+      "✅ Todos los documentos requeridos están subidos: pulsa «Revisar mi expediente» para la verificación previa.",
+    welcomeOutro: "¡No dudes en hacerme tus preguntas sobre este trámite! 💬",
     precheckLabel: "Verificación previa automática",
     reported: "— gracias, aviso enviado",
     reportWrong: "¿resultado erróneo?",

@@ -10,6 +10,10 @@ openai==1.109.1
 pydantic-settings>=2.4.0
 numpy<2.0
 Pillow==12.3.0
+# Local OCR of scans and photos (app/documents/ocr.py): the Tesseract binary
+# comes from the image, scanned PDFs are rendered to images with pdfium.
+pytesseract==0.3.13
+pypdfium2==5.15.2
 pypdf[crypto]==6.19.0
 PyJWT==2.15.1
 sqlalchemy==2.0.30

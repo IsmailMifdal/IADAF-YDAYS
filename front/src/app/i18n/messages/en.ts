@@ -190,6 +190,16 @@ export const en: Messages = {
     rateLimited: "You have sent a lot of messages. Please try again in a few minutes.",
   },
 
+  aiDisclosure: {
+    badge: "AI-generated answer",
+    notice:
+      "You are talking to an artificial intelligence. It can make mistakes: check important information on service-public.gouv.fr or with the office concerned.",
+    useful: "Helpful answer",
+    notUseful: "Unhelpful answer",
+    thanks: "Thanks for your feedback",
+    failed: "Feedback not saved",
+  },
+
   packChat: {
     placeholder: "Ask your question...",
     loading: "The AI is writing its answer…",
@@ -496,8 +506,12 @@ export const en: Messages = {
     analysisFailed: "The check failed. Please try again in a moment.",
     toComplete: "Points to complete:",
     recommendations: "Recommendations:",
-    fallbackWelcome:
-      "Welcome! 🎉 I'm here to help you with your **{title}** procedure.\n\n📋 **Documents to prepare:**\n{docs}\n\nFeel free to ask me your questions, I'm here to help! 💬",
+    welcomeIntro: "Welcome! 🎉 I'm here to help you with your **{title}** procedure.",
+    welcomeProvided: "✅ **Already uploaded ({count}/{total}):**",
+    welcomeMissing: "📋 **Still to prepare:**",
+    welcomeComplete:
+      "✅ Every required document is uploaded: run “Check my file” for the pre-check.",
+    welcomeOutro: "Feel free to ask me your questions about this procedure! 💬",
     precheckLabel: "Automatic pre-check",
     reported: "— thanks, reported",
     reportWrong: "wrong result?",

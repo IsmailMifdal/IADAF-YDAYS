@@ -190,6 +190,16 @@ export const ar: Messages = {
     rateLimited: "لقد أرسلت رسائل كثيرة. حاول مرة أخرى بعد بضع دقائق.",
   },
 
+  aiDisclosure: {
+    badge: "إجابة مولّدة بالذكاء الاصطناعي",
+    notice:
+      "أنت تتحدث مع ذكاء اصطناعي. قد يخطئ: تحقق من المعلومات المهمة على service-public.gouv.fr أو لدى الإدارة المعنية.",
+    useful: "إجابة مفيدة",
+    notUseful: "إجابة غير مفيدة",
+    thanks: "شكرًا على رأيك",
+    failed: "لم يتم حفظ رأيك",
+  },
+
   packChat: {
     placeholder: "اطرح سؤالك...",
     loading: "الذكاء الاصطناعي يكتب إجابته…",
@@ -490,8 +500,12 @@ export const ar: Messages = {
     analysisFailed: "فشل التحقق. حاول مرة أخرى بعد قليل.",
     toComplete: "نقاط يجب استكمالها:",
     recommendations: "توصيات:",
-    fallbackWelcome:
-      "أهلاً بك! 🎉 أنا هنا لمرافقتك في إجراء **{title}**.\n\n📋 **الوثائق المطلوب تحضيرها:**\n{docs}\n\nلا تتردد في طرح أسئلتك، أنا هنا لمساعدتك! 💬",
+    welcomeIntro: "أهلاً بك! 🎉 أنا هنا لمرافقتك في إجراء **{title}**.",
+    welcomeProvided: "✅ **تم رفعها ({count}/{total}):**",
+    welcomeMissing: "📋 **ما زال يجب تحضيره:**",
+    welcomeComplete:
+      "✅ تم رفع جميع الوثائق المطلوبة: اضغط على «التحقق من ملفي» لإجراء التحقق الأولي.",
+    welcomeOutro: "لا تتردد في طرح أسئلتك حول هذا الإجراء! 💬",
     precheckLabel: "التحقق الأولي الآلي",
     reported: "— شكرًا، تم الإبلاغ",
     reportWrong: "نتيجة خاطئة؟",

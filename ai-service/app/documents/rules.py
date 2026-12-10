@@ -47,7 +47,15 @@ def category(document_type: str) -> str:
     return "other"
 
 
-def identity_checks(mrz: Optional[MrzResult], dates: list[doc_text.FoundDate], today: date) -> list[Check]:
+# The ANEF certificate that a long-stay visa (VLS-TS) has been validated: it
+# proves the validation, not the visa's end date, printed on the visa sticker.
+_VISA_VALIDATION = ("attestation de validation", "validation de votre visa", "visa long sejour valant titre",
+                    "vls-ts")
+
+
+def identity_checks(
+    mrz: Optional[MrzResult], dates: list[doc_text.FoundDate], today: date, content_text: str = ""
+) -> list[Check]:
     checks: list[Check] = []
     expiry: Optional[date] = None
 
@@ -64,7 +72,13 @@ def identity_checks(mrz: Optional[MrzResult], dates: list[doc_text.FoundDate], t
         expiry = max(labelled) if labelled else None
 
     if expiry is None:
-        checks.append(Check("expiry", "unknown", "Date de fin de validité non lue : vérifiez-la vous-même."))
+        blob = _norm(content_text)
+        if "validation" in blob and any(w in blob for w in _VISA_VALIDATION):
+            checks.append(Check("expiry", "unknown",
+                                "Attestation de validation du visa : elle ne porte pas la date de fin du visa. "
+                                "Vérifiez-la sur la vignette visa de votre passeport, ou déposez la vignette."))
+        else:
+            checks.append(Check("expiry", "unknown", "Date de fin de validité non lue : vérifiez-la vous-même."))
     elif expiry < today:
         checks.append(Check("expiry", "error",
                             f"Document expiré depuis le {expiry:%d/%m/%Y} : il sera refusé."))
@@ -127,25 +141,125 @@ def file_format_checks(filename: Optional[str], content_type: Optional[str] = No
                   f"Format « {suffix or 'inconnu'} » non accepté : utilisez PDF, JPEG, PNG ou WebP.")]
 
 
-def type_coherence_checks(document_type: str, content_text: str) -> List[Check]:
-    """Heuristic: uploaded label vs obvious wrong document signals in text."""
-    cat = category(document_type)
+# Kinds of document recognised in the text, with what is shown to the user and
+# the words (accent-free, lower case) that mark them. A word counts once.
+_KIND_NAMES = {
+    "identity_card": "une carte d'identité",
+    "passport": "un passeport",
+    "residence_permit": "un titre de séjour",
+    "visa": "un visa",
+    "address": "un justificatif de domicile",
+    "income": "un justificatif de ressources",
+    "bank": "un RIB",
+    "health": "une pièce d'assurance maladie",
+    "birth": "un acte de naissance",
+    "tax": "un document fiscal",
+    "work": "un contrat de travail ou un certificat de scolarité",
+}
+_KIND_SIGNALS = {
+    "identity_card": ("carte nationale d'identite", "carte d'identite", "identity card", "national identity",
+                      "carte nationale", "documento nacional de identidad", "idfra"),
+    "passport": ("passeport", "passport", "pasaporte"),
+    "residence_permit": ("titre de sejour", "residence permit", "carte de sejour", "carte de resident",
+                         "permis de sejour", "permiso de residencia"),
+    "visa": ("visa", "vls-ts", "long sejour"),
+    "address": ("quittance", "avis d'echeance", "attestation d'hebergement", "hebergement", "heberge",
+                "loyer", "facture", "electricite", "taxe d'habitation", "contrat de location", "bail"),
+    "income": ("bulletin de paie", "bulletin de salaire", "salaire", "net a payer", "releve de compte",
+               "solde", "revenus", "attestation de paiement", "france travail", "pole emploi", "bourse"),
+    "bank": ("iban", "bic", "releve d'identite bancaire", "titulaire du compte"),
+    "health": ("vitale", "ameli", "assurance maladie", "attestation de droits", "securite sociale", "cpam"),
+    "birth": ("acte de naissance", "extrait d'acte", "copie integrale", "birth certificate", "acta de nacimiento"),
+    "tax": ("avis d'imposition", "numero fiscal", "impots.gouv", "revenu fiscal de reference",
+            "finances publiques"),
+    "work": ("contrat de travail", "certificat de scolarite", "annee universitaire", "employeur"),
+}
+# What each pack label may hold; the first rule whose words are all in the
+# label wins. A label none matches (« Photo d'identité », « Situation
+# familiale »…) is not checked for type.
+_EXPECTED_KINDS = (
+    (("visa", "titre de sejour"), {"visa", "residence_permit"}),
+    (("passeport", "carte d'identite"), {"passport", "identity_card"}),
+    (("passeport",), {"passport"}),
+    (("carte d'identite",), {"identity_card", "passport", "residence_permit"}),
+    (("piece d'identite",), {"identity_card", "passport", "residence_permit"}),
+    (("titre de sejour",), {"residence_permit"}),
+    (("carte de resident",), {"residence_permit"}),
+    (("visa",), {"visa", "residence_permit"}),
+    (("domicile",), {"address"}),
+    (("attestation de loyer",), {"address"}),
+    (("contrat de location",), {"address"}),
+    (("ressources",), {"income", "tax"}),
+    (("revenus",), {"income", "tax"}),
+    (("numero fiscal",), {"tax"}),
+    (("rib",), {"bank"}),
+    (("releve d'identite bancaire",), {"bank"}),
+    (("assurance maladie",), {"health"}),
+    (("securite sociale",), {"health"}),
+    (("acte de naissance",), {"birth"}),
+    (("contrat de travail",), {"work"}),
+)
+# A competing kind is named only on clear evidence, not on one stray word.
+_OTHER_KIND_MIN_SIGNALS = 2
+
+
+def _expected_kinds(document_type: str) -> Optional[set]:
+    label = _norm(document_type)
+    for words, kinds in _EXPECTED_KINDS:
+        if all(word in label for word in words):
+            return kinds
+    return None
+
+
+def recognise_kinds(content_text: str, mrz_code: Optional[str] = None) -> dict:
+    """Kinds of document the text shows, each with its number of signals."""
+    blob = " ".join(_norm(content_text or "").split())
+    scores = {kind: sum(word in blob for word in words) for kind, words in _KIND_SIGNALS.items()}
+    # A machine-readable zone is the strongest signal there is (ICAO 9303).
+    if mrz_code:
+        code = mrz_code.upper()
+        if code.startswith("P"):
+            scores["passport"] += 3
+        elif code.startswith("V"):
+            scores["visa"] += 3
+        else:
+            # Cards (TD1/TD2): the code does not tell an identity card from a
+            # residence permit (I, ID, IR, AR, MD… vary by issuing state).
+            scores["identity_card"] += 3
+            scores["residence_permit"] += 3
+    return {kind: score for kind, score in scores.items() if score}
+
+
+def type_coherence_checks(
+    document_type: str, content_text: str, mrz_code: Optional[str] = None
+) -> List[Check]:
+    """Does what was read look like the document the user said it is?"""
     blob = _norm(content_text or "")
-    if not blob:
+    if not blob.strip():
         return [Check("type_coherence", "unknown", "Contenu texte insuffisant pour vérifier le type de pièce.")]
 
-    if cat == "address" and any(w in blob for w in ("vitale", "ameli", "securite sociale")):
+    # Clear mismatch: a health document filed as a proof of address.
+    if category(document_type) == "address" and any(w in blob for w in ("vitale", "ameli", "securite sociale")):
         if not any(w in blob for w in ("loyer", "quittance", "edf", "engie", "facture", "domicile", "heberg")):
             return [Check("type_coherence", "error",
                           "Le contenu ressemble à une pièce santé, pas à un justificatif de domicile.")]
-    if cat == "bank" and "iban" not in blob and "fr76" not in blob.replace(" ", ""):
-        if any(w in blob for w in ("passeport", "mrz", "republique francaise")):
-            return [Check("type_coherence", "warning",
-                          "Le fichier ne semble pas contenir d'IBAN : vérifiez que c'est bien un RIB.")]
-    if cat == "identity" and any(w in blob for w in ("quittance de loyer", "facture d'electricite")):
+
+    expected = _expected_kinds(document_type)
+    if expected is None:
+        return [Check("type_coherence", "ok", "Cohérence apparente entre le type déclaré et le contenu lu.")]
+
+    found = recognise_kinds(content_text, mrz_code)
+    matching = sorted((kind for kind in expected if kind in found), key=lambda k: -found[k])
+    if matching:
+        return [Check("type_coherence", "ok",
+                      f"Type de pièce reconnu : le contenu correspond à {_KIND_NAMES[matching[0]]}.")]
+    others = sorted(found.items(), key=lambda item: -item[1])
+    if others and others[0][1] >= _OTHER_KIND_MIN_SIGNALS:
         return [Check("type_coherence", "warning",
-                      "Le contenu évoque un justificatif de domicile plutôt qu'une pièce d'identité.")]
-    return [Check("type_coherence", "ok", "Cohérence apparente entre le type déclaré et le contenu lu.")]
+                      f"Le contenu ressemble plutôt à {_KIND_NAMES[others[0][0]]} : "
+                      f"vérifiez que vous avez déposé la bonne pièce.")]
+    return [Check("type_coherence", "unknown",
+                  "Type de pièce non reconnu dans le texte lu : vérifiez vous-même que c'est la bonne pièce.")]
 
 
 # 14 digits, written either solid or grouped 3-3-3-5 as on invoices and Kbis.

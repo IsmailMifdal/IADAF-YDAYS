@@ -140,7 +140,7 @@ class ChatService:
         else:
             answer = skill_result.get("response") or ""
 
-        self._add_answer(session, conversation, answer)
+        message_id = self._add_answer(session, conversation, answer)
         await session.commit()
 
         logger.debug(
@@ -153,6 +153,7 @@ class ChatService:
             "sources": sources,
             "skill": skill_result.get("skill"),
             "dossier_state": skill_result.get("dossier_state"),
+            "message_id": message_id,
         }
 
     async def chat_stream(
@@ -196,10 +197,11 @@ class ChatService:
             )
             if not skill_result.get("needs_llm"):
                 answer = skill_result.get("response") or ""
-                self._add_answer(session, conversation, answer)
+                message_id = self._add_answer(session, conversation, answer)
                 await session.commit()
                 yield "token", {"text": answer}
                 yield "done", {
+                    "message_id": message_id,
                     "sources": [],
                     "skill": skill_result.get("skill"),
                     "dossier_state": skill_result.get("dossier_state"),
@@ -209,10 +211,11 @@ class ChatService:
             faq = _faq_answer(message, lang, skill_result)
             if faq:
                 # Same answer as chat(): the two routes must not disagree.
-                self._add_answer(session, conversation, faq)
+                message_id = self._add_answer(session, conversation, faq)
                 await session.commit()
                 yield "token", {"text": faq}
                 yield "done", {
+                    "message_id": message_id,
                     "sources": [FAQ_SOURCE],
                     "skill": skill_result.get("skill"),
                     "dossier_state": skill_result.get("dossier_state"),
@@ -232,10 +235,11 @@ class ChatService:
                 yield "error", {"message": STREAM_ERROR_MESSAGE}
                 return
 
-            self._add_answer(session, conversation, "".join(pieces))
+            message_id = self._add_answer(session, conversation, "".join(pieces))
             await session.commit()
             logger.debug(f"Chat stream — conversation={conversation.id} sources={sources}")
             yield "done", {
+                "message_id": message_id,
                 "sources": sources,
                 "skill": skill_result.get("skill"),
                 "dossier_state": skill_result.get("dossier_state"),
@@ -271,16 +275,47 @@ class ChatService:
         return conversation
 
     @staticmethod
-    def _add_answer(session: AsyncSession, conversation: Conversation, answer: str) -> None:
+    def _add_answer(session: AsyncSession, conversation: Conversation, answer: str) -> str:
+        """Store *answer*; return its id (what the user rates it by)."""
         conversation.updated_at = func.now()
+        message_id = str(uuid.uuid4())
         session.add(
             Message(
-                id=str(uuid.uuid4()),
+                id=message_id,
                 conversation_id=conversation.id,
                 role="assistant",
                 content=answer,
             )
         )
+        return message_id
+
+    async def rate_answer(
+        self, session: AsyncSession, message_id: str, rating: int, user_id: Optional[str]
+    ) -> bool:
+        """Record *rating* (1, -1; 0 withdraws it) on the caller's answer.
+
+        Only the conversation's owner may rate it, as only they may resume it;
+        ``False`` when there is no such answer for this caller.
+        """
+        result = await session.execute(
+            select(Message)
+            .join(Conversation, Message.conversation_id == Conversation.id)
+            .where(Message.id == message_id, Message.role == "assistant")
+            .where(
+                Conversation.user_id == user_id
+                if user_id is not None
+                else Conversation.user_id.is_(None)
+            )
+        )
+        message = result.scalar_one_or_none()
+        if message is None:
+            return False
+        message.feedback = rating or None
+        message.feedback_at = func.now() if rating else None
+        await session.commit()
+        # Counted, never the text: the content stays in the conversation.
+        logger.info(f"Answer feedback — rating={rating}")
+        return True
 
     @staticmethod
     async def _get_or_create_conversation(

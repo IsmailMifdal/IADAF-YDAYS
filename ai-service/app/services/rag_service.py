@@ -15,6 +15,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 from loguru import logger
 
 from app.core.config import settings
+from app.services.bm25 import BM25, rrf
 from app.services.llm_service import llm_service
 
 # ---------------------------------------------------------------------------
@@ -23,12 +24,31 @@ from app.services.llm_service import llm_service
 
 _DATA_DIR = Path(__file__).parent.parent / "data" / "knowledge_base"
 _VECTORSTORE_DIR = Path(settings.chroma_persist_dir)
-_EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+# Chosen on ml/eval/bench_retrieval.py (2026-12-10, 186 questions, corpus
+# without the gold-derived patches): share of expected keywords in the
+# context sent to the model — MiniLM-L12 + lexical boosts (before) 0.43,
+# BM25 alone 0.47, e5-small hybrid 0.53, bge-m3 hybrid 0.56.
+_EMBEDDING_MODEL = "BAAI/bge-m3"
+# Instruction prefixes some embedders expect (e5: "query: " / "passage: ").
+_QUERY_PREFIX = ""
+_PASSAGE_PREFIX = ""
+# Optional cross-encoder re-scoring the fused candidates (None: off).
+_RERANKER_MODEL: Optional[str] = None
+_RERANK_CANDIDATES = 30
 _COLLECTION = "iadaf_knowledge"
 # Part of the fingerprint: changing how the index is built (LangChain → direct
-# ChromaDB) must rebuild it, even with the same files and model.
-_INDEX_FORMAT = "chromadb-direct-hybrid-2"
-_TOP_K = 8
+# ChromaDB, passage prefix…) must rebuild it, even with the same files and model.
+_INDEX_FORMAT = f"chromadb-direct-hybrid-3|{_PASSAGE_PREFIX}"
+# Context sent to the model, in characters. Measured on the same benchmark
+# (bge-m3 hybrid): 4,500 → 0.558, 6,000 → 0.624, 8,000 → 0.656, 10,000 →
+# 0.682 with the metadata lines below removed; the gain flattens past 8,000,
+# and each extra 1,000 characters is ~270 more tokens of prefill per question.
+_CONTEXT_CHARS = 8000
+# Lines that cost context and carry no fact: the publisher's attribution
+# (the official link stays), tags.
+_CONTEXT_NOISE = ("source:", "tags:")
+# Enough candidates for the budget to be the limit, not the count.
+_TOP_K = 14
 _RETRIEVE_POOL = 40
 # Below ChromaDB's maximum batch size.
 _BATCH = 500
@@ -158,6 +178,15 @@ _LANGUAGE_RULE = {
     ),
 }
 
+# Answers were often 300+ words (median 2.6 s, some 10 s at ~55 tok/s) for
+# questions a short list answers. Every 100 tokens saved is ~1.8 s less.
+_LENGTH_RULE = {
+    "FR": "Sois concis : 80 à 200 mots, ou une courte liste. Ne recopie pas l'état du dossier ni le contexte.",
+    "EN": "Be concise: 80 to 200 words, or a short list. Do not copy the dossier state or the context.",
+    "AR": "كن موجزاً: من 80 إلى 200 كلمة أو قائمة قصيرة. لا تنسخ حالة الملف ولا السياق.",
+    "ES": "Sé conciso: de 80 a 200 palabras, o una lista corta. No copies el estado del expediente ni el contexto.",
+}
+
 # Also first in the system message: with the rule at the end only, Arabic
 # questions still got « أجب بالفرنسية » (« answer in French ») and a French
 # answer 3 times in 9; with this line first, 9/9 in Arabic (EN, ES kept).
@@ -215,7 +244,6 @@ class Passage(NamedTuple):
     title: str
 
 
-_TOKEN_RE = r"[^\W_]{2,}"  # letters/digits of any script (é, ñ, arabic…)
 
 
 def _mentions(key: str, text: str) -> bool:
@@ -226,6 +254,16 @@ def _mentions(key: str, text: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(key)}{end}", text) is not None
 
 
+def _compact_passage(text: str) -> str:
+    """*text* without its metadata lines (see ``_CONTEXT_NOISE``)."""
+    return "\n".join(line for line in text.split("\n") if not line.startswith(_CONTEXT_NOISE))
+
+
+def _compact(text: str) -> str:
+    """Lowercase letters and digits only: « VLS-TS ? » == « vlsts »."""
+    return re.sub(r"[^\w]+", "", (text or "").lower(), flags=re.UNICODE)
+
+
 class RAGService:
     """Retrieval over the knowledge base: sentence-transformers embeddings in
     ChromaDB, used directly (no LangChain in between)."""
@@ -233,6 +271,12 @@ class RAGService:
     def __init__(self) -> None:
         self._embedder = None
         self._collection = None
+        self._reranker = None
+        # Every indexed passage, by its position in the index (id "kb-N"),
+        # and the BM25 index over them: built at startup from the vector
+        # store, so lexical and dense search see the same passages.
+        self._passages: List[Passage] = []
+        self._bm25: Optional[BM25] = None
 
     # ------------------------------------------------------------------
     # Initialisation
@@ -247,21 +291,43 @@ class RAGService:
         try:
             self._setup_embeddings()
             self._setup_vectorstore()
+            self._setup_lexical()
             logger.info("RAG service initialised successfully.")
         except Exception as exc:  # noqa: BLE001
             logger.error(f"RAG service initialisation failed: {exc}")
 
     def _setup_embeddings(self) -> None:
         """Load multilingual sentence-transformer embeddings."""
+        import torch  # type: ignore
         from sentence_transformers import SentenceTransformer  # type: ignore
 
+        torch.set_num_threads(max(1, settings.rag_torch_threads))
         self._embedder = SentenceTransformer(_EMBEDDING_MODEL, device="cpu")
-        logger.info("Embeddings model loaded.")
+        logger.info(f"Embeddings model loaded: {_EMBEDDING_MODEL}.")
+        if _RERANKER_MODEL:
+            from sentence_transformers import CrossEncoder  # type: ignore
 
-    def _embed(self, texts: List[str]) -> List[List[float]]:
+            self._reranker = CrossEncoder(_RERANKER_MODEL, device="cpu", max_length=512)
+            logger.info(f"Reranker loaded: {_RERANKER_MODEL}.")
+
+    def _embed(self, texts: List[str], prefix: str = _PASSAGE_PREFIX) -> List[List[float]]:
         # Normalised: the vector store's default (L2) distance then ranks
         # exactly as cosine similarity would.
-        return self._embedder.encode(texts, normalize_embeddings=True).tolist()
+        return self._embedder.encode([prefix + t for t in texts], normalize_embeddings=True).tolist()
+
+    def _setup_lexical(self) -> None:
+        """Passages in index order and the BM25 index over them."""
+        stored = self._collection.get(include=["documents", "metadatas"])
+        rows = sorted(
+            zip(stored["ids"], stored["documents"], stored["metadatas"]),
+            key=lambda row: int(row[0].split("-")[-1]),
+        )
+        self._passages = [
+            Passage(text=text, source=(meta or {}).get("source", ""), title=(meta or {}).get("title", ""))
+            for _, text, meta in rows
+        ]
+        self._bm25 = BM25([f"{p.title}\n{p.text}" for p in self._passages])
+        logger.info(f"BM25 index ready — {len(self._bm25)} passages.")
 
     def _setup_vectorstore(self) -> None:
         """Load or create the ChromaDB collection, (re)indexing if needed."""
@@ -284,13 +350,16 @@ class RAGService:
         is_empty = self._collection.count() == 0
 
         if is_empty or indexed != current:
-            if is_empty:
-                logger.info("Vector store is empty — indexing knowledge base…")
-            else:
-                logger.info("Knowledge base changed since last indexing — rebuilding the index…")
-                stale = self._collection.get(include=[])["ids"]
-                for start in range(0, len(stale), _BATCH):
-                    self._collection.delete(ids=stale[start:start + _BATCH])
+            logger.info(
+                "Vector store is empty — indexing knowledge base…" if is_empty
+                else "Knowledge base changed since last indexing — rebuilding the index…"
+            )
+            # Always a new collection, even an empty one: a collection keeps
+            # the vector size it was first given, so moving to another
+            # embedding model (384 → 1024 dimensions) failed — and an index
+            # emptied by such a failure stayed at the old size.
+            client.delete_collection(_COLLECTION)
+            self._collection = client.get_or_create_collection(_COLLECTION, embedding_function=None)
             self._index_knowledge_base()
             fingerprint_file.write_text(current)
 
@@ -349,45 +418,38 @@ class RAGService:
         return passages
 
     def _retrieve(self, question: str) -> List[Passage]:
-        """Dense Chroma pool + lexical/title/digit boost (hybrid light)."""
-        n = min(max(_RETRIEVE_POOL, _TOP_K), max(self._collection.count(), 1))
+        """Hybrid search: BM25 and dense, fused by Reciprocal Rank Fusion.
+
+        Before, the lexical score only re-sorted the 40 dense hits: a passage
+        the dense search missed (an exact CERFA number, an acronym) was never
+        found. Now both searches cover the whole corpus. A question that is
+        exactly a curated entry's title still comes first. An optional
+        cross-encoder then re-scores the fused candidates.
+        """
+        count = len(self._passages)
+        n = min(max(_RETRIEVE_POOL, _TOP_K), max(count, 1))
         result = self._collection.query(
-            query_embeddings=self._embed([question]),
+            query_embeddings=self._embed([question], prefix=_QUERY_PREFIX),
             n_results=n,
-            include=["documents", "metadatas"],
+            include=[],
         )
-        docs = result["documents"][0] if result["documents"] else []
-        metas = result["metadatas"][0] if result["metadatas"] else []
-        q_low = (question or "").lower().strip()
-        q_compact = re.sub(r"[^\w]+", "", q_low, flags=re.UNICODE)
-        q_toks = set(re.findall(_TOKEN_RE, q_low))
-        digits = re.findall(r"\d{2,5}", q_low)
-        scored: List[Tuple[float, Passage]] = []
-        for rank, (text, meta) in enumerate(zip(docs, metas)):
-            title = meta.get("title", "") if meta else ""
-            source = meta.get("source", "") if meta else ""
-            hay = f"{title}\n{text}".lower()
-            # RRF-ish prior from dense rank
-            score = 1.0 / (60 + rank + 1)
-            title_l = (title or "").lower().strip()
-            if title_l and (title_l == q_low or re.sub(r"[^\w]+", "", title_l) == q_compact):
-                score += 2.5
-            elif title_l and (title_l in q_low or q_low in title_l):
-                score += 1.2
-            for key in _GLOSSARY_SNIPPETS:
-                if _mentions(key, q_low) and _mentions(key, hay):
-                    score += 0.2
-            for dig in digits:
-                if dig in hay:
-                    score += 0.9
-            hay_toks = set(re.findall(_TOKEN_RE, hay))
-            if q_toks and hay_toks:
-                score += 0.35 * (len(q_toks & hay_toks) / max(len(q_toks), 1))
-            if "quality_v3" in source or source.endswith("patches.json"):
-                score += 0.15
-            scored.append((score, Passage(text=text, source=source, title=title)))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [p for _, p in scored[:_TOP_K]]
+        dense = [int(i.split("-")[-1]) for i in (result["ids"][0] if result["ids"] else [])]
+        lexical = [i for i, _ in self._bm25.search(question, n)] if self._bm25 else []
+        order = [i for i in rrf([lexical, dense]) if i < count]
+
+        # An exact match with a curated question / title is the strongest
+        # signal there is: pin it first.
+        q_norm = _compact(question)
+        pinned = [i for i in order if q_norm and _compact(self._passages[i].title) == q_norm]
+        rest = [i for i in order if i not in pinned]
+
+        if self._reranker is not None and len(rest) > 1:
+            head = rest[:_RERANK_CANDIDATES]
+            scores = self._reranker.predict([(question, self._passages[i].text[:2000]) for i in head])
+            ranked = [i for _, i in sorted(zip(scores, head), key=lambda pair: pair[0], reverse=True)]
+            rest = ranked + rest[_RERANK_CANDIDATES:]
+
+        return [self._passages[i] for i in (pinned + rest)[:_TOP_K]]
 
     @staticmethod
     def _glossary_for(question: str) -> str:
@@ -421,7 +483,7 @@ class RAGService:
         the model.
         """
         passages: List[Passage] = []
-        if self._collection is not None and self._embedder is not None:
+        if self._collection is not None and self._embedder is not None and self._passages:
             try:
                 # Embedding the question is CPU-bound: off the event loop.
                 passages = await asyncio.to_thread(self._retrieve, retrieval_query or question)
@@ -429,19 +491,21 @@ class RAGService:
                 logger.error(f"RAG retrieval error: {type(exc).__name__}")
         else:
             logger.warning("RAG index unavailable: answering without sources.")
-        # Cap context so prompt + generation fit a slot (~8k) with margin.
+        # Passages in relevance order until the budget is spent (prompt +
+        # answer stay far below the 8k slot: ~2.1k tokens of context).
         blocks: List[str] = []
+        used: List[Passage] = []
         size = 0
-        max_chars = 4500
         for passage in passages:
-            block = passage.text
-            if size + len(block) > max_chars and blocks:
+            block = _compact_passage(passage.text)
+            if size + len(block) > _CONTEXT_CHARS and blocks:
                 break
             blocks.append(block)
+            used.append(passage)
             size += len(block)
         context = "\n\n---\n\n".join(blocks) or "(aucune source disponible)"
-        # Ordered by relevance, without duplicates.
-        sources = list(dict.fromkeys(passage.source for passage in passages if passage.source))
+        # The sources actually shown to the model, by relevance, without duplicates.
+        sources = list(dict.fromkeys(passage.source for passage in used if passage.source))
         lang = language.upper() if language.upper() in _SYSTEM_PROMPT_TEMPLATE else "FR"
         template = _SYSTEM_PROMPT_TEMPLATE[lang]
         glossary = self._glossary_for(retrieval_query or question)
@@ -455,6 +519,7 @@ class RAGService:
                     _LANGUAGE_FIRST[lang],
                     rules.format(context=context, glossary=glossary),
                     _LANGUAGE_RULE[lang],
+                    _LENGTH_RULE[lang],
                     dossier_state,
                 ) if part
             )},
@@ -479,8 +544,10 @@ class RAGService:
 
     @property
     def is_ready(self) -> bool:
-        """Return True when the vector store is available."""
-        return self._collection is not None
+        """True once the whole index is usable: embedder, vector store and the
+        passages behind BM25. The collection alone was not enough: a failed
+        reindex left it set, and the service reported ready with no RAG."""
+        return self._collection is not None and self._embedder is not None and bool(self._passages)
 
 
 # Module-level singleton

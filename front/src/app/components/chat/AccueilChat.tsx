@@ -8,6 +8,7 @@ import Link from "next/link";
 import { api, ApiError, ChatStreamError } from "../../lib/api";
 import { useLanguage, type LangCode } from "../../context/LanguageContext";
 import LanguageSelector from "../ui/LanguageSelector";
+import { AiNotice } from "./AiDisclosure";
 import { packs } from "../../(app)/packs/packsData";
 
 type ChatMessage = {
@@ -427,6 +428,7 @@ export default function AccueilChat() {
                   <Send className="w-4 h-4" />
                 </button>
               </div>
+              <AiNotice className="mt-2" />
             </div>
           )}
         </div>

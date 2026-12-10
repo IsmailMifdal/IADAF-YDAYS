@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 
-_MRZ_CHARS = re.compile(r"^[A-Z0-9<]+$")
 
 
 @dataclass(frozen=True)
@@ -53,53 +52,107 @@ def _expiry(yymmdd: str) -> Optional[date]:
         return None
 
 
+_LINE_CHARS = re.compile(r"[^A-Z0-9<]")
+# What OCR reads in place of a digit, in fields that can only hold digits
+# (dates, check digits). Never applied to names or document numbers.
+_AS_DIGIT = str.maketrans({"O": "0", "Q": "0", "D": "0", "U": "0", "I": "1", "L": "1",
+                           "Z": "2", "S": "5", "G": "6", "B": "8", "<": "0"})
+_WIDTHS = (30, 36, 44)
+
+
+def _clean(raw: str) -> str:
+    """A text line as MRZ characters: upper case, no spaces, « read as <."""
+    line = raw.upper().replace("«", "<").replace(" ", "")
+    return _LINE_CHARS.sub("", line)
+
+
 def _candidate_lines(text: str) -> list[str]:
     lines = []
-    for raw in text.upper().splitlines():
-        line = raw.replace(" ", "").replace("«", "<").strip()
-        if len(line) in (30, 36, 44) and "<" in line and _MRZ_CHARS.match(line):
+    for raw in text.splitlines():
+        line = _clean(raw)
+        # One character more or less than a real width: OCR adds a stray
+        # mark or drops a filler; _fits() repairs it.
+        if "<" in line and any(abs(len(line) - width) <= 1 for width in _WIDTHS):
             lines.append(line)
     return lines
 
 
+def _fits(line: str, width: int) -> list[str]:
+    """``line`` brought to ``width``: as is, one character dropped, or one filler added."""
+    if len(line) == width:
+        return [line]
+    if len(line) == width + 1:
+        return list(dict.fromkeys(line[:i] + line[i + 1:] for i in range(len(line))))
+    if len(line) == width - 1:
+        return [line + "<"]
+    return []
+
+
+def _digits(line: str, *spans: tuple) -> str:
+    """``line`` with OCR look-alikes turned into digits inside ``spans``."""
+    chars = list(line)
+    for start, end in spans:
+        for i in range(start, min(end, len(chars))):
+            chars[i] = chars[i].translate(_AS_DIGIT)
+    return "".join(chars)
+
+
+def _read_td1(l1: str, l2: str) -> MrzResult:
+    l1 = _digits(l1, (14, 15))
+    l2 = _digits(l2, (0, 7), (8, 15), (29, 30))
+    composite = l1[5:30] + l2[0:7] + l2[8:15] + l2[18:29]
+    valid = (_valid(l1[5:14], l1[14]) and _valid(l2[0:6], l2[6])
+             and _valid(l2[8:14], l2[14]) and _valid(composite, l2[29]))
+    return MrzResult("TD1", l1[0:2].rstrip("<"), valid, _expiry(l2[8:14]))
+
+
+def _read_two_lines(l1: str, l2: str) -> MrzResult:
+    """TD2 (36) and TD3 (44); visas (MRV-B, MRV-A) share their layout but
+    carry no composite check digit."""
+    width = len(l1)
+    code = l1[0:2].rstrip("<")
+    is_visa = code.startswith("V")
+    last = width - 1
+    l2 = _digits(l2, (9, 10), (13, 20), (21, 28), (last, width))
+    valid = _valid(l2[0:9], l2[9]) and _valid(l2[13:19], l2[19]) and _valid(l2[21:27], l2[27])
+    if width == 44 and not is_visa:
+        l2 = _digits(l2, (42, 43))
+        valid = valid and _valid(l2[28:42], l2[42]) and _valid(l2[0:10] + l2[13:20] + l2[21:43], l2[43])
+    elif width == 36 and not is_visa:
+        valid = valid and _valid(l2[0:10] + l2[13:20] + l2[21:35], l2[35])
+    fmt = ("MRV-A" if width == 44 else "MRV-B") if is_visa else ("TD3" if width == 44 else "TD2")
+    return MrzResult(fmt, code, valid, _expiry(l2[21:27]))
+
+
 def parse(text: str) -> Optional[MrzResult]:
-    """Find and parse an MRZ in ``text`` (OCR or PDF text), or return None."""
+    """Find and parse an MRZ in ``text`` (OCR or PDF text), or return None.
+
+    OCR often misreads one character of an MRZ. Every repair of the lines
+    is tried, and the reading whose check digits hold is kept; when none
+    does, the first one is returned, marked invalid.
+    """
     lines = _candidate_lines(text)
+    fallback: Optional[MrzResult] = None
 
     for i in range(len(lines)):
         # TD1: three lines of 30.
-        if i + 2 < len(lines) and all(len(l) == 30 for l in lines[i:i + 3]):
-            l1, l2 = lines[i], lines[i + 1]
-            composite = l1[5:30] + l2[0:7] + l2[8:15] + l2[18:29]
-            valid = (
-                _valid(l1[5:14], l1[14])
-                and _valid(l2[0:6], l2[6])
-                and _valid(l2[8:14], l2[14])
-                and _valid(composite, l2[29])
-            )
-            return MrzResult("TD1", l1[0:2].rstrip("<"), valid, _expiry(l2[8:14]))
+        if i + 2 < len(lines):
+            for l1 in _fits(lines[i], 30):
+                for l2 in _fits(lines[i + 1], 30):
+                    if not _fits(lines[i + 2], 30):
+                        continue
+                    result = _read_td1(l1, l2)
+                    if result.checks_valid:
+                        return result
+                    fallback = fallback or result
 
-        if i + 1 < len(lines) and len(lines[i]) == len(lines[i + 1]) and len(lines[i]) in (36, 44):
-            l1, l2 = lines[i], lines[i + 1]
-            width = len(l1)
-            if width == 44:  # TD3, passport
-                composite = l2[0:10] + l2[13:20] + l2[21:43]
-                valid = (
-                    _valid(l2[0:9], l2[9])
-                    and _valid(l2[13:19], l2[19])
-                    and _valid(l2[21:27], l2[27])
-                    and _valid(l2[28:42], l2[42])
-                    and _valid(composite, l2[43])
-                )
-                return MrzResult("TD3", l1[0:2].rstrip("<"), valid, _expiry(l2[21:27]))
-            # TD2
-            composite = l2[0:10] + l2[13:20] + l2[21:35]
-            valid = (
-                _valid(l2[0:9], l2[9])
-                and _valid(l2[13:19], l2[19])
-                and _valid(l2[21:27], l2[27])
-                and _valid(composite, l2[35])
-            )
-            return MrzResult("TD2", l1[0:2].rstrip("<"), valid, _expiry(l2[21:27]))
+        if i + 1 < len(lines):
+            for width in (36, 44):
+                for l1 in _fits(lines[i], width):
+                    for l2 in _fits(lines[i + 1], width):
+                        result = _read_two_lines(l1, l2)
+                        if result.checks_valid:
+                            return result
+                        fallback = fallback or result
 
-    return None
+    return fallback

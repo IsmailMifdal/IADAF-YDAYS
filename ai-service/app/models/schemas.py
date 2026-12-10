@@ -60,6 +60,16 @@ class ChatResponse(BaseModel):
     sources: List[str] = []
     skill: Optional[str] = None
     dossier_state: Optional[Dict[str, Any]] = None
+    # The stored answer, to rate it with POST /ai/feedback.
+    message_id: Optional[str] = None
+
+
+class FeedbackRequest(BaseModel):
+    """A user's rating of one assistant answer."""
+
+    message_id: str = Field(..., min_length=36, max_length=36)
+    # 1 = useful, -1 = not useful, 0 = withdraw the rating.
+    rating: Literal[1, -1, 0]
 
 
 # ---------------------------------------------------------------------------

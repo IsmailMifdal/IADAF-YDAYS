@@ -8,7 +8,6 @@ import {
   FileText,
   Loader2,
   MessageSquare,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -31,6 +30,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { fmt, type Messages } from "../../../i18n";
 import { precheckMessage } from "../../../lib/precheckMessages";
 import LanguageSelector from "../../../components/ui/LanguageSelector";
+import { AiAnswerFooter, AiNotice } from "../../../components/chat/AiDisclosure";
 
 const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_SIZE = MAX_DOCUMENT_BYTES;
@@ -107,6 +107,8 @@ function PrecheckResult({ analysis }: { analysis: DocumentAnalysis }) {
 type ChatMessage = {
   role: "ai" | "user";
   content: string;
+  /** A stored answer of the assistant, which the user can rate. */
+  messageId?: string;
 };
 
 /**
@@ -171,9 +173,7 @@ export default function PackWorkspace({
     setMessages([]);
     setConversationId(undefined);
   }
-  // No message yet means the welcome is still on its way.
-  const isWelcoming = messages.length === 0;
-  const isBusy = isLoading || isWelcoming;
+  const isBusy = isLoading;
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const dropInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -185,97 +185,27 @@ export default function PackWorkspace({
     if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
-  // Envoie un message de bienvenue contextuel au pack choisi, à l'ouverture
-  // puis à chaque changement de langue.
-  useEffect(() => {
-    // Une réponse arrivée après un changement de langue est ignorée.
-    let cancelled = false;
-
-    const docsList = pack.requiredDocuments
-      .map((d) => `- ${pack.documentLabels[d] ?? d}`)
-      .join("\n");
-
-    const langPrompts: Record<string, string> = {
-      fr: `CONTEXTE OBLIGATOIRE : L'utilisateur a choisi le pack "${pack.title}" — ${pack.shortDescription}
-Tu dois UNIQUEMENT parler de la démarche "${pack.title}". Ne parle JAMAIS d'une autre démarche.
-
-Génère un court message de bienvenue en français avec ce format EXACT :
-1. Une ligne d'accueil chaleureuse avec un emoji (max 1 phrase) qui mentionne la démarche "${pack.title}"
-2. Une ligne vide
-3. Le texte "📋 **Documents à préparer :**" suivi d'une liste à puces des documents suivants :
-${docsList}
-4. Une ligne vide
-5. Une phrase finale courte invitant à poser des questions sur cette démarche précise
-
-Règles : reste bref (max 8 lignes), tutoiement, positif. Réponds en français.`,
-      en: `MANDATORY CONTEXT: The user chose the pack "${pack.title}" — ${pack.shortDescription}
-You must ONLY talk about the "${pack.title}" procedure. NEVER mention another procedure.
-
-Generate a short welcome message in English with this EXACT format:
-1. A warm greeting line with an emoji (max 1 sentence) mentioning "${pack.title}"
-2. A blank line
-3. The text "📋 **Documents to prepare:**" followed by a bullet list of these documents:
-${docsList}
-4. A blank line
-5. A short closing sentence inviting questions about this specific procedure
-
-Rules: keep it brief (max 8 lines), friendly, positive. Respond in English.`,
-      ar: `السياق الإلزامي: اختار المستخدم باقة "${pack.title}" — ${pack.shortDescription}
-يجب أن تتحدث فقط عن إجراء "${pack.title}". لا تذكر أبدًا إجراءً آخر.
-
-أنشئ رسالة ترحيب قصيرة بالعربية بهذا التنسيق:
-1. سطر ترحيب دافئ مع إيموجي يذكر "${pack.title}"
-2. سطر فارغ
-3. النص "📋 **المستندات المطلوبة:**" متبوعًا بقائمة نقطية للمستندات التالية:
-${docsList}
-4. سطر فارغ
-5. جملة ختامية قصيرة تدعو لطرح الأسئلة
-
-أجب بالعربية.`,
-      es: `CONTEXTO OBLIGATORIO: El usuario eligió el pack "${pack.title}" — ${pack.shortDescription}
-Debes hablar ÚNICAMENTE del trámite "${pack.title}". NUNCA menciones otro trámite.
-
-Genera un mensaje de bienvenida corto en español con este formato EXACTO:
-1. Una línea de saludo cálida con un emoji (máx 1 frase) que mencione "${pack.title}"
-2. Una línea en blanco
-3. El texto "📋 **Documentos a preparar:**" seguido de una lista con viñetas:
-${docsList}
-4. Una línea en blanco
-5. Una frase final corta invitando a hacer preguntas sobre este trámite
-
-Reglas: breve (máx 8 líneas), informal, positivo. Responde en español.`,
-    };
-
-    const prompt = langPrompts[lang] || langPrompts.fr;
-
-    api
-      .chat({
-        message: prompt,
-        conversation_id: undefined,
-        language: lang,
-        pack_slug: pack.slug,
-        provided_documents: [],
-        skill: "qa",
-      })
-      .then((res) => {
-        if (cancelled) return;
-        setConversationId(res.conversation_id);
-        setMessages([{ role: "ai", content: res.response }]);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setMessages([
-          {
-            role: "ai",
-            content: fmt(t.fallbackWelcome, { title: pack.title, docs: docsList }),
-          },
-        ]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pack, lang, t]);
+  // Accueil construit à partir des pièces déposées, dans la langue choisie :
+  // exact (il suit les dépôts), instantané, et sans appel au modèle. Il était
+  // généré par le LLM à chaque ouverture, listait toutes les pièces comme « à
+  // préparer », même déjà déposées, et retardait l'accès au chat.
+  const welcome = useMemo(() => {
+    const list = (names: string[]) => names.map((d) => `- ${labelOf(d)}`).join("\n");
+    const provided = pack.requiredDocuments.filter((d) => bySlot[d]);
+    const missing = pack.requiredDocuments.filter((d) => !bySlot[d]);
+    return [
+      fmt(t.welcomeIntro, { title: pack.title }),
+      provided.length
+        ? `${fmt(t.welcomeProvided, { count: provided.length, total: pack.requiredDocuments.length })}\n${list(provided)}`
+        : "",
+      missing.length ? `${t.welcomeMissing}\n${list(missing)}` : t.welcomeComplete,
+      t.welcomeOutro,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    // labelOf ne dépend que de pack.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pack, bySlot, t]);
 
   const uploadedCount = documents.length;
 
@@ -418,6 +348,7 @@ Reglas: breve (máx 8 líneas), informal, positivo. Responde en español.`,
         showAnswer,
       );
       setConversationId(res.conversation_id);
+      setMessages((prev) => [...prev.slice(0, -1), { ...prev[prev.length - 1], messageId: res.message_id }]);
     } catch (error) {
       showAnswer(
         error instanceof ChatStreamError && error.partial
@@ -789,7 +720,7 @@ Reglas: breve (máx 8 líneas), informal, positivo. Responde en español.`,
                 </div>
 
                 <div className="flex-1 overflow-y-auto space-y-4 pe-1">
-                  {messages.map((message, index) => message.content === "" ? null : (
+                  {[{ role: "ai", content: welcome } as ChatMessage, ...messages].map((message, index) => message.content === "" ? null : (
                     <div
                       key={`${message.role}-${index}`}
                       className={`flex items-start gap-3 ${message.role === "user" ? "flex-row-reverse" : ""}`}
@@ -824,18 +755,14 @@ Reglas: breve (máx 8 líneas), informal, positivo. Responde en español.`,
                           </div>
                         )}
                         {message.role === "ai" && index > 0 && (
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] text-gray-400 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5 flex items-center gap-1">
-                              <Sparkles className="w-2.5 h-2.5" /> OpenAI
-                            </span>
-                          </div>
+                          <AiAnswerFooter messageId={message.messageId} />
                         )}
                       </div>
                     </div>
                   ))}
 
                   {/* Until the first words of the answer arrive. */}
-                  {(isWelcoming || (isLoading && messages[messages.length - 1]?.content === "")) && (
+                  {isLoading && messages[messages.length - 1]?.content === "" && (
                     <div className="flex items-start gap-3">
                       <div className="w-9 h-9 bg-gradient-to-br from-brand-600 to-indigo-700 rounded-xl flex items-center justify-center text-white shrink-0 shadow-md shadow-brand-200">
                         <Bot className="w-4 h-4" />
@@ -876,6 +803,7 @@ Reglas: breve (máx 8 líneas), informal, positivo. Responde en español.`,
                     <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
                   </button>
                 </div>
+                <AiNotice className="-mt-2" />
               </div>
             </aside>
           </div>

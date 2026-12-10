@@ -28,6 +28,7 @@ const PUBLIC_PATHS = new Set([
   "prefill",
   "chemins",
   "skills/run",
+  "feedback",
 ]);
 
 async function proxy(
@@ -42,7 +43,9 @@ async function proxy(
   const session = await auth();
   const userId = session?.user?.id;
 
-  // Every call but the health check costs an LLM request.
+  // Every call but the health check costs an LLM request. A rating does
+  // not, but stays counted: at most one per answer, and unthrottled it
+  // would be a free way to hammer the database.
   if (subpath !== "health") {
     const limit = await hitAll(
       userId

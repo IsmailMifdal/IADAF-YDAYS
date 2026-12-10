@@ -24,6 +24,8 @@ export type ChatResponse = {
   sources: string[];
   skill?: string;
   dossier_state?: Record<string, unknown>;
+  /** The stored answer, to rate it with `api.feedback`. */
+  message_id?: string;
 };
 
 export type TranslateRequest = {
@@ -105,6 +107,8 @@ export class ChatStreamError extends Error {
 export type ChatStreamResult = {
   conversation_id: string;
   sources: string[];
+  /** The stored answer, to rate it with `api.feedback`. */
+  message_id?: string;
 };
 
 /** How often the answer so far is handed over: re-rendering Markdown for every piece is wasted work. */
@@ -163,7 +167,11 @@ async function chatStream(
           timer ??= setTimeout(render, STREAM_RENDER_INTERVAL_MS);
         } else if (event.type === "done") {
           render();
-          return { conversation_id: conversationId, sources: (event.data.sources as string[]) ?? [] };
+          return {
+            conversation_id: conversationId,
+            sources: (event.data.sources as string[]) ?? [],
+            message_id: event.data.message_id ? String(event.data.message_id) : undefined,
+          };
         } else if (event.type === "error") {
           render();
           throw new ChatStreamError(String(event.data.message ?? ""), answer);
@@ -208,6 +216,16 @@ export const api = {
    * breaks off.
    */
   chatStream,
+
+  /** Rate an answer: 1 useful, -1 not, 0 withdraws the rating. */
+  async feedback(messageId: string, rating: 1 | -1 | 0) {
+    const res = await fetch("/api/ai/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message_id: messageId, rating }),
+    });
+    if (!res.ok) throw new ApiError(res.status, `API ${res.status}`);
+  },
 
   /** Translate text between supported languages. */
   translate(req: TranslateRequest) {

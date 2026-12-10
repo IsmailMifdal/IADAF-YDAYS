@@ -9,7 +9,7 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import Column, DateTime, ForeignKey, MetaData, String, Text, delete, func
+from sqlalchemy import Column, DateTime, ForeignKey, MetaData, SmallInteger, String, Text, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, relationship
 
@@ -65,6 +65,9 @@ class Message(Base):
     role = Column(String(20), nullable=False)  # 'user' | 'assistant'
     content = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    # The user's rating of an assistant answer: 1, -1, or NULL (not rated).
+    feedback = Column(SmallInteger, nullable=True)
+    feedback_at = Column(DateTime(timezone=True), nullable=True)
 
     conversation = relationship("Conversation", back_populates="messages")
 

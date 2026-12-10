@@ -84,12 +84,21 @@ def load_questions():
     return qs
 
 
-def context(passages, order):
+# Metadata lines that cost context and carry no fact for the answer.
+_NOISE = ("source:", "tags:")
+
+
+def compact(text: str) -> str:
+    return "\n".join(line for line in text.split("\n") if not line.startswith(_NOISE))
+
+
+def context(passages, order, budget=None, squeeze=False):
     """The context prepare() would build from passages in this order."""
+    budget = budget or MAX_CHARS
     blocks, size = [], 0
     for i in order:
-        text = passages[i].text
-        if size + len(text) > MAX_CHARS and blocks:
+        text = compact(passages[i].text) if squeeze else passages[i].text
+        if size + len(text) > budget and blocks:
             break
         blocks.append(text)
         size += len(text)
@@ -167,7 +176,14 @@ def main():
     ap.add_argument("--corpora", default="honest")
     ap.add_argument("--rerank-with", default="e5-base,bge-m3", help="embedders whose hybrid gets the rerankers")
     ap.add_argument("--out", default="/out/bench_retrieval.json")
+    ap.add_argument("--threads", type=int, default=4,
+                    help="torch CPU threads; the default (all cores) made one query 50x slower")
+    ap.add_argument("--only", default="", help="comma list of pipeline names to run (default: all)")
+    ap.add_argument("--budgets", default="", help="extra context budgets in chars, e.g. 6000,8000")
     a = ap.parse_args()
+    import torch
+
+    torch.set_num_threads(a.threads)
     questions = load_questions()
     print(f"{len(questions)} questions", flush=True)
     results = {}
@@ -197,19 +213,34 @@ def main():
                     scores = m.predict([(q, passages[i].text[:2000]) for i in cand], batch_size=16)
                     return [cand[j] for j in np.argsort(-np.asarray(scores))]
                 pipelines[f"{key}/hybrid+{rk}"] = rr
+        only = [x for x in a.only.split(",") if x]
         for name, fn in pipelines.items():
+            if only and name not in only:
+                continue
             per_set, times = {}, []
             for item in questions:
                 t0 = time.perf_counter()
                 order = list(fn(item["q"]))
                 times.append(time.perf_counter() - t0)
                 ctx = recall(context(passages, order), item["kw"])
+                for budget in [int(b) for b in a.budgets.split(",") if b]:
+                    for squeeze in (False, True):
+                        key = f"ctx_{budget}{'_compact' if squeeze else ''}"
+                        per_set.setdefault("_variants", {}).setdefault(key, []).append(
+                            recall(context(passages, order, budget, squeeze), item["kw"]))
+                if a.budgets:
+                    per_set.setdefault("_variants", {}).setdefault("ctx_4500_compact", []).append(
+                        recall(context(passages, order, MAX_CHARS, True), item["kw"]))
                 top = recall("\n".join(passages[i].text for i in order[:TOP_K]), item["kw"])
                 s = per_set.setdefault(item["set"], {"ctx": [], "top8": []})
                 s["ctx"].append(ctx)
                 s["top8"].append(top)
+            variants = per_set.pop("_variants", {})
             row = {k: {"n": len(v["ctx"]), "ctx": round(statistics.mean(v["ctx"]), 3), "top8": round(statistics.mean(v["top8"]), 3)}
                    for k, v in sorted(per_set.items())}
+            for key, values in sorted(variants.items()):
+                row[key] = round(statistics.mean(values), 3)
+                print(f"    {name:28s} {key:20s} ALL={row[key]:.3f}", flush=True)
             allc = [x for v in per_set.values() for x in v["ctx"]]
             row["ALL"] = {"ctx": round(statistics.mean(allc), 3)}
             # Query encoding is cached across pipelines of one embedder: add

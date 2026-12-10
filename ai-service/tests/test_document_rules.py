@@ -5,6 +5,7 @@ import io
 from datetime import date
 
 import numpy as np
+import pytest
 from PIL import Image
 
 from app.documents import analyzer, rules
@@ -225,3 +226,117 @@ def test_an_image_beyond_the_pixel_cap_is_refused_before_decoding(monkeypatch):
     Image.new("RGB", (800, 800), "white").save(buffer, format="PNG")
     monkeypatch.setattr(quality, "MAX_PIXELS", 100_000)
     assert quality.measure(buffer.getvalue()).readable is False
+
+
+# ---------------------------------------------------------------------------
+# Document type recognition
+# ---------------------------------------------------------------------------
+
+
+def status_of(label, text, mrz_code=None):
+    check = rules.type_coherence_checks(label, text, mrz_code)[0]
+    return check.status, check.message
+
+
+def test_type_recognised_from_its_own_words():
+    assert status_of("Carte d'identité", "REPUBLIQUE FRANCAISE CARTE NATIONALE D'IDENTITE")[0] == "ok"
+    assert status_of("Titre de séjour", "Titre de séjour - Residence permit")[0] == "ok"
+    assert status_of("Justificatif de domicile", "Avis d'échéance — loyer du mois de mai")[0] == "ok"
+    assert status_of("Justificatif de ressources", "Relevé de compte — solde créditeur")[0] == "ok"
+    assert status_of("Acte de naissance", "Copie intégrale d'acte de naissance")[0] == "ok"
+
+
+def test_mrz_is_enough_to_recognise_an_identity_document():
+    assert status_of("Passeport", "P<FRADUPONT<<JEAN", "P")[0] == "ok"
+    assert status_of("Carte d'identité", "illisible", "ID")[0] == "ok"
+
+
+def test_other_document_is_named():
+    status, message = status_of("Carte d'identité", "Quittance de loyer — loyer et charges, bail du 01/01")
+    assert status == "warning" and "justificatif de domicile" in message
+    status, message = status_of("Assurance maladie", "Bulletin de salaire — salaire net à payer")
+    assert status == "warning" and "ressources" in message
+
+
+def test_one_stray_word_does_not_accuse_the_document():
+    assert status_of("Carte d'identité", "texte peu lisible, une facture")[0] == "unknown"
+
+
+def test_health_document_as_address_proof_is_an_error():
+    assert status_of("Justificatif de domicile", "Attestation de droits — Ameli, carte Vitale")[0] == "error"
+
+
+def test_labels_without_expectation_are_not_checked():
+    assert status_of("Photo d'identité", "n'importe quoi")[0] == "ok"
+
+
+def test_local_ocr_reads_a_photo_and_recognises_its_type(monkeypatch):
+    import shutil
+
+    if not shutil.which("tesseract"):
+        pytest.skip("Tesseract not installed")
+    from PIL import Image, ImageDraw, ImageFont
+
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ocr_provider", "tesseract")
+    image = Image.new("RGB", (1200, 300), "white")
+    ImageDraw.Draw(image).text((40, 100), "CARTE NATIONALE D'IDENTITE", fill="black",
+                               font=ImageFont.load_default(size=56))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    result = run(buffer.getvalue(), "image/png", "Carte d'identité")
+    assert result.text_read
+    assert by_id(result)["type_coherence"] == "ok"
+
+
+# ICAO Doc 9303 specimens.
+PASSPORT_L1 = "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<"
+PASSPORT_L2 = "L898902C36UTO7408122F1204159ZE184226B<<<<<10"
+VISA_L1 = "V<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<"
+VISA_L2 = "L8988901C4XXX4009078F96121096ZE184226B<<<<<<"
+
+
+def test_mrz_read_as_printed():
+    from app.documents.mrz import parse
+
+    result = parse(f"{PASSPORT_L1}\n{PASSPORT_L2}")
+    assert (result.format, result.document_code, result.checks_valid) == ("TD3", "P", True)
+    assert result.expiry == date(2012, 4, 15)
+
+
+def test_mrz_survives_a_stray_character_and_ocr_look_alikes():
+    from app.documents.mrz import parse
+
+    stray = PASSPORT_L2[:20] + "." + PASSPORT_L2[20:]  # 45 characters, as OCR gave on a real photo
+    stray = stray.replace("74081", "74O81")  # O read for 0 in the birth date
+    result = parse(f"{PASSPORT_L1} \n{stray}")
+    assert result.checks_valid and result.expiry == date(2012, 4, 15)
+
+
+def test_mrz_missing_filler_is_restored():
+    from app.documents.mrz import parse
+
+    result = parse(f"{PASSPORT_L1[:-1]}\n{PASSPORT_L2}")
+    assert result.checks_valid
+
+
+def test_visa_mrz_has_no_composite_digit():
+    from app.documents.mrz import parse
+
+    result = parse(f"{VISA_L1}\n{VISA_L2}")
+    assert (result.format, result.document_code, result.checks_valid) == ("MRV-A", "V", True)
+    assert result.expiry == date(1996, 12, 10)
+
+
+def test_wrong_check_digit_still_flagged():
+    from app.documents.mrz import parse
+
+    forged = PASSPORT_L2[:27] + "8" + PASSPORT_L2[28:]  # expiry check digit 9 → 8
+    assert parse(f"{PASSPORT_L1}\n{forged}").checks_valid is False
+
+
+def test_visa_validation_certificate_points_to_the_sticker():
+    checks = rules.identity_checks(None, [], date(2026, 12, 10),
+                                   "Attestation de validation de votre visa long séjour valant titre de séjour (VLS-TS)")
+    assert checks[0].status == "unknown" and "vignette" in checks[0].message

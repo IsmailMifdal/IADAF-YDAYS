@@ -53,6 +53,10 @@ class Settings(BaseSettings):
 
     # ChromaDB vector store
     chroma_persist_dir: str = "./app/data/vectorstore"
+    # CPU threads for the embedding / reranking models. PyTorch takes every
+    # core by default, and on a 16-thread CPU one query then took ~450 ms
+    # instead of ~9 ms (thread oversubscription, measured 2026-12-10).
+    rag_torch_threads: int = 4
 
     # SQLite database (for conversation history)
     database_url: str = "postgresql+asyncpg://iadaf_user:iadaf_password@localhost:5432/iadaf_db"
@@ -78,7 +82,9 @@ class Settings(BaseSettings):
 
     # OCR of scans and photos. Off unless configured: it sends the image of an
     # identity document to a third party (DPA, EU hosting, AIPD required).
-    ocr_provider: str = ""  # "mistral" or empty
+    # "tesseract" (on this machine, the default), "mistral" (hosted: DPA needed) or empty.
+    ocr_provider: str = "tesseract"
+    ocr_languages: str = "fra+eng"
     ocr_api_key: str = ""
     ocr_api_url: str = "https://api.mistral.ai/v1/ocr"
     ocr_model: str = "mistral-ocr-latest"

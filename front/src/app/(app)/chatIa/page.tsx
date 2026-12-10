@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Sparkles, Send, Loader2, Bot } from "lucide-react";
+import { Send, Loader2, Bot } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import PageHeader from "../../components/ui/PageHeader";
 import LanguageSelector from "../../components/ui/LanguageSelector";
+import { AiAnswerFooter, AiNotice } from "../../components/chat/AiDisclosure";
 import { api, ApiError, ChatStreamError } from "../../lib/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { intlLocale, type LangCode } from "../../context/languages";
@@ -14,6 +15,8 @@ type Message = {
   role: "assistant" | "user";
   content: string;
   timestamp: string;
+  /** A stored answer of the assistant, which the user can rate. */
+  messageId?: string;
 };
 
 function timeNow(lang: LangCode): string {
@@ -65,6 +68,7 @@ export default function ChatIa() {
           showAnswer,
         );
         setConversationId(res.conversation_id);
+        setMessages((prev) => [...prev.slice(0, -1), { ...prev[prev.length - 1], messageId: res.message_id }]);
       } catch (error) {
         if (error instanceof ChatStreamError && error.partial) {
           showAnswer(`${error.partial}\n\n_${t.interrupted}_`);
@@ -136,9 +140,7 @@ export default function ChatIa() {
                       <p className="text-xs text-gray-400">{msg.timestamp}</p>
                     )}
                     {msg.role === "assistant" && idx > 0 && (
-                      <span className="text-[10px] text-gray-400 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5 flex items-center gap-1">
-                        <Sparkles className="w-2.5 h-2.5" /> OpenAI
-                      </span>
+                      <AiAnswerFooter messageId={msg.messageId} />
                     )}
                   </div>
                 </div>
@@ -202,6 +204,7 @@ export default function ChatIa() {
               <span className="hidden text-sm font-semibold sm:inline">{m.common.send}</span>
             </button>
           </div>
+          <AiNotice className="mt-2" />
         </div>
       </section>
     </div>

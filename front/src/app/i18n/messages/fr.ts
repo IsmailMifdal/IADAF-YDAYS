@@ -210,6 +210,16 @@ export const fr = {
   },
 
   /** Assistant d'un pack. */
+  aiDisclosure: {
+    badge: "Réponse générée par IA",
+    notice:
+      "Vous échangez avec une intelligence artificielle. Elle peut se tromper : vérifiez les informations importantes sur service-public.gouv.fr ou auprès de l'administration concernée.",
+    useful: "Réponse utile",
+    notUseful: "Réponse pas utile",
+    thanks: "Merci pour votre retour",
+    failed: "Retour non enregistré",
+  },
+
   packChat: {
     placeholder: "Posez votre question...",
     loading: "L'IA génère votre réponse…",
@@ -546,8 +556,12 @@ export const fr = {
     analysisFailed: "L’analyse a échoué. Réessayez dans un instant.",
     toComplete: "Points à compléter :",
     recommendations: "Recommandations :",
-    fallbackWelcome:
-      "Bienvenue ! 🎉 Je suis là pour t'accompagner dans ta démarche **{title}**.\n\n📋 **Documents à préparer :**\n{docs}\n\nN'hésite pas à me poser tes questions, je suis là pour t'aider ! 💬",
+    welcomeIntro: "Bienvenue ! 🎉 Je suis là pour t'accompagner dans ta démarche **{title}**.",
+    welcomeProvided: "✅ **Déjà déposées ({count}/{total}) :**",
+    welcomeMissing: "📋 **Encore à préparer :**",
+    welcomeComplete:
+      "✅ Toutes les pièces demandées sont déposées : lance « Vérifier mon dossier » pour la pré-vérification.",
+    welcomeOutro: "N'hésite pas à me poser tes questions sur cette démarche ! 💬",
     precheckLabel: "Pré-vérification automatique",
     reported: "— merci, c’est signalé",
     reportWrong: "résultat faux ?",

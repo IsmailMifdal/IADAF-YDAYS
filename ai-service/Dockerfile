@@ -6,6 +6,7 @@ WORKDIR /app
 # security fixes published since the base image.
 RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl build-essential \
+        tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/*
 
 # CPU-only PyTorch first (avoids downloading ~6GB of CUDA libs), and before
