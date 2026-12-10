@@ -1,6 +1,6 @@
 # Rétro-ingénierie du front v2 (tel que construit)
 
-Ce document décrit le front v2 tel qu'il existe au commit `c0c70d8` (`dev_v1`), sans amélioration : pages, états, parcours, composants, jetons, défauts mesurés et données personnelles affichées (tâche ISM-167). La v1 et ses écarts avec la v2 sont décrits dans `00-as-built-v1.md` (ISM-168).
+Ce document décrit le front v2 tel qu'il existe au commit `c0c70d8` (`dev_v1`), sans amélioration : pages, états, parcours, composants, jetons, défauts mesurés et données personnelles affichées (tâche ISM-167). La v1 et ses écarts avec la v2 seront décrits dans `00-as-built-v1.md` (ISM-168).
 
 ## Périmètre et méthode
 
@@ -61,6 +61,7 @@ Chaque section contient au moins : français 1280, arabe 1280 (capture réelle),
 | 16 | `/packs/[slug]` | connecté | nominal, chargement, IA sans clé, repli statique, introuvable ; dépôt : glisser-déposer survolé, envoi en cours, fichier refusé (type, taille), erreur de chargement des pièces ; pré-vérification : conforme, avec alertes, fermée | [15](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) |
 | 17 | `/payment/[slug]` | connecté | défaut, redirection vers le paiement, erreur, paiement non configuré, introuvable | [7](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-17) |
 | 18 | `/settings` | connecté | chargement, profil, erreur, préférences, sécurité, achats (rempli, vide), suppression du compte | [10](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-18) |
+| 23 | Should | Jetons | rayons 8 et 24 px, `shadow-sm/md/2xl` hors jetons ; 5 primitives redéfinies dans `settings/ui.tsx` | `DESIGN.md` et le code divergent | DS |
 | 19 | `/profil` | connecté | redirection vers `/settings?section=profil` | [3](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-19) |
 
 **Décompte** : 19 `page.tsx` = 19 sections = 106 planches.
@@ -72,15 +73,15 @@ Fichier [IADAF — Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v
 - **Primitives redessinées (8)** : Button (variantes × tailles, chargement, désactivé), Badge, Alert, Card et PanelCard, StatCard, EmptyState, Field et champ de saisie, Skeleton.
 - **Composants de mise en page (9), en 13 captures réelles** : Sidebar (connecté, repliée, arabe, visiteur), tiroir mobile, PageHeader (FR, AR), Footer, carte d'authentification, widget de chat, sélecteur de langue ouvert, Toast de succès, en-tête mobile.
 - **Sans composant partagé** : onglets de section, tableau, case à cocher (contrôle natif). La v2 n'a aucune fenêtre modale.
-- **Doublons** : `settings/ui.tsx` redéfinit `SectionCard`, `Field`, `inputClass`, `Alert`, `SubmitButton` ; `getInitials` existe deux fois ; les classes de la carte d'authentification sont recopiées d'une page à l'autre.
-- **Composants partagés manquants** (motifs répétés dans les pages) : `ButtonLink`, `SectionTitle`, `PageContainer`, `SkeletonCards`, `LegalLayout`, `BrandMark` / `BrandLogo`.
+- **Doublons** : `settings/ui.tsx` redéfinit `SectionCard`, `Field`, `inputClass`, `Alert`, `SubmitButton` ; `getInitials` existe deux fois ; `(auth)/AuthCard.tsx` redéfinit champ et bouton (`authInputClass`, `authButtonClass`) à côté de `INPUT_BASE` et `Button`.
+- **Autres composants partagés (non redessinés)** : `ButtonLink`, `SectionTitle`, `PageContainer`, `SkeletonCards`, `LegalLayout`, `BrandMark` / `BrandLogo`.
 
 ## Jetons
 
 Fichier [IADAF — Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU), collection de variables « v2 as built » (46 variables), relevées dans `tokens.ts` et `globals.css`.
 
 - **Couleurs** : rampe de marque bleue, neutres, quatre teintes d'état.
-- **Rayons** : jetons 12 px, 16 px, pilule ; le code utilise aussi 8 px (21 fois) et 24 px (9 fois).
+- **Rayons** : jetons 12 px, 16 px, pilule ; le code utilise aussi 8 px (21 fois), 24 px (9 fois) et 40 px (1 fois).
 - **Ombres** : jetons `soft`, `lift`, `glow` ; le code utilise aussi `shadow-sm` (20 fois), `shadow-md` (3) et `shadow-2xl` (2).
 - **Typographie** : Inter ; IBM Plex Sans Arabic déclarée mais non appliquée (constat 7).
 - **Décors et mouvement** : dégradés, halos flous, animations d'entrée.
@@ -93,7 +94,7 @@ Fichier [IADAF — Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGa
 
 - **Mode** (but principal de l'écran) : « utiliser » pour l'espace connecté, « convaincre » pour l'accueil.
 - **Niveau d'invention** (part de nouveauté attendue) : « prolonger l'existant ».
-- **Décisions en conflit avec la doctrine** (les règles de conception de l'étude) : aucune décision design enregistrée pour la v2 (`DESIGN.md` décrit les jetons, pas des choix validés).
+- **Décisions en conflit avec la doctrine** (les règles de conception de l'étude) : aucune décision design enregistrée pour la v2 ; `DESIGN.md` fixe des règles, non validées et que le code ne suit plus (constat 23).
 
 ### Notes
 
@@ -105,7 +106,7 @@ Fichier [IADAF — Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGa
 | Couleur et contraste | 2 | 6 paires sous 4,5:1, minimum 2,51:1 |
 | États | 2 | pas de `loading.tsx`, `error.tsx`, `not-found.tsx` ; retour de paiement ignoré |
 | Mouvement | 4 | `prefers-reduced-motion` respecté ; `transition: all` sur 2 routes |
-| Accessibilité | 3 | anneau de focus sur les 10 premières tabulations ; 0 cible en échec du critère 2.5.8 (exception d'espacement vérifiée sur 9 routes, à 390 et 1440) ; pas de lien d'évitement |
+| Accessibilité | 3 | anneau de focus sur les 10 premières tabulations ; 0 cible en échec du critère 2.5.8 sur les 9 routes vérifiées (390 et 1440) ; pas de lien d'évitement |
 | Résistance du contenu | 2 | arabe partiel, textes juridiques incomplets, troncatures à 390 |
 | Marques de gabarit générique | 2 | accueil : pastilles, sur-titres en capitales, cartes à icône identiques, bandes en dégradé |
 | **Total** | **23/45** | indicateur de tendance, pas un objectif |
@@ -118,14 +119,14 @@ Traitement : **DS** = design system (ISM-56), **Déf.** = définition (ISM-170),
 |---|---|---|---|---|---|
 | 1 | Must | Contraste | `#99a1af` sur `#fafbfc`, 2,51:1 à 18 px (`/`) | noms des administrations illisibles | DS |
 | 2 | Must | Contraste | `#99a1af` sur blanc, 2,6:1 à 12 px | textes d'aide et métadonnées (`/nosPacks`, `/dashboard`, `/documents`, packs, paramètres) | DS |
-| 3 | Must | Contraste | `#bedbff` sur `#155dfc`, 3,68:1 à 12 px | e-mail dans la barre latérale, 8 pages connectées | DS |
-| 4 | Must | Contraste | `#009966` sur `#f3fef9` 3,57:1, sur blanc 3,69:1, à 12 px (axe-core) | texte de succès et « En ligne » | DS |
+| 3 | Must | Contraste | `#bedbff` sur `#155dfc`, 3,68:1 à 12 px | e-mail dans la barre latérale, toutes les pages de l'espace une fois connecté | DS |
+| 4 | Must | Contraste | `emerald-600` (≈ `#009966`) sur `#f3fef9` 3,57:1, sur blanc 3,69:1, à 12 px (axe-core) | texte de succès et « En ligne » | DS |
 | 5 | Must | Contraste | blanc sur `#2b7fff`, 3,7:1 (axe-core) | initiales de l'avatar | DS |
 | 6 | Must | États | `?checkout=success` et `cancelled` sans effet | l'acheteur ne sait pas si le paiement a abouti | Front |
-| 7 | Must | Contenu | tout le texte arabe est rendu en Arial (`globals.css:42`) | IBM Plex Sans Arabic n'est jamais appliquée | Front |
+| 7 | Must | Contenu | tout le texte arabe est rendu en Arial (`globals.css:42`) | IBM Plex Sans Arabic n'est pas appliquée (Chromium, Arial installée) | Front |
 | 8 | Should | Mise en page | 390 : onglets 682 px dans 356 px, sans indice | sections de `/settings` cachées | DS |
 | 9 | Should | Accessibilité | 390 : tableau 413 px dans 308 px, zone non focalisable (axe) | tableau de `/confidentialite` inaccessible au clavier | Front |
-| 10 | Should | Accessibilité | liens de 15 à 20 px de haut, sélecteur de langue 32 à 36 px, filtres 34 px | cibles sous les 44 px recommandés ; 13 à 16 cibles sous 24 px par vue, toutes couvertes par l'exception d'espacement | DS |
+| 10 | Should | Accessibilité | liens de 15 à 20 px de haut, sélecteur de langue 32 à 36 px, filtres 34 px | cibles sous les 44 px recommandés ; 13 à 16 cibles sous 24 px par vue vérifiée, toutes couvertes par l'exception d'espacement | DS |
 | 11 | Should | Accessibilité | aucun lien d'évitement | navigation clavier longue (barre latérale d'abord) | DS |
 | 12 | Should | Typographie | « MENU » et pastilles à 11 px ; 10 px (`chatIa/page.tsx:139`, `PackWorkspace.tsx:804`) ; 13,5 px hors échelle (`AccueilChat.tsx:329`) ; un champ à 14 px à 390 | texte trop petit, zoom automatique sur iOS | DS |
 | 13 | Should | États | aucune page d'erreur ni 404 dédiée | écran par défaut du cadre applicatif | Front |
@@ -138,9 +139,8 @@ Traitement : **DS** = design system (ISM-56), **Déf.** = définition (ISM-170),
 | 20 | Nice | Mouvement | `transition: all` sur `/myFolders` et toutes les pages `/packs/[slug]` | transitions non ciblées | DS |
 | 21 | Nice | Mise en page | page de pack à 390 | libellés tronqués | DS |
 | 22 | Nice | Navigation | `/profil` redirige vers `/settings` (redirection voulue) | route en double | Front |
-| 23 | Should | Jetons | rayons 8 et 24 px, `shadow-sm/md/2xl` hors jetons ; 5 primitives redéfinies dans `settings/ui.tsx` | `DESIGN.md` et le code divergent | DS |
 
-Cases à cocher (paiement 16 × 16 px, consentement du widget 14 × 14 px) : contrôles natifs non modifiés, et leur libellé cliquable fait partie de la cible. Exception du critère WCAG 2.5.8, donc pas un défaut bloquant.
+Cases à cocher (paiement 16 × 16 px, consentement du widget 14 × 14 px) : taille fixée par le code, mais le libellé cliquable fait partie de la cible, qui dépasse 24 px : pas un défaut bloquant (WCAG 2.5.8).
 
 ### Contrôles
 
@@ -161,7 +161,7 @@ Cases à cocher (paiement 16 × 16 px, consentement du widget 14 × 14 px) : con
 | `/` (connecté) | prénom |
 | Widget de chat (visiteur) | e-mail saisi avec consentement (conservé 3 ans au plus), questions et réponses |
 | `/dashboard` | prénom, nombre d'achats et montant total dépensé, packs débloqués, avancement des dossiers |
-| `/documents` | type, nom de fichier d'origine, taille, date |
+| `/documents` | type, nom de fichier d'origine, taille |
 | `/myFolders` | titre, statut, avancement, nombre de dossiers en retard |
 | `/packs/[slug]` | noms et tailles des fichiers, verdicts de pré-vérification (bande MRZ, date d'expiration de la pièce d'identité, IBAN), questions et réponses |
 | `/chatIa` | questions de l'usager et réponses de l'assistant |
@@ -183,6 +183,6 @@ Cases à cocher (paiement 16 × 16 px, consentement du widget 14 × 14 px) : con
 - Les planches arabes sont des captures réelles (images), pas des calques éditables : l'import de calques déformait le rendu de droite à gauche.
 - Les états « erreur » et « chargement » sont obtenus en simulant la réponse du réseau, pas par une panne réelle.
 - Les réponses de l'assistant sont simulées : la pile locale n'a pas de clé de modèle.
-- 2 planches portent le badge « État reconstitué depuis le code » (erreur de chargement des pièces, paiement non configuré) : états rendus côté serveur, impossibles à déclencher sans modifier la pile.
+- Seules 2 planches portent le badge « État reconstitué depuis le code » (erreur de chargement des pièces, paiement non configuré) : états rendus côté serveur, impossibles à déclencher sans modifier la pile. Les 12 autres états ajoutés viennent d'interactions réelles ou de réponses réseau simulées.
 - Redirections non dessinées : pack non acheté → `/payment/<slug>` ; pack déjà acheté → `/packs/<slug>` ; `/login` connecté → `/dashboard` ; page connectée sans session → `/login?callbackUrl`.
 - Les 9 composants de mise en page sont des captures ; leur redessin en composants Figma relève du design system (ISM-56).
