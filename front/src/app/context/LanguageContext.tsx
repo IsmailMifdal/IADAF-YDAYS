@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useTransition, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import type { Messages } from "../i18n";
@@ -33,6 +33,7 @@ export function LanguageProvider({
   children,
   lang,
   messages,
+  chosen = true,
 }: {
   children: ReactNode;
   /**
@@ -42,6 +43,8 @@ export function LanguageProvider({
    */
   lang: LangCode;
   messages: Messages;
+  /** False on a first visit: the cookie waits for the visitor's choice. */
+  chosen?: boolean;
 }) {
   const router = useRouter();
   const [isSwitching, startTransition] = useTransition();
@@ -52,12 +55,29 @@ export function LanguageProvider({
       document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
       document.documentElement.lang = next;
       document.documentElement.dir = dirOf(next);
-      // Le serveur relit le cookie : pages serveur et client reviennent
-      // ensemble dans la nouvelle langue.
-      startTransition(() => router.refresh());
+      // Connecté : la langue est enregistrée sur le compte, pour tous ses
+      // appareils et ses e-mails, avant que le serveur ne rende la page.
+      // Visiteur : 401, le cookie suffit.
+      void fetch("/api/account/language", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang: next }),
+      })
+        .catch(() => undefined)
+        .finally(() => startTransition(() => router.refresh()));
     },
     [router],
   );
+
+  // La page arrive dans la langue du compte : le cookie de l'appareil la
+  // suit, et la garde après une déconnexion.
+  useEffect(() => {
+    if (!chosen) return;
+    const cookie = document.cookie.match(new RegExp(`(?:^|; )${LANG_COOKIE}=([^;]*)`))?.[1];
+    if (cookie !== lang) {
+      document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+    }
+  }, [lang, chosen]);
 
   return (
     <LanguageContext.Provider value={{ lang, m: messages, setLang, isSwitching }}>

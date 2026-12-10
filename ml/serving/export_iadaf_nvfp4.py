@@ -9,10 +9,10 @@ Steps:
   3) export_hf_checkpoint for trtllm-serve
 
 Env:
-  IADAF_ADAPTER   default ml/artifacts/lora_v3_1
-  IADAF_MERGED    default ml/artifacts/merged_iadaf_v3_1
-  IADAF_NVFP4     default ml/artifacts/iadaf_qwen3_8b_nvfp4
-  NVFP4_CFG       default NVFP4_DEFAULT_CFG  (or NVFP4_MLP_ONLY_CFG)
+  IADAF_ADAPTER   default ml/artifacts/lora_v5b
+  IADAF_MERGED    default ml/artifacts/merged_v5b_stage3b
+  IADAF_NVFP4     default ml/artifacts/iadaf_ministral3_14b_v5b_nvfp4_awq
+  NVFP4_CFG       default NVFP4_AWQ_CLIP_CFG  (or NVFP4_DEFAULT_CFG / MLP_ONLY)
   CALIB_SIZE      default 128
   CALIB_FILE      JSONL conversations (serving/build_calib_rag.py), else gold
                   and multilang questions
@@ -28,9 +28,8 @@ Env:
                   model with that class; YaRN is supported).
 
 v5B (Ministral 3 14B) — merge with serving/merge_lora_streaming.py first, then:
-  IADAF_MERGED=ml/artifacts/merged_v5b_stage3b \\
-  IADAF_NVFP4=ml/artifacts/iadaf_ministral3_14b_v5b_nvfp4 \\
-  SKIP_MERGE=1 TRT_ARCH=MistralForCausalLM python ml/serving/export_iadaf_nvfp4.py
+  SKIP_MERGE=1 python ml/serving/export_iadaf_nvfp4.py
+  # (defaults already point at lora_v5b / merged_v5b_stage3b / …_nvfp4_awq)
 """
 
 from __future__ import annotations
@@ -41,16 +40,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ADAPTER = Path(os.environ.get("IADAF_ADAPTER", ROOT / "artifacts" / "lora_v3_1"))
-MERGED = Path(os.environ.get("IADAF_MERGED", ROOT / "artifacts" / "merged_iadaf_v3_1"))
-OUT = Path(os.environ.get("IADAF_NVFP4", ROOT / "artifacts" / "iadaf_qwen3_8b_nvfp4"))
-BASE = os.environ.get("IADAF_BASE", "Qwen/Qwen3-8B")
-CFG_NAME = os.environ.get("NVFP4_CFG", "NVFP4_DEFAULT_CFG")
+ADAPTER = Path(os.environ.get("IADAF_ADAPTER", ROOT / "artifacts" / "lora_v5b"))
+MERGED = Path(os.environ.get("IADAF_MERGED", ROOT / "artifacts" / "merged_v5b_stage3b"))
+OUT = Path(os.environ.get("IADAF_NVFP4", ROOT / "artifacts" / "iadaf_ministral3_14b_v5b_nvfp4_awq"))
+BASE = os.environ.get("IADAF_BASE", str(ROOT / "artifacts" / "base_models" / "Ministral-3-14B-Instruct-2512-BF16-text-hf"))
+CFG_NAME = os.environ.get("NVFP4_CFG", "NVFP4_AWQ_CLIP_CFG")
 CALIB_SIZE = int(os.environ.get("CALIB_SIZE", "128"))
 MAX_LENGTH = int(os.environ.get("CALIB_MAX_LEN", "512"))
 MAX_GPU_MEM = os.environ.get("MAX_GPU_MEM", "13GiB")
 MAX_CPU_MEM = os.environ.get("MAX_CPU_MEM", "26GiB")
-TRT_ARCH = os.environ.get("TRT_ARCH", "").strip()
+TRT_ARCH = os.environ.get("TRT_ARCH", "MistralForCausalLM").strip()
 CALIB_FILE = os.environ.get("CALIB_FILE", "").strip()
 
 

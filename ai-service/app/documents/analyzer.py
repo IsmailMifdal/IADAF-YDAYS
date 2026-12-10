@@ -30,6 +30,10 @@ class Analysis:
     text_read: bool = False
     # Kinds of document recognised in the text, with their number of signals.
     kinds: dict = field(default_factory=dict)
+    # For reminders: end of validity of an identity document, issue date of
+    # a proof of address.
+    expires_on: Optional[date] = None
+    dated_on: Optional[date] = None
 
 
 def _overall(checks: list[Check]) -> Status:
@@ -120,4 +124,8 @@ async def analyze(
     checks += rules.siret_checks(text)
 
     kinds = rules.recognise_kinds(text, mrz.document_code if mrz else None)
-    return Analysis(kind, _overall(checks), checks, text_read=True, kinds=kinds)
+    return Analysis(
+        kind, _overall(checks), checks, text_read=True, kinds=kinds,
+        expires_on=rules.identity_expiry(mrz, dates) if kind == "identity" else None,
+        dated_on=rules.address_issued(dates, today) if kind == "address" else None,
+    )

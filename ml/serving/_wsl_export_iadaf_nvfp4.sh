@@ -13,10 +13,12 @@ if [[ -f /tmp/trtllm.pid ]]; then kill -9 "$(cat /tmp/trtllm.pid)" 2>/dev/null |
 pkill -9 -x trtllm-serve 2>/dev/null || true
 sleep 2
 
-export IADAF_ADAPTER="${IADAF_ADAPTER:-$ROOT/ml/artifacts/lora_v3_1}"
-export IADAF_MERGED="${IADAF_MERGED:-$ROOT/ml/artifacts/merged_iadaf_v3_1}"
-export IADAF_NVFP4="${IADAF_NVFP4:-$ROOT/ml/artifacts/iadaf_qwen3_8b_nvfp4}"
-export NVFP4_CFG="${NVFP4_CFG:-NVFP4_DEFAULT_CFG}"
+# Defaults = current stack (v5B Ministral AWQ). Override for an older track.
+export IADAF_ADAPTER="${IADAF_ADAPTER:-$ROOT/ml/artifacts/lora_v5b}"
+export IADAF_MERGED="${IADAF_MERGED:-$ROOT/ml/artifacts/merged_v5b_stage3b}"
+export IADAF_NVFP4="${IADAF_NVFP4:-$ROOT/ml/artifacts/iadaf_ministral3_14b_v5b_nvfp4_awq}"
+export NVFP4_CFG="${NVFP4_CFG:-NVFP4_AWQ_CLIP_CFG}"
+export TRT_ARCH="${TRT_ARCH:-MistralForCausalLM}"
 export CALIB_SIZE="${CALIB_SIZE:-128}"
 export SKIP_MERGE="${SKIP_MERGE:-1}"
 export SKIP_QUANT="${SKIP_QUANT:-0}"

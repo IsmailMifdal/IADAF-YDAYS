@@ -117,6 +117,8 @@ async def analyze_document(
             text_read=out.text_read,
             checks=[c.model_dump() for c in out.checks],
             suggested_slot=out.suggested_slot,
+            expires_on=result.expires_on,
+            dated_on=result.dated_on,
         )
     except Exception as exc:  # noqa: BLE001
         logger.error(f"Pre-check not stored: {type(exc).__name__}")

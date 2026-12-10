@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { auth } from "../../../../auth";
 import { markPackStep } from "../../../lib/demarches";
 import { deleteDocument, downloadDocument } from "../../../lib/documents";
+import { forgetDocumentCheck } from "../../../lib/alerts";
 import { getMessages } from "../../../i18n/server";
 
 export const runtime = "nodejs";
@@ -56,6 +57,8 @@ export async function DELETE(request: Request, { params }: Params) {
   const res = await deleteDocument(userId, id);
   if (res.status === 404) return NextResponse.json({ error: m.errors.documentNotFound }, { status: 404 });
   if (!res.ok) return NextResponse.json({ error: m.errors.deleteFailed }, { status: 502 });
+  // No reminder may outlive the document it is about.
+  await forgetDocumentCheck(userId, id);
 
   // The step to untick is named by the client; a wrong name only skips the sync.
   const { packSlug, documentType } = Object.fromEntries(new URL(request.url).searchParams);

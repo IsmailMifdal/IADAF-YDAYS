@@ -23,6 +23,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Re-merge from lora_v5b + base if missing (merge_lora_streaming.py).
 BF16 = ROOT / "artifacts" / "merged_v5b_stage3b"
 N_TOKENS = 64
 
@@ -205,7 +206,7 @@ def main() -> int:
     ap.add_argument("mode", choices=["capture", "compare"])
     ap.add_argument("--out", type=Path, default=ROOT / "artifacts" / "results" / "current" / "nvfp4_logits_check")
     ap.add_argument("--url", default="http://127.0.0.1:8000")
-    ap.add_argument("--model", default="iadaf_ministral3_14b_v5b_nvfp4")
+    ap.add_argument("--model", default="iadaf_ministral3_14b_v5b_nvfp4_awq")
     ap.add_argument("--name", default="trt", help="capture file name")
     ap.add_argument("--names", nargs="+", default=["trt"], help="captures to compare")
     ap.add_argument("-n", type=int, default=24)

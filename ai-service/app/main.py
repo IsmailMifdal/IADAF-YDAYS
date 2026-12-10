@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from loguru import logger
 
-from app.api.routes import chat, document, document_analysis, health, skills, translate, users
+from app.api.routes import alerts, chat, document, document_analysis, health, skills, translate, users
 from app.core.config import settings
 from app.core.security import check_secret, frontend_claims
 from app.models.database import purge_expired_conversations, purge_expired_document_checks, run_migrations
@@ -177,6 +177,7 @@ def create_app() -> FastAPI:
     application.include_router(users.router, prefix="/ai", dependencies=protected)
     application.include_router(document_analysis.router, prefix="/ai", dependencies=protected)
     application.include_router(skills.router, prefix="/ai", dependencies=protected)
+    application.include_router(alerts.router, prefix="/ai", dependencies=protected)
 
     return application
 

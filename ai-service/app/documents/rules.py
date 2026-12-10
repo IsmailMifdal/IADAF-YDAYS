@@ -53,11 +53,26 @@ _VISA_VALIDATION = ("attestation de validation", "validation de votre visa", "vi
                     "vls-ts")
 
 
+def identity_expiry(mrz: Optional[MrzResult], dates: list[doc_text.FoundDate]) -> Optional[date]:
+    """End of validity: the MRZ's, else the latest date labelled as such."""
+    if mrz is not None and mrz.expiry is not None:
+        return mrz.expiry
+    labelled = doc_text.labelled(dates, doc_text.EXPIRY_WORDS)
+    return max(labelled) if labelled else None
+
+
+def address_issued(dates: list[doc_text.FoundDate], today: date) -> Optional[date]:
+    """Issue date of a proof of address: the labelled one, else the latest past date."""
+    past = [d for d in doc_text.labelled(dates, doc_text.ISSUE_WORDS) if d <= today]
+    if not past:
+        past = [d.value for d in dates if d.value <= today]
+    return max(past) if past else None
+
+
 def identity_checks(
     mrz: Optional[MrzResult], dates: list[doc_text.FoundDate], today: date, content_text: str = ""
 ) -> list[Check]:
     checks: list[Check] = []
-    expiry: Optional[date] = None
 
     if mrz is not None:
         if mrz.checks_valid:
@@ -66,10 +81,7 @@ def identity_checks(
             checks.append(Check("mrz", "warning",
                                 "La bande de lecture automatique (MRZ) est mal lue ou incohérente : "
                                 "reprenez la photo bien à plat, sans reflet."))
-        expiry = mrz.expiry
-    if expiry is None:
-        labelled = doc_text.labelled(dates, doc_text.EXPIRY_WORDS)
-        expiry = max(labelled) if labelled else None
+    expiry = identity_expiry(mrz, dates)
 
     if expiry is None:
         blob = _norm(content_text)
@@ -92,13 +104,9 @@ def identity_checks(
 
 
 def address_checks(dates: list[doc_text.FoundDate], today: date) -> list[Check]:
-    past = [d for d in doc_text.labelled(dates, doc_text.ISSUE_WORDS) if d <= today]
-    if not past:
-        # No labelled issue date: the most recent past date is the best guess.
-        past = [d.value for d in dates if d.value <= today]
-    if not past:
+    issued = address_issued(dates, today)
+    if issued is None:
         return [Check("recency", "unknown", "Date d'émission non lue : le justificatif doit dater de moins de 3 mois.")]
-    issued = max(past)
     if today - issued > ADDRESS_PROOF_MAX_AGE:
         return [Check("recency", "error",
                       f"Justificatif du {issued:%d/%m/%Y} : il doit dater de moins de 3 mois.")]

@@ -97,7 +97,8 @@ Checklist à jour **v4 + v5a/v5b** : [`../datasets/TRAIN-PACK-V4-V5.md`](../data
 | `base_models/*` BF16 / `*-text` | Prefetch train | **supprimer** hors machine de train |
 | `lora_*/checkpoint-*` | Checkpoints intermédiaires | **supprimer** (save_total_limit=2) |
 | `gguf/*-f16.gguf` | Intermédiaire quant | **supprimer** après Q4 |
-| `iadaf_qwen3_8b_nvfp4/` | TRT v3.1 | optionnel |
+| `iadaf_ministral3_14b_v5b_nvfp4_awq/` | TRT v5B (servi) | **garder** |
+| `iadaf_*_nvfp4/` (sans `_awq`) / `iadaf_qwen3_8b_nvfp4/` | Anciens exports | **supprimer** (`cleanup_disk.ps1`) |
 
 **Politique disque (après train) :** footprint cible **~17 Go** serve-ready (Q4+Q5 v5b + LoRA + rag).  
 Cleanup train→dev : `.\ml\artifacts\pack_for_dev.ps1 -DropVenv` (voir [`COPY-TO-DEV.md`](COPY-TO-DEV.md)).  

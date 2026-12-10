@@ -18,7 +18,7 @@ function ConvertTo-WslPath([string]$p) {
 }
 $MlWsl = ConvertTo-WslPath $Ml
 $Serve = "$MlWsl/serving/_wsl_serve_iadaf_nvfp4.sh"
-if (-not $Model) { $Model = "$MlWsl/artifacts/iadaf_ministral3_14b_v5b_nvfp4" }
+if (-not $Model) { $Model = "$MlWsl/artifacts/iadaf_ministral3_14b_v5b_nvfp4_awq" }
 
 $matrix = @{
     "baseline"         = "TRTLLM_KV_DTYPE=auto TRTLLM_CHUNKED_PREFILL=0 TRTLLM_SPEC=none"

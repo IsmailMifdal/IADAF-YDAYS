@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { RATE_LIMITS, clientIp, hit, tooManyRequests } from "../../../lib/rateLimit";
 import { createCredentialsUser } from "../../../lib/users";
 import { registerSchema } from "../../../lib/validation";
-import { getMessages, validationMessage } from "../../../i18n/server";
+import { getLang, getMessages, validationMessage } from "../../../i18n/server";
 
 export async function POST(request: Request) {
   const m = await getMessages();
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const user = await createCredentialsUser(parsed.data);
+    const user = await createCredentialsUser({ ...parsed.data, language: await getLang() });
 
     // A null row means the ON CONFLICT clause fired — the address is taken.
     // The message stays deliberately vague so the endpoint cannot be used to

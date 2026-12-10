@@ -3,6 +3,7 @@
  * le même cookie que le sélecteur de langue écrit.
  */
 
+import { cache } from "react";
 import "server-only";
 
 import { cookies } from "next/headers";
@@ -20,7 +21,31 @@ export function getDictionary(lang: LangCode): Messages {
   return DICTIONARIES[lang];
 }
 
+/** The signed-in account's language, once per request. */
+const accountLang = cache(async (): Promise<string | undefined> => {
+  try {
+    const { auth } = await import("../../auth");
+    return (await auth())?.user?.lang;
+  } catch {
+    // Outside a request (build, scripts): no session to read.
+    return undefined;
+  }
+});
+
+/**
+ * The language to render in: the account's, so it follows the user from one
+ * device to another; for a visitor, or an account that never chose one, the
+ * device's cookie.
+ */
+/** False on a first visit: no account language, no cookie — French, and ask. */
+export async function languageChosen(): Promise<boolean> {
+  if (isLangCode(await accountLang())) return true;
+  return isLangCode((await cookies()).get(LANG_COOKIE)?.value);
+}
+
 export async function getLang(): Promise<LangCode> {
+  const account = await accountLang();
+  if (isLangCode(account)) return account;
   const stored = (await cookies()).get(LANG_COOKIE)?.value;
   return isLangCode(stored) ? stored : "fr";
 }

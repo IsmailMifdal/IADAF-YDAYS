@@ -10,7 +10,7 @@ ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/_wsl_trtllm_env.sh"
 
-MODEL="${TRTLLM_MODEL:-$ROOT/ml/artifacts/iadaf_qwen3_8b_nvfp4}"
+MODEL="${TRTLLM_MODEL:-$ROOT/ml/artifacts/iadaf_ministral3_14b_v5b_nvfp4_awq}"
 PORT="${TRTLLM_PORT:-8000}"
 HOST="${TRTLLM_HOST:-127.0.0.1}"
 LOG="${TRTLLM_LOG:-$HOME/trtllm-serve-iadaf-nvfp4.log}"

@@ -8,9 +8,10 @@ or alter tables themselves.
 import asyncio
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
 from sqlalchemy import (
-    Boolean, Column, DateTime, ForeignKey, MetaData, SmallInteger, String, Text, delete, func, select,
+    Boolean, Column, Date, DateTime, ForeignKey, MetaData, SmallInteger, String, Text, delete, func, select,
 )
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -89,6 +90,20 @@ class DocumentCheck(Base):
     checks = Column(JSONB, nullable=False)
     suggested_slot = Column(String(200), nullable=True)
     analysed_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    expires_on = Column(Date, nullable=True)
+    dated_on = Column(Date, nullable=True)
+
+
+class AlertSent(Base):
+    """A reminder already handed out for e-mail: one per document, kind and step."""
+
+    __tablename__ = "alerts_sent"
+
+    document_id = Column(String(36), primary_key=True)
+    kind = Column(String(30), primary_key=True)
+    step = Column(SmallInteger, primary_key=True)
+    user_id = Column(String(36), nullable=False, index=True)
+    sent_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 # ---------------------------------------------------------------------------
@@ -166,15 +181,57 @@ async def load_document_checks(user_id: str, document_ids: list[str]) -> list[Do
 
 async def delete_user_document_checks(user_id: str) -> int:
     async with AsyncSession(engine, expire_on_commit=False) as session:
+        await session.execute(delete(AlertSent).where(AlertSent.user_id == user_id))
         result = await session.execute(delete(DocumentCheck).where(DocumentCheck.user_id == user_id))
         await session.commit()
         return result.rowcount or 0
+
+
+async def delete_document_check(user_id: str, document_id: str) -> int:
+    """Forget a removed document: no alert may outlive it."""
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        await session.execute(delete(AlertSent).where(
+            AlertSent.user_id == user_id, AlertSent.document_id == document_id))
+        result = await session.execute(delete(DocumentCheck).where(
+            DocumentCheck.user_id == user_id, DocumentCheck.document_id == document_id))
+        await session.commit()
+        return result.rowcount or 0
+
+
+async def latest_checks_with_dates(user_id: Optional[str] = None) -> list[DocumentCheck]:
+    """Each user's latest pre-check per document label, when it holds a date.
+
+    Latest per label: a piece filed again under the same label replaces the
+    old one, whose row may linger until the purge.
+    """
+    statement = (
+        select(DocumentCheck)
+        .where((DocumentCheck.expires_on.is_not(None)) | (DocumentCheck.dated_on.is_not(None)))
+        .order_by(DocumentCheck.user_id, DocumentCheck.document_type, DocumentCheck.analysed_at.desc())
+        .distinct(DocumentCheck.user_id, DocumentCheck.document_type)
+    )
+    if user_id is not None:
+        statement = statement.where(DocumentCheck.user_id == user_id)
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        return list((await session.execute(statement)).scalars())
+
+
+async def claim_alert(user_id: str, document_id: str, kind: str, step: int) -> bool:
+    """Record a reminder as handed out; False if it already was (any instance)."""
+    statement = insert(AlertSent).values(
+        user_id=user_id, document_id=document_id, kind=kind, step=step
+    ).on_conflict_do_nothing()
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        result = await session.execute(statement)
+        await session.commit()
+        return bool(result.rowcount)
 
 
 async def purge_expired_document_checks(retention_days: int) -> int:
     """Pre-checks older than the documents themselves may be kept."""
     cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
     async with AsyncSession(engine, expire_on_commit=False) as session:
+        await session.execute(delete(AlertSent).where(AlertSent.sent_at < cutoff))
         result = await session.execute(delete(DocumentCheck).where(DocumentCheck.analysed_at < cutoff))
         await session.commit()
         return result.rowcount or 0

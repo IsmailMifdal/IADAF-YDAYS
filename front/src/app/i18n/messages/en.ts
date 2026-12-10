@@ -400,6 +400,43 @@ export const en: Messages = {
     },
   },
 
+  alerts: {
+    title: "Alerts on your documents",
+    anef: "Renew on ANEF",
+    help: "Free help (France Services)",
+    mail: {
+      subjectUrgent: "IA-DAF — urgent action on your documents",
+      subject: "IA-DAF — reminder about your documents",
+      greeting: "Hello{name},",
+      intro: "Here is a reminder about the documents for your procedures:",
+      anef: "Online renewal (ANEF): {url}",
+      help: "Free help near you (France Services): {url}",
+      link: "Your alerts and documents: {url}",
+      disclaimer: "This reminder is automatic, based on the dates read in your documents: check them, only the administration is authoritative.",
+      unsubscribe: "To stop receiving these reminders: {url}",
+    },
+    kinds: {
+      residence_expired:
+        "{label}: expired on {date}. If the renewal application was not filed, contact your préfecture or a free help desk without delay.",
+      residence_renew_late:
+        "{label}: expires on {date}. The renewal application had to be filed by {closes}: file it on ANEF without delay.",
+      residence_renew_deadline:
+        "{label}: expires on {date}. File the renewal application on ANEF by {closes} at the latest.",
+      residence_renew_open:
+        "{label}: expires on {date}. The renewal application can be filed on ANEF since {opens}, by {closes} at the latest.",
+      residence_renew_soon:
+        "{label}: expires on {date}. The renewal application will be filed on ANEF from {opens} to {closes}: get your documents ready.",
+      identity_expired:
+        "{label}: expired on {date}. Have it renewed: an expired document will be refused.",
+      identity_expiring:
+        "{label}: expires on {date}. Remember to renew it before filing your application.",
+      address_stale:
+        "{label}: more than 3 months old since {date}. Replace it with a recent proof before filing.",
+      address_stale_soon:
+        "{label}: will be more than 3 months old on {date}. Plan a more recent proof.",
+    },
+  },
+
   dashboard: {
     title: "Dashboard",
     hello: "Hello {name}",
@@ -543,6 +580,32 @@ export const en: Messages = {
       ibanUnread: "IBAN not read: check that it appears on the RIB.",
       ibanOk: "IBAN present and valid (correct check digits).",
       ibanInvalid: "The IBAN read is invalid (wrong check digits): check the RIB.",
+      formatOk: "Format accepted for filing.",
+      formatBad: "File format not accepted: use PDF, JPEG, PNG or WebP.",
+      visaValidation: "Visa validation certificate: it does not show the visa's end date. Check it on the visa sticker in your passport, or upload the sticker.",
+      typeUnread: "Not enough text to check the type of document.",
+      typeHealth: "The content looks like a health document, not a proof of address.",
+      typeOk: "Type of document recognised: the content matches {kind}.",
+      typeConsistent: "The declared type and the content read appear consistent.",
+      typeOther: "The content looks more like {kind}: check that you uploaded the right document.",
+      typeUnknown: "Type of document not recognised in the text read: check yourself that it is the right one.",
+      siretOk: "SIRET {siret}: valid check digit.",
+      siretBad: "The SIRET number read has an invalid check digit: check it.",
+      slotOk: "Document expected for this procedure.",
+      slotOff: "This document is not on the procedure's checklist: check the type you uploaded.",
+    },
+    kinds: {
+      identity_card: "an ID card",
+      passport: "a passport",
+      residence_permit: "a residence permit",
+      visa: "a visa",
+      address: "a proof of address",
+      income: "a proof of financial resources",
+      bank: "bank details (RIB)",
+      health: "a health insurance document",
+      birth: "a birth certificate",
+      tax: "a tax document",
+      work: "an employment contract or a school enrolment certificate",
     },
   },
 
@@ -583,6 +646,13 @@ export const en: Messages = {
     preferences: {
       title: "Display language",
       description: "Applies right away to the interface and to the AI assistant. Your choice is kept on this device.",
+      reminders: {
+        title: "E-mail reminders",
+        description: "Before a residence permit or an identity document you uploaded expires, and when its renewal opens.",
+        label: "Receive reminders about my documents by e-mail",
+        saved: "Preference saved",
+        failed: "Preference not saved, try again.",
+      },
     },
     profile: {
       title: "Profile",

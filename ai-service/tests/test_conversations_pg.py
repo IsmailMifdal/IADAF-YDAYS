@@ -30,7 +30,7 @@ def token(sub=None, scope=None):
 
 @pytest.fixture(scope="module")
 def env():
-    from app.api.routes import chat, document_analysis, users
+    from app.api.routes import alerts, chat, document_analysis, users
     from app.core.security import frontend_claims
     from app.models import database
     from app.services import chat_service
@@ -53,6 +53,7 @@ def env():
     app.include_router(chat.router, prefix="/ai", dependencies=protected)
     app.include_router(users.router, prefix="/ai", dependencies=protected)
     app.include_router(document_analysis.router, prefix="/ai", dependencies=protected)
+    app.include_router(alerts.router, prefix="/ai", dependencies=protected)
 
     # One event loop for the whole module, as under uvicorn: pooled
     # connections are bound to the loop that opened them.
@@ -155,6 +156,36 @@ def test_stored_prechecks_belong_to_their_user_and_go_with_the_account(env):
     client.delete("/ai/users/pg-docs/data", headers=token("pg-docs", "account:erase"))
     assert sql(env, "select count(*) from ai.document_checks where user_id = 'pg-docs'") == [(0,)]
     assert sql(env, "select count(*) from ai.document_checks where user_id = 'pg-docs-other'") == [(1,)]
+
+
+def test_alerts_are_the_users_and_reminders_go_out_once(env):
+    import uuid
+    from datetime import date
+
+    client, database = env
+    permit, proof = str(uuid.uuid4()), str(uuid.uuid4())
+    save = lambda **row: client.portal.call(lambda: database.save_document_check(
+        user_id="pg-alerts", category="identity", status="ok", text_read=True, checks=[],
+        suggested_slot=None, **row))
+    save(document_id=permit, document_type="Titre de séjour", expires_on=date(2020, 1, 1), dated_on=None)
+    save(document_id=proof, document_type="Justificatif de domicile", expires_on=None, dated_on=date(2020, 1, 1))
+
+    mine = client.get("/ai/alerts", headers=token("pg-alerts")).json()
+    assert [a["kind"] for a in mine] == ["residence_expired", "address_stale"]
+    assert client.get("/ai/alerts", headers=token("pg-alerts-other")).json() == []
+
+    # The claim needs the dedicated, account-less scope.
+    assert client.post("/ai/alerts/claim", headers=token("pg-alerts")).status_code == 403
+    assert client.post("/ai/alerts/claim", headers=token("pg-alerts", "alerts:send")).status_code == 403
+    first = client.post("/ai/alerts/claim", headers=token(None, "alerts:send")).json()
+    mine_claimed = [g for g in first if g["user_id"] == "pg-alerts"]
+    assert [a["kind"] for a in mine_claimed[0]["alerts"]] == ["residence_expired"]  # e-mail: permit only
+    second = client.post("/ai/alerts/claim", headers=token(None, "alerts:send")).json()
+    assert not [g for g in second if g["user_id"] == "pg-alerts"]
+
+    # A removed document takes its alerts with it.
+    assert client.delete(f"/ai/documents/{permit}/check", headers=token("pg-alerts")).status_code == 204
+    assert [a["kind"] for a in client.get("/ai/alerts", headers=token("pg-alerts")).json()] == ["address_stale"]
 
 
 def test_erasure_cascades_to_messages(env):

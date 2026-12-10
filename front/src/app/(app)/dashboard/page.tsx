@@ -12,6 +12,10 @@ import Link from "next/link";
 
 import { auth } from "../../../auth";
 import { listFolders, type Folder } from "../../lib/demarches";
+import { listAlerts } from "../../lib/alerts";
+import { documentLabel } from "../../i18n/documents";
+import AlertsList from "../../components/alerts/AlertsList";
+import { intlLocale } from "../../context/languages";
 import { listPurchases, listUnlockedPacks } from "../../lib/entitlements";
 import { formatPrice, getPackBySlug, localizedPack, packs } from "../packs/packsData";
 import { fmt } from "../../i18n";
@@ -51,6 +55,10 @@ export default async function DashboardPage() {
       return null;
     });
   }
+  const alerts = (session?.user?.id ? await listAlerts(session.user.id) : []).map((a) => ({
+    ...a,
+    document_type: documentLabel(lang, a.document_type),
+  }));
   const openFolders = folders?.filter(
     (f) => f.statut !== "TERMINEE" && f.statut !== "ANNULEE",
   );
@@ -70,6 +78,7 @@ export default async function DashboardPage() {
 
       <PageContainer>
         <div className="space-y-10">
+          <AlertsList alerts={alerts} m={m} locale={intlLocale(lang)} />
           <section>
             <div className="stagger grid grid-cols-1 sm:grid-cols-3 gap-5">
               <StatCard

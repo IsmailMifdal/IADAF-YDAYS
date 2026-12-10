@@ -403,6 +403,43 @@ export const es: Messages = {
     },
   },
 
+  alerts: {
+    title: "Alertas sobre tus documentos",
+    anef: "Renovar en ANEF",
+    help: "Ayuda gratuita (France Services)",
+    mail: {
+      subjectUrgent: "IA-DAF — acción urgente sobre tus documentos",
+      subject: "IA-DAF — recordatorio sobre tus documentos",
+      greeting: "Hola{name}:",
+      intro: "Este es un recordatorio sobre los documentos de tus trámites:",
+      anef: "Renovación en línea (ANEF): {url}",
+      help: "Ayuda gratuita cerca de ti (France Services): {url}",
+      link: "Tus alertas y documentos: {url}",
+      disclaimer: "Este recordatorio es automático, a partir de las fechas leídas en tus documentos: compruébalas, solo la administración da fe.",
+      unsubscribe: "Para dejar de recibir estos recordatorios: {url}",
+    },
+    kinds: {
+      residence_expired:
+        "{label}: caducado desde el {date}. Si no se presentó la solicitud de renovación, contacta sin demora con tu prefectura o con un servicio de ayuda gratuito.",
+      residence_renew_late:
+        "{label}: caduca el {date}. La solicitud de renovación debía presentarse a más tardar el {closes}: preséntala sin demora en ANEF.",
+      residence_renew_deadline:
+        "{label}: caduca el {date}. Presenta la solicitud de renovación en ANEF a más tardar el {closes}.",
+      residence_renew_open:
+        "{label}: caduca el {date}. La solicitud de renovación puede presentarse en ANEF desde el {opens}, a más tardar el {closes}.",
+      residence_renew_soon:
+        "{label}: caduca el {date}. La solicitud de renovación se presentará en ANEF del {opens} al {closes}: prepara tus documentos.",
+      identity_expired:
+        "{label}: caducado desde el {date}. Renuévalo: un documento caducado será rechazado.",
+      identity_expiring:
+        "{label}: caduca el {date}. Recuerda renovarlo antes de presentar tu expediente.",
+      address_stale:
+        "{label}: tiene más de 3 meses desde el {date}. Sustitúyelo por un justificante reciente antes de presentar.",
+      address_stale_soon:
+        "{label}: tendrá más de 3 meses el {date}. Prevé un justificante más reciente.",
+    },
+  },
+
   dashboard: {
     title: "Panel",
     hello: "Hola, {name}",
@@ -546,6 +583,32 @@ export const es: Messages = {
       ibanUnread: "IBAN no leído: comprueba que aparece en el RIB.",
       ibanOk: "IBAN presente y válido (dígitos de control correctos).",
       ibanInvalid: "El IBAN leído no es válido (dígitos de control erróneos): revisa el RIB.",
+      formatOk: "Formato aceptado para presentar.",
+      formatBad: "Formato de archivo no aceptado: usa PDF, JPEG, PNG o WebP.",
+      visaValidation: "Certificado de validación del visado: no indica la fecha de fin del visado. Compruébala en la etiqueta del visado de tu pasaporte, o sube la etiqueta.",
+      typeUnread: "No hay texto suficiente para comprobar el tipo de documento.",
+      typeHealth: "El contenido parece un documento de salud, no un justificante de domicilio.",
+      typeOk: "Tipo de documento reconocido: el contenido corresponde a {kind}.",
+      typeConsistent: "El tipo declarado y el contenido leído parecen coherentes.",
+      typeOther: "El contenido se parece más a {kind}: comprueba que has subido el documento correcto.",
+      typeUnknown: "Tipo de documento no reconocido en el texto leído: comprueba tú mismo que es el correcto.",
+      siretOk: "SIRET {siret}: dígito de control válido.",
+      siretBad: "El número SIRET leído tiene un dígito de control no válido: compruébalo.",
+      slotOk: "Documento previsto en este trámite.",
+      slotOff: "Este documento no está en la lista del trámite: comprueba el tipo subido.",
+    },
+    kinds: {
+      identity_card: "una tarjeta de identidad",
+      passport: "un pasaporte",
+      residence_permit: "un permiso de residencia",
+      visa: "un visado",
+      address: "un justificante de domicilio",
+      income: "un justificante de recursos",
+      bank: "unos datos bancarios (RIB)",
+      health: "un documento del seguro médico",
+      birth: "una partida de nacimiento",
+      tax: "un documento fiscal",
+      work: "un contrato de trabajo o un certificado de matrícula",
     },
   },
 
@@ -586,6 +649,13 @@ export const es: Messages = {
     preferences: {
       title: "Idioma de la interfaz",
       description: "Se aplica de inmediato a la interfaz y al asistente de IA. Tu elección se guarda en este dispositivo.",
+      reminders: {
+        title: "Recordatorios por correo",
+        description: "Antes de que caduque un permiso de residencia o un documento de identidad subido, y cuando se abre su renovación.",
+        label: "Recibir recordatorios sobre mis documentos por correo",
+        saved: "Preferencia guardada",
+        failed: "Preferencia no guardada, inténtalo de nuevo.",
+      },
     },
     profile: {
       title: "Perfil",

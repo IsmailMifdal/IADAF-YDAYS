@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 
 import { auth } from "../../../../auth";
 import { listDocuments, type StoredDocument } from "../../../lib/documents";
+import { listAlerts } from "../../../lib/alerts";
 import { hasPackAccess } from "../../../lib/entitlements";
 import { getRequiredDocuments } from "../packContent";
 import { getPackBySlug, localizedPack } from "../packsData";
-import { documentLabels } from "../../../i18n/documents";
+import { documentLabel, documentLabels } from "../../../i18n/documents";
 import { getLang, getMessages } from "../../../i18n/server";
 import PackWorkspace from "./PackWorkspace";
 
@@ -74,6 +75,12 @@ export default async function PackPage({
     console.error("[packs] could not load documents", error);
   }
 
+  // Alerts on this pack's own pieces.
+  const ids = new Set((documents ?? []).map((d) => d.id));
+  const alerts = (await listAlerts(session.user.id))
+    .filter((a) => ids.has(a.document_id))
+    .map((a) => ({ ...a, document_type: documentLabel(lang, a.document_type) }));
+
   // Paid content leaves the server only here, once access is confirmed.
   const requiredDocuments = getRequiredDocuments(pack.slug);
   return (
@@ -81,9 +88,13 @@ export default async function PackPage({
       pack={{
         ...pack,
         requiredDocuments,
-        documentLabels: documentLabels(lang, requiredDocuments),
+        documentLabels: documentLabels(lang, [
+          ...requiredDocuments,
+          ...(documents ?? []).map((d) => d.documentType),
+        ]),
       }}
       initialDocuments={documents}
+      alerts={alerts}
     />
   );
 }

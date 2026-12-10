@@ -447,6 +447,43 @@ export const fr = {
     },
   },
 
+  alerts: {
+    title: "Alertes sur vos pièces",
+    anef: "Renouveler sur l'ANEF",
+    help: "Aide gratuite (France Services)",
+    mail: {
+      subjectUrgent: "IA-DAF — action urgente sur vos pièces",
+      subject: "IA-DAF — rappel sur vos pièces",
+      greeting: "Bonjour{name},",
+      intro: "Voici un rappel sur les pièces de vos démarches :",
+      anef: "Renouvellement en ligne (ANEF) : {url}",
+      help: "Aide gratuite près de chez vous (France Services) : {url}",
+      link: "Vos alertes et vos pièces : {url}",
+      disclaimer: "Ce rappel est automatique, à partir des dates lues dans vos pièces : vérifiez-les, seule l'administration fait foi.",
+      unsubscribe: "Pour ne plus recevoir ces rappels : {url}",
+    },
+    kinds: {
+      residence_expired:
+        "{label} : expiré depuis le {date}. Si la demande de renouvellement n'a pas été déposée, contactez sans attendre votre préfecture ou une permanence d'aide gratuite.",
+      residence_renew_late:
+        "{label} : expire le {date}. La demande de renouvellement devait être déposée au plus tard le {closes} : déposez-la sans attendre sur l'ANEF.",
+      residence_renew_deadline:
+        "{label} : expire le {date}. Déposez la demande de renouvellement sur l'ANEF au plus tard le {closes}.",
+      residence_renew_open:
+        "{label} : expire le {date}. La demande de renouvellement peut être déposée sur l'ANEF depuis le {opens}, au plus tard le {closes}.",
+      residence_renew_soon:
+        "{label} : expire le {date}. La demande de renouvellement se déposera sur l'ANEF du {opens} au {closes} : préparez vos pièces.",
+      identity_expired:
+        "{label} : expiré depuis le {date}. Faites-le renouveler : une pièce expirée sera refusée.",
+      identity_expiring:
+        "{label} : expire le {date}. Pensez à le renouveler avant de déposer votre dossier.",
+      address_stale:
+        "{label} : a plus de 3 mois depuis le {date}. Remplacez-le par un justificatif récent avant de déposer.",
+      address_stale_soon:
+        "{label} : aura plus de 3 mois le {date}. Prévoyez un justificatif plus récent.",
+    },
+  },
+
   dashboard: {
     title: "Tableau de bord",
     hello: "Bonjour {name}",
@@ -598,6 +635,32 @@ export const fr = {
       ibanUnread: "IBAN non lu : vérifiez qu'il figure bien sur le RIB.",
       ibanOk: "IBAN présent et valide (clé de contrôle correcte).",
       ibanInvalid: "L'IBAN lu est invalide (clé de contrôle fausse) : vérifiez le RIB.",
+      formatOk: "Format accepté pour dépôt.",
+      formatBad: "Format de fichier non accepté : utilisez PDF, JPEG, PNG ou WebP.",
+      visaValidation: "Attestation de validation du visa : elle ne porte pas la date de fin du visa. Vérifiez-la sur la vignette visa de votre passeport, ou déposez la vignette.",
+      typeUnread: "Contenu texte insuffisant pour vérifier le type de pièce.",
+      typeHealth: "Le contenu ressemble à une pièce santé, pas à un justificatif de domicile.",
+      typeOk: "Type de pièce reconnu : le contenu correspond à {kind}.",
+      typeConsistent: "Cohérence apparente entre le type déclaré et le contenu lu.",
+      typeOther: "Le contenu ressemble plutôt à {kind} : vérifiez que vous avez déposé la bonne pièce.",
+      typeUnknown: "Type de pièce non reconnu dans le texte lu : vérifiez vous-même que c'est la bonne pièce.",
+      siretOk: "SIRET {siret} : clé de contrôle valide.",
+      siretBad: "Le numéro SIRET lu a une clé de contrôle invalide : vérifiez-le.",
+      slotOk: "Pièce attendue dans ce parcours.",
+      slotOff: "Cette pièce n'est pas dans la checklist du parcours : vérifiez le type déposé.",
+    },
+    kinds: {
+      identity_card: "une carte d'identité",
+      passport: "un passeport",
+      residence_permit: "un titre de séjour",
+      visa: "un visa",
+      address: "un justificatif de domicile",
+      income: "un justificatif de ressources",
+      bank: "un RIB",
+      health: "une pièce d'assurance maladie",
+      birth: "un acte de naissance",
+      tax: "un document fiscal",
+      work: "un contrat de travail ou un certificat de scolarité",
     },
   },
 
@@ -640,6 +703,13 @@ export const fr = {
       title: "Langue d’affichage",
       description:
         "S’applique immédiatement à l’interface et à l’assistant IA. Votre choix est conservé sur cet appareil.",
+      reminders: {
+        title: "Rappels par e-mail",
+        description: "Avant l'expiration d'un titre de séjour ou d'une pièce d'identité déposée, et quand la demande de renouvellement s'ouvre.",
+        label: "Recevoir les rappels sur mes pièces par e-mail",
+        saved: "Préférence enregistrée",
+        failed: "Préférence non enregistrée, réessayez.",
+      },
     },
     profile: {
       title: "Profil",

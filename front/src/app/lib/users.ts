@@ -11,6 +11,7 @@ import { eraseAiData } from "./aiService";
 import { eraseDemarchesData } from "./demarches";
 import { eraseDocumentsData } from "./documents";
 import { createSchemaIfMissing, pool, query, runDdlOnce } from "./db";
+import { isLangCode, type LangCode } from "../context/languages";
 import { deleteLeadsForEmail } from "./leads";
 
 export type AppUser = {
@@ -50,6 +51,16 @@ const DDL = `
   -- before this instant are refused (password reset or change, "sign out
   -- everywhere").
   ALTER TABLE users.app_users ADD COLUMN IF NOT EXISTS sessions_revoked_at TIMESTAMPTZ;
+
+  -- E-mail reminders about the user's documents (expiry, renewal window).
+  -- On by default: they serve the procedure the user bought help with, and
+  -- every e-mail says how to switch them off (settings, preferences).
+  ALTER TABLE users.app_users ADD COLUMN IF NOT EXISTS reminder_emails BOOLEAN NOT NULL DEFAULT TRUE;
+
+  -- Language of the account (fr, en, ar, es): the interface on every device
+  -- it signs in from, and the e-mails sent to it. NULL: never chosen, the
+  -- device's own choice applies.
+  ALTER TABLE users.app_users ADD COLUMN IF NOT EXISTS language VARCHAR(5);
 
   ${createSchemaIfMissing("erasures")}
 
@@ -96,16 +107,18 @@ export async function createCredentialsUser(input: {
   email: string;
   name: string;
   password: string;
+  /** The language the visitor was using when signing up. */
+  language?: LangCode;
 }): Promise<PublicUser | null> {
   await ensureAuthSchema();
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
 
   const rows = await query<PublicUser>(
-    `INSERT INTO users.app_users (email, name, password_hash, provider)
-          VALUES ($1, $2, $3, 'credentials')
+    `INSERT INTO users.app_users (email, name, password_hash, provider, language)
+          VALUES ($1, $2, $3, 'credentials', $4)
      ON CONFLICT (email) DO NOTHING
        RETURNING id, email, name, image`,
-    [normaliseEmail(input.email), input.name.trim(), passwordHash],
+    [normaliseEmail(input.email), input.name.trim(), passwordHash, input.language ?? null],
   );
 
   return rows[0] ?? null;
@@ -143,6 +156,37 @@ export async function getAccount(userId: string): Promise<AccountProfile | null>
     [userId],
   );
   return rows[0] ?? null;
+}
+
+export async function getReminderEmails(userId: string): Promise<boolean> {
+  await ensureAuthSchema();
+  const rows = await query<{ reminder_emails: boolean }>(
+    "SELECT reminder_emails FROM users.app_users WHERE id = $1",
+    [userId],
+  );
+  return rows[0]?.reminder_emails ?? false;
+}
+
+export async function setReminderEmails(userId: string, enabled: boolean): Promise<void> {
+  await ensureAuthSchema();
+  await query(
+    "UPDATE users.app_users SET reminder_emails = $2, updated_at = now() WHERE id = $1",
+    [userId, enabled],
+  );
+}
+
+/** Where to send a reminder, or null: no such account, or reminders off. */
+export async function reminderRecipient(
+  userId: string,
+): Promise<{ email: string; name: string | null; language: LangCode } | null> {
+  await ensureAuthSchema();
+  const rows = await query<{ email: string; name: string | null; language: string | null }>(
+    "SELECT email, name, language FROM users.app_users WHERE id = $1 AND reminder_emails",
+    [userId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return { email: row.email, name: row.name, language: isLangCode(row.language ?? undefined) ? (row.language as LangCode) : "fr" };
 }
 
 export async function updateAccountName(
@@ -216,7 +260,12 @@ export async function revokeSessions(userId: string): Promise<void> {
 // Short: the middleware is bundled apart, with a cache of its own that a
 // revocation made by a route cannot clear — it lags by this much at most.
 const SESSION_CHECK_TTL_MS = 5_000;
-const sessionChecks = new Map<string, { revokedAt: number | null; exists: boolean; at: number }>();
+type SessionCheck = { revokedAt: number | null; exists: boolean; language: LangCode | null; at: number };
+// One map for the whole process: route handlers and pages are bundled apart,
+// and a revocation or a language change made in one must reach the other.
+const sessionChecks: Map<string, SessionCheck> = ((
+  globalThis as { __iadafSessionChecks?: Map<string, SessionCheck> }
+).__iadafSessionChecks ??= new Map());
 
 export function forgetSessionCheck(userId: string): void {
   sessionChecks.delete(userId);
@@ -230,16 +279,37 @@ export async function sessionIsValid(userId: string, signedInAt: number): Promis
   let check = sessionChecks.get(userId);
   if (!check || Date.now() - check.at > SESSION_CHECK_TTL_MS) {
     await ensureAuthSchema();
-    const rows = await query<{ revoked_at: number | null }>(
-      `SELECT (extract(epoch FROM sessions_revoked_at) * 1000)::float8 AS revoked_at
+    const rows = await query<{ revoked_at: number | null; language: string | null }>(
+      `SELECT (extract(epoch FROM sessions_revoked_at) * 1000)::float8 AS revoked_at, language
          FROM users.app_users WHERE id = $1`,
       [userId],
     );
-    check = { exists: rows.length > 0, revokedAt: rows[0]?.revoked_at ?? null, at: Date.now() };
+    const language = rows[0]?.language ?? null;
+    check = {
+      exists: rows.length > 0,
+      revokedAt: rows[0]?.revoked_at ?? null,
+      language: isLangCode(language ?? undefined) ? (language as LangCode) : null,
+      at: Date.now(),
+    };
     if (sessionChecks.size > 10_000) sessionChecks.clear();
     sessionChecks.set(userId, check);
   }
   return check.exists && (check.revokedAt === null || signedInAt > check.revokedAt);
+}
+
+/** The account's language, as last read by the session check (null: none chosen). */
+export function cachedAccountLanguage(userId: string): LangCode | null {
+  return sessionChecks.get(userId)?.language ?? null;
+}
+
+export async function setAccountLanguage(userId: string, language: LangCode): Promise<void> {
+  await ensureAuthSchema();
+  await query(
+    "UPDATE users.app_users SET language = $2, updated_at = now() WHERE id = $1",
+    [userId, language],
+  );
+  // The next request reads it back instead of the cached value.
+  sessionChecks.delete(userId);
 }
 
 /**

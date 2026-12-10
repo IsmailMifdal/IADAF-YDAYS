@@ -83,6 +83,7 @@ export const authConfig = {
     session({ session, token }) {
       if (token.id && session.user) {
         session.user.id = token.id as string;
+        if (typeof token.lang === "string") session.user.lang = token.lang;
       }
       return session;
     },

@@ -178,6 +178,49 @@ Les valeurs sont les longueurs médianes en caractères.
   - le chat cite « À refaire : Justificatif de domicile » ;
   - un avis d'échéance déposé en vrac est proposé pour « Justificatif de domicile » et rangé en un clic ; l'analyse automatique relève alors qu'il est trop ancien.
 
+### 2.2 sexies Alertes et rappels (2026-12-10) : appliqué
+
+L'offre affichait « Alertes (dates, RDV) » sans que rien ne soit implémenté.
+
+**Règles** (`ai-service/app/alerts.py`, d'après service-public F2209 : renouvellement en ligne au plus tôt 4 mois et au plus tard 2 mois avant la fin de validité) :
+
+| Pièce | Alerte | Gravité | E-mail |
+|---|---|---|---|
+| Titre de séjour / visa | 150 jours avant : la fenêtre ouvre le … | info | non |
+| | fenêtre ouverte (4 mois avant) | alerte | oui |
+| | 14 jours avant la date limite (2 mois avant) | alerte | oui |
+| | date limite dépassée | erreur | oui |
+| | expiré | erreur | oui, avec le lien France Services |
+| Passeport / carte d'identité | 90 jours avant, puis expiré | alerte / erreur | oui |
+| Justificatif de domicile | 14 jours avant ses 3 mois, puis trop ancien | info / alerte | non (application seulement) |
+
+**Fonctionnement :**
+- **Service IA :**
+  - les dates sont lues lors de l'analyse et stockées (`expires_on`, `dated_on`, migration 0004) ;
+  - `GET /ai/alerts` renvoie les alertes de l'utilisateur ;
+  - `POST /ai/alerts/claim` (scope `alerts:send`, sans compte) remet chaque rappel une seule fois par pièce, type et étape (`ai.alerts_sent`), même avec plusieurs instances.
+- **Front :**
+  - possède les comptes et l'envoi d'e-mails ;
+  - la tournée quotidienne part de `src/instrumentation.ts`, 60 s après le démarrage puis toutes les 24 h ; `REMINDERS_ENABLED=false` la désactive ;
+  - les rappels par e-mail sont actifs par défaut, avec une désinscription dans Paramètres → Préférences (colonne `users.app_users.reminder_emails`) et un lien de désinscription dans chaque e-mail ;
+  - les alertes s'affichent sur le tableau de bord et en haut de la page du pack, en 4 langues.
+- **Suppression d'une pièce :** son pré-contrôle et ses alertes disparaissent avec elle (`DELETE /ai/documents/{id}/check`).
+
+**Vérifié en local** (Mailpit, compte de test, vrais documents) :
+- 1 e-mail « action urgente » envoyé pour le titre de séjour expiré le 13/07/2026, avec les liens ANEF et France Services ;
+- la tournée suivante n'envoie rien (pas de doublon) ;
+- une fois l'utilisateur désinscrit, la tournée trouve un rappel dû mais n'envoie aucun e-mail ;
+- les alertes s'affichent sur le tableau de bord et sur la page du pack.
+
+**Limites :**
+- ~~L'e-mail est en français~~ → corrigé : la langue est enregistrée sur le compte (`users.app_users.language`), appliquée sur tous ses appareils et utilisée pour les e-mails (vérifié en espagnol). Un visiteur non connecté garde le cookie de l'appareil, et cette langue est reprise à l'inscription.
+- Un rappel tombé pendant une désinscription est considéré comme remis.
+- Langue (2026-12-10) :
+  - le site s'ouvre en français ; au premier passage (ni cookie ni langue sur le compte), une fenêtre rédigée dans les 4 langues propose le choix, retenu sur l'appareil et sur le compte ;
+  - les noms des pièces sont traduits partout : alertes, e-mails, pièces ajoutées, avec la variante « (2) » ;
+  - tous les messages de pré-contrôle ont une traduction (format, type de pièce, SIRET, pièce attendue, attestation de validation du visa).
+- Les rendez-vous (« RDV ») ne sont pas encore modélisés.
+
 ### 2.3 Mesure honnête (pré-requis pour savoir si ça s'améliore)
 
 | # | Levier | Standard | Effort |

@@ -14,7 +14,7 @@ import type { Provider } from "next-auth/providers";
 
 import { authConfig } from "./auth.config";
 import { RATE_LIMITS, clientIp, hitAll } from "./app/lib/rateLimit";
-import { findUserByEmail, sessionIsValid, upsertOAuthUser, verifyPassword } from "./app/lib/users";
+import { findUserByEmail, cachedAccountLanguage, sessionIsValid, upsertOAuthUser, verifyPassword } from "./app/lib/users";
 import { credentialsSchema } from "./app/lib/validation";
 
 /** Surfaces to the login form as `result.code`, distinct from a bad password. */
@@ -80,7 +80,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const signedInAt =
         typeof token.signedInAt === "number" ? token.signedInAt : (token.iat ?? 0) * 1000;
       try {
-        return (await sessionIsValid(token.id, signedInAt)) ? token : null;
+        if (!(await sessionIsValid(token.id, signedInAt))) return null;
+        // The account's language, read with the check above: the same on
+        // every device the account signs in from.
+        const lang = cachedAccountLanguage(token.id);
+        if (lang) token.lang = lang;
+        else delete token.lang;
+        return token;
       } catch (error) {
         // Database unreachable: nothing works meanwhile anyway, and signing
         // everyone out would outlast the outage.

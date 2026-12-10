@@ -31,6 +31,9 @@ import { fmt, type Messages } from "../../../i18n";
 import { precheckMessage } from "../../../lib/precheckMessages";
 import LanguageSelector from "../../../components/ui/LanguageSelector";
 import { AiAnswerFooter, AiNotice } from "../../../components/chat/AiDisclosure";
+import AlertsList from "../../../components/alerts/AlertsList";
+import type { DocumentAlert } from "../../../lib/alertTypes";
+import { intlLocale } from "../../../context/languages";
 
 const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_SIZE = MAX_DOCUMENT_BYTES;
@@ -131,10 +134,13 @@ export type PackWithContent = PackData & {
 export default function PackWorkspace({
   pack,
   initialDocuments,
+  alerts = [],
 }: {
   pack: PackWithContent;
   /** Pieces already filed, or null when the document service was unreachable. */
   initialDocuments: StoredDocument[] | null;
+  /** Reminders on these pieces (expiry, renewal window, proof too old). */
+  alerts?: DocumentAlert[];
 }) {
   const { lang, m } = useLanguage();
   const t = m.workspace;
@@ -508,6 +514,11 @@ export default function PackWorkspace({
           un max-w-[1600px] qui ne correspondait à aucune autre. */}
       <div className="bg-gray-50 min-h-full px-4 md:px-8 py-8">
         <div className="max-w-7xl mx-auto animate-fade-up">
+          {alerts.length > 0 && (
+            <div className="mb-6">
+              <AlertsList alerts={alerts} m={m} locale={intlLocale(lang)} />
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6 items-start">
 
             {/* SECTION 2 - UPLOAD DES DOCUMENTS */}
