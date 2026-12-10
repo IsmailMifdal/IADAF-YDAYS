@@ -30,7 +30,7 @@ def token(sub=None, scope=None):
 
 @pytest.fixture(scope="module")
 def env():
-    from app.api.routes import chat, users
+    from app.api.routes import chat, document_analysis, users
     from app.core.security import frontend_claims
     from app.models import database
     from app.services import chat_service
@@ -52,6 +52,7 @@ def env():
     protected = [Depends(frontend_claims)]
     app.include_router(chat.router, prefix="/ai", dependencies=protected)
     app.include_router(users.router, prefix="/ai", dependencies=protected)
+    app.include_router(document_analysis.router, prefix="/ai", dependencies=protected)
 
     # One event loop for the whole module, as under uvicorn: pooled
     # connections are bound to the loop that opened them.
@@ -129,6 +130,31 @@ def test_feedback_only_by_the_owner(env):
     stream = client.post("/ai/chat/stream", json={"message": "q"}, headers=token("pg-fb")).text
     done = json.loads(stream.rstrip().rsplit("data: ", 1)[1])
     assert sql(env, "select role from ai.messages where id = :id", id=done["message_id"]) == [("assistant",)]
+
+
+def test_stored_prechecks_belong_to_their_user_and_go_with_the_account(env):
+    import uuid
+
+    client, database = env
+    mine, theirs = str(uuid.uuid4()), str(uuid.uuid4())
+    for doc, user in ((mine, "pg-docs"), (theirs, "pg-docs-other")):
+        client.portal.call(lambda d=doc, u=user: database.save_document_check(
+            document_id=d, user_id=u, document_type="Passeport", category="identity", status="error",
+            text_read=True, checks=[{"id": "expiry", "status": "error", "message": "Document expiré"}],
+            suggested_slot=None))
+    # Saved again: replaced, not duplicated.
+    client.portal.call(lambda: database.save_document_check(
+        document_id=mine, user_id="pg-docs", document_type="Passeport", category="identity", status="ok",
+        text_read=True, checks=[], suggested_slot="Passeport"))
+
+    rows = client.get(f"/ai/documents/checks?ids={mine},{theirs}", headers=token("pg-docs")).json()
+    assert [(r["documentId"], r["status"], r["suggestedSlot"]) for r in rows] == [(mine, "ok", "Passeport")]
+    assert client.get(f"/ai/documents/checks?ids={mine}", headers=token()).status_code == 403
+    assert client.get("/ai/documents/checks?ids=nope", headers=token("pg-docs")).status_code == 422
+
+    client.delete("/ai/users/pg-docs/data", headers=token("pg-docs", "account:erase"))
+    assert sql(env, "select count(*) from ai.document_checks where user_id = 'pg-docs'") == [(0,)]
+    assert sql(env, "select count(*) from ai.document_checks where user_id = 'pg-docs-other'") == [(1,)]
 
 
 def test_erasure_cascades_to_messages(env):

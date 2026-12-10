@@ -98,6 +98,7 @@ class ChatService:
         chemin_id: Optional[str] = None,
         pack_slug: Optional[str] = None,
         provided_documents: Optional[List[str]] = None,
+        piece_statuses: Optional[Dict[str, str]] = None,
         skill: Optional[str] = None,
     ) -> Dict[str, object]:
         """Process a user message and return the assistant response.
@@ -122,6 +123,7 @@ class ChatService:
             chemin_id=chemin_id,
             pack_slug=pack_slug,
             provided_documents=provided_documents,
+            piece_statuses=piece_statuses,
             language=lang,
         )
         sources: List[str] = []
@@ -166,6 +168,7 @@ class ChatService:
         chemin_id: Optional[str] = None,
         pack_slug: Optional[str] = None,
         provided_documents: Optional[List[str]] = None,
+        piece_statuses: Optional[Dict[str, str]] = None,
         skill: Optional[str] = None,
     ) -> AsyncIterator[Tuple[str, Dict[str, object]]]:
         """Same as :meth:`chat`, the answer streamed as it is generated.
@@ -193,6 +196,7 @@ class ChatService:
                 chemin_id=chemin_id,
                 pack_slug=pack_slug,
                 provided_documents=provided_documents,
+                piece_statuses=piece_statuses,
                 language=lang,
             )
             if not skill_result.get("needs_llm"):

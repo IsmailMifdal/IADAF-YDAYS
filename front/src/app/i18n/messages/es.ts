@@ -509,6 +509,8 @@ export const es: Messages = {
     analysisFailed: "La revisión ha fallado. Inténtalo de nuevo en un instante.",
     toComplete: "Puntos por completar:",
     recommendations: "Recomendaciones:",
+    fileInto: "Guardar como «{slot}»",
+    looksLike: "El contenido parece: {slot}",
     welcomeIntro: "¡Bienvenido! 🎉 Estoy aquí para acompañarte en tu trámite **{title}**.",
     welcomeProvided: "✅ **Ya subidos ({count}/{total}):**",
     welcomeMissing: "📋 **Todavía por preparar:**",

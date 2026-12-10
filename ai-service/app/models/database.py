@@ -9,7 +9,10 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import Column, DateTime, ForeignKey, MetaData, SmallInteger, String, Text, delete, func
+from sqlalchemy import (
+    Boolean, Column, DateTime, ForeignKey, MetaData, SmallInteger, String, Text, delete, func, select,
+)
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, relationship
 
@@ -72,6 +75,22 @@ class Message(Base):
     conversation = relationship("Conversation", back_populates="messages")
 
 
+class DocumentCheck(Base):
+    """Latest pre-check of a filed document, as shown to its owner."""
+
+    __tablename__ = "document_checks"
+
+    document_id = Column(String(36), primary_key=True)
+    user_id = Column(String(36), nullable=False, index=True)
+    document_type = Column(String(200), nullable=False)
+    category = Column(String(20), nullable=False)
+    status = Column(String(10), nullable=False)
+    text_read = Column(Boolean, nullable=False)
+    checks = Column(JSONB, nullable=False)
+    suggested_slot = Column(String(200), nullable=True)
+    analysed_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 # ---------------------------------------------------------------------------
 # Migrations
 # ---------------------------------------------------------------------------
@@ -120,6 +139,45 @@ async def delete_user_conversations(user_id: str) -> int:
     """Erase every conversation owned by ``user_id``. Returns how many."""
     async with AsyncSession(engine, expire_on_commit=False) as session:
         return await _delete_conversations(session, Conversation.user_id == user_id)
+
+
+async def save_document_check(**row) -> None:
+    """Store a document's latest pre-check (replacing the previous one)."""
+    statement = insert(DocumentCheck).values(**row)
+    statement = statement.on_conflict_do_update(
+        index_elements=[DocumentCheck.document_id],
+        set_={**{k: statement.excluded[k] for k in row if k != "document_id"}, "analysed_at": func.now()},
+    )
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        await session.execute(statement)
+        await session.commit()
+
+
+async def load_document_checks(user_id: str, document_ids: list[str]) -> list[DocumentCheck]:
+    """The caller's own stored pre-checks among ``document_ids``."""
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        result = await session.execute(
+            select(DocumentCheck).where(
+                DocumentCheck.user_id == user_id, DocumentCheck.document_id.in_(document_ids)
+            )
+        )
+        return list(result.scalars())
+
+
+async def delete_user_document_checks(user_id: str) -> int:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        result = await session.execute(delete(DocumentCheck).where(DocumentCheck.user_id == user_id))
+        await session.commit()
+        return result.rowcount or 0
+
+
+async def purge_expired_document_checks(retention_days: int) -> int:
+    """Pre-checks older than the documents themselves may be kept."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        result = await session.execute(delete(DocumentCheck).where(DocumentCheck.analysed_at < cutoff))
+        await session.commit()
+        return result.rowcount or 0
 
 
 async def purge_expired_conversations(retention_days: int) -> int:

@@ -30,6 +30,9 @@ export type DocumentAnalysis = {
   status: CheckStatus;
   textRead: boolean;
   checks: { id: string; status: CheckStatus; message: string }[];
+  /** For a file filed loose: the pack slot its content looks like. */
+  suggestedSlot?: string | null;
+  analysedAt?: string | null;
 };
 
 /**

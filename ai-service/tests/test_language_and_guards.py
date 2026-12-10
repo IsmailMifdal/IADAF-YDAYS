@@ -254,3 +254,21 @@ def test_owner_password_only_pdf_is_read():
 def test_pdf_with_an_opening_password_is_unreadable():
     pdf = _encrypted(pdf_with_text("Releve de compte confidentiel"), "secret")
     assert analyzer._pdf_text(pdf) is None
+
+
+def test_checklist_names_pieces_to_redo():
+    from app.skills.service import run_skill
+
+    labels = ["Passeport", "Visa", "Carte d'identité", "Justificatif de domicile",
+              "Justificatif de ressources", "Assurance maladie", "Acte de naissance"]
+    result = run_skill(
+        "Quels documents me manquent ?", pack_slug="titre-sejour", provided_documents=labels,
+        piece_statuses={"Justificatif de domicile": "error", "Visa": "warning", "Passeport": "ok"},
+    )
+    body = result["response"]
+    assert "toutes les pièces requises sont déposées" in body
+    assert "À refaire" in body and "- Justificatif de domicile" in body
+    assert "À vérifier" in body and "- Visa" in body
+    english = run_skill("What documents am I missing?", pack_slug="titre-sejour", provided_documents=labels[:3],
+                        piece_statuses={"Visa": "error"}, language="EN")["response"]
+    assert "To redo" in english and "still missing" in english

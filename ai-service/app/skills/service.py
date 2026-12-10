@@ -73,10 +73,19 @@ def run_skill(
     if chosen == "checklist":
         missing = state.get("missing") or []
         title = state.get("title") or text("your_procedure", lang)
-        if missing:
+        pieces = state.get("pieces") or []
+        to_redo = [p["label"] for p in pieces if p["status"] == "error"]
+        to_check = [p["label"] for p in pieces if p["status"] == "warning"]
+        flagged: List[str] = []
+        if to_redo:
+            flagged += ["", text("checklist_redo", lang), *(f"- {label}" for label in to_redo)]
+        if to_check:
+            flagged += ["", text("checklist_check", lang), *(f"- {label}" for label in to_check)]
+        if missing or flagged:
             body = "\n".join([
-                text("checklist_missing", lang, title=title),
-                *(f"- {m}" for m in missing),
+                *([text("checklist_missing", lang, title=title), *(f"- {m}" for m in missing)] if missing
+                  else [text("checklist_all_filed", lang, title=title)]),
+                *flagged,
                 "",
                 f"{text('organism', lang)} : {state.get('organism') or '—'}",
                 f"{text('portal', lang)} : {state.get('portal_url') or 'https://www.service-public.fr/'}",

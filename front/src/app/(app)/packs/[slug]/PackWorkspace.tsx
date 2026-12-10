@@ -154,6 +154,48 @@ export default function PackWorkspace({
   const [analyses, setAnalyses] = useState<Record<string, DocumentAnalysis>>({});
   /** Set when the automated pre-check is switched off on this server. */
   const [precheckUnavailable, setPrecheckUnavailable] = useState(false);
+  // Results of earlier pre-checks, kept by ai-service: a reload must not
+  // hide « expiré » or « trop ancien » until the user checks again.
+  useEffect(() => {
+    const ids = (initialDocuments ?? []).map((d) => d.id);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    fetch(`/api/documents/checks?ids=${ids.join(",")}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((rows: DocumentAnalysis[]) => {
+        if (cancelled || !Array.isArray(rows)) return;
+        setAnalyses((prev) => ({ ...Object.fromEntries(rows.map((r) => [r.documentId, r])), ...prev }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [initialDocuments]);
+
+  /** Pre-check of one filed piece; the result shows under it as soon as it comes. */
+  const analyzeOne = useCallback(async (document: StoredDocument): Promise<DocumentAnalysis | "closed" | null> => {
+    try {
+      const res = await fetch(`/api/documents/${document.id}/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentType: document.documentType,
+          // Only for a loose file, and only the slots still empty.
+          slots: document.documentType.startsWith(EXTRA_DOCUMENT_PREFIX)
+            ? pack.requiredDocuments.filter((d) => !bySlot[d])
+            : [],
+        }),
+      });
+      if (res.status === 503) return "closed";
+      if (!res.ok) return null;
+      const analysis: DocumentAnalysis = await res.json();
+      setAnalyses((prev) => ({ ...prev, [document.id]: analysis }));
+      return analysis;
+    } catch {
+      return null;
+    }
+  }, [pack.requiredDocuments, bySlot]);
+
   const extraDocuments = useMemo(
     () => documents.filter((d) => d.documentType.startsWith(EXTRA_DOCUMENT_PREFIX)),
     [documents],
@@ -225,22 +267,14 @@ export default function PackWorkspace({
     const results: Record<string, DocumentAnalysis> = {};
     let unavailable = false;
     for (const document of documents) {
-      try {
-        const res = await fetch(`/api/documents/${document.id}/analyze`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ documentType: document.documentType }),
-        });
-        if (res.status === 503) {
-          unavailable = true;
-          break;
-        }
-        if (res.ok) results[document.id] = await res.json();
-      } catch {
-        // A failed piece keeps no result; the others still get theirs.
+      const analysis = await analyzeOne(document);
+      if (analysis === "closed") {
+        unavailable = true;
+        break;
       }
+      // A failed piece keeps no result; the others still get theirs.
+      if (analysis) results[document.id] = analysis;
     }
-    setAnalyses(results);
     setPrecheckUnavailable(unavailable);
 
     // 2. Completeness advice from the assistant. It gets the pieces' names and
@@ -315,7 +349,7 @@ export default function PackWorkspace({
     } finally {
       setIsAnalyzing(false);
     }
-  }, [pack, isAnalyzing, documents, bySlot, extraDocuments, lang, toast, t]);
+  }, [pack, isAnalyzing, documents, bySlot, extraDocuments, lang, toast, t, analyzeOne]);
 
   const handleSendMessage = useCallback(async () => {
     const trimmed = chatInput.trim();
@@ -344,6 +378,14 @@ export default function PackWorkspace({
           provided_documents: pack
             ? pack.requiredDocuments.filter((d) => bySlot[d])
             : undefined,
+          // « What is missing? » then also names the pieces to redo.
+          piece_statuses: pack
+            ? Object.fromEntries(
+                pack.requiredDocuments
+                  .filter((d) => bySlot[d] && analyses[bySlot[d].id])
+                  .map((d) => [d, analyses[bySlot[d].id].status]),
+              )
+            : undefined,
         },
         showAnswer,
       );
@@ -358,13 +400,13 @@ export default function PackWorkspace({
     } finally {
       setIsLoading(false);
     }
-  }, [chatInput, conversationId, isBusy, pack, lang, m, bySlot]);
+  }, [chatInput, conversationId, isBusy, pack, lang, m, bySlot, analyses]);
 
-  const uploadDocument = async (documentType: string, file: File) => {
+  const uploadDocument = async (documentType: string, file: File): Promise<StoredDocument | null> => {
     const validationError = validateFile(file, t);
     if (validationError) {
       setErrorMessage(validationError);
-      return;
+      return null;
     }
 
     setErrorMessage("");
@@ -378,18 +420,37 @@ export default function PackWorkspace({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrorMessage(data.error ?? m.errors.uploadFailed);
-        return;
+        return null;
       }
       setDocuments((prev) => [...prev.filter((d) => d.documentType !== documentType), data]);
       toast(t.filed);
+      // Checked as soon as filed: the user sees right away a piece that is
+      // expired, too old or not what the slot asks for.
+      void analyzeOne(data);
+      return data;
     } catch {
       setErrorMessage(m.common.networkError);
+      return null;
     } finally {
       setBusySlot(null);
     }
   };
 
-  const removeStoredDocument = async (document: StoredDocument) => {
+  /** Files a loose piece under the slot its content looks like. */
+  const moveToSlot = async (document: StoredDocument, slot: string) => {
+    setErrorMessage("");
+    try {
+      const res = await fetch(`/api/documents/${document.id}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const file = new File([blob], document.originalFilename, { type: blob.type });
+      if (await uploadDocument(slot, file)) await removeStoredDocument(document, true);
+    } catch {
+      setErrorMessage(m.errors.uploadFailed);
+    }
+  };
+
+  const removeStoredDocument = async (document: StoredDocument, quiet = false) => {
     setErrorMessage("");
     setBusySlot(document.documentType);
     try {
@@ -401,7 +462,7 @@ export default function PackWorkspace({
         return;
       }
       setDocuments((prev) => prev.filter((d) => d.id !== document.id));
-      toast(t.removed);
+      if (!quiet) toast(t.removed);
     } catch {
       setErrorMessage(m.common.networkError);
     } finally {
@@ -634,6 +695,21 @@ export default function PackWorkspace({
                       <span className="text-xs text-gray-400 shrink-0">
                         {formatSize(file.sizeBytes, t)}
                       </span>
+                      {(() => {
+                        const slot = analyses[file.id]?.suggestedSlot;
+                        if (!slot || !pack.requiredDocuments.includes(slot) || bySlot[slot]) return null;
+                        return (
+                          <button
+                            type="button"
+                            disabled={busySlot !== null}
+                            onClick={() => void moveToSlot(file, slot)}
+                            title={fmt(t.looksLike, { slot: labelOf(slot) })}
+                            className="shrink-0 rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-100 disabled:opacity-50"
+                          >
+                            {fmt(t.fileInto, { slot: labelOf(slot) })}
+                          </button>
+                        );
+                      })()}
                       <button
                         type="button"
                         disabled={busySlot === file.documentType}

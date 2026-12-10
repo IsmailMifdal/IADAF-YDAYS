@@ -21,7 +21,7 @@ from loguru import logger
 from app.api.routes import chat, document, document_analysis, health, skills, translate, users
 from app.core.config import settings
 from app.core.security import check_secret, frontend_claims
-from app.models.database import purge_expired_conversations, run_migrations
+from app.models.database import purge_expired_conversations, purge_expired_document_checks, run_migrations
 from app.services.llm_service import LLMUnavailableError, llm_service
 from app.services.rag_service import rag_service
 from app.skills.chemins import load_registry
@@ -89,6 +89,9 @@ async def _purge_conversations_daily() -> None:
                     f"🗑️  Purged {deleted} conversation(s) inactive for more than "
                     f"{settings.conversation_retention_days} days."
                 )
+            checks = await purge_expired_document_checks(settings.document_check_retention_days)
+            if checks:
+                logger.info(f"🗑️  Purged {checks} document pre-check(s) past retention.")
         except Exception as exc:  # noqa: BLE001 — a failed run must not kill the loop
             logger.error(f"Conversation purge failed: {exc}")
         await asyncio.sleep(24 * 60 * 60)

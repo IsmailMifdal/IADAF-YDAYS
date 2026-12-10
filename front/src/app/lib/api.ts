@@ -15,6 +15,8 @@ export type ChatRequest = {
   chemin_id?: string;
   pack_slug?: string;
   provided_documents?: string[];
+  /** Pre-check status of each uploaded piece, by label. */
+  piece_statuses?: Record<string, string>;
   skill?: "qa" | "checklist" | "precheck" | "prefill" | "refuse";
 };
 

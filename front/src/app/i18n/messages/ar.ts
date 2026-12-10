@@ -500,6 +500,8 @@ export const ar: Messages = {
     analysisFailed: "فشل التحقق. حاول مرة أخرى بعد قليل.",
     toComplete: "نقاط يجب استكمالها:",
     recommendations: "توصيات:",
+    fileInto: "ضعه في « {slot} »",
+    looksLike: "يبدو المحتوى مثل: {slot}",
     welcomeIntro: "أهلاً بك! 🎉 أنا هنا لمرافقتك في إجراء **{title}**.",
     welcomeProvided: "✅ **تم رفعها ({count}/{total}):**",
     welcomeMissing: "📋 **ما زال يجب تحضيره:**",

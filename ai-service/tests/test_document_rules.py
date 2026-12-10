@@ -340,3 +340,19 @@ def test_visa_validation_certificate_points_to_the_sticker():
     checks = rules.identity_checks(None, [], date(2026, 12, 10),
                                    "Attestation de validation de votre visa long séjour valant titre de séjour (VLS-TS)")
     assert checks[0].status == "unknown" and "vignette" in checks[0].message
+
+
+SLOTS = ["Passeport", "Visa", "Carte d'identité", "Justificatif de domicile",
+         "Justificatif de ressources", "Assurance maladie", "Acte de naissance"]
+
+
+def test_loose_file_gets_the_narrowest_fitting_slot():
+    assert rules.suggest_slot({"passport": 4}, SLOTS) == "Passeport"
+    assert rules.suggest_slot({"address": 3, "income": 1}, SLOTS) == "Justificatif de domicile"
+    assert rules.suggest_slot({"residence_permit": 3, "identity_card": 3}, SLOTS) in ("Carte d'identité", "Visa")
+
+
+def test_no_slot_on_thin_evidence():
+    assert rules.suggest_slot({"address": 1}, SLOTS) is None
+    assert rules.suggest_slot({"tax": 5}, SLOTS) == "Justificatif de ressources"  # avis d imposition
+    assert rules.suggest_slot({"work": 5}, SLOTS) is None

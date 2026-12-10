@@ -41,6 +41,7 @@ async def chat(
         chemin_id=request.chemin_id,
         pack_slug=request.pack_slug,
         provided_documents=request.provided_documents,
+        piece_statuses=request.piece_statuses,
         skill=request.skill,
     )
     return ChatResponse(**result)
@@ -65,6 +66,7 @@ async def chat_stream(
         chemin_id=request.chemin_id,
         pack_slug=request.pack_slug,
         provided_documents=request.provided_documents,
+        piece_statuses=request.piece_statuses,
         skill=request.skill,
     )
     return StreamingResponse(_sse(events), media_type="text/event-stream", headers=SSE_HEADERS)

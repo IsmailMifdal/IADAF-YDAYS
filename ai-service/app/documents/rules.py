@@ -230,6 +230,23 @@ def recognise_kinds(content_text: str, mrz_code: Optional[str] = None) -> dict:
     return {kind: score for kind, score in scores.items() if score}
 
 
+def suggest_slot(kinds: dict, slots: List[str]) -> Optional[str]:
+    """The pack slot whose expected kinds hold the clearest recognised kind.
+
+    Only on clear evidence (an MRZ, or two signals): a wrong suggestion
+    would file a document under the wrong label.
+    """
+    for kind, score in sorted(kinds.items(), key=lambda item: -item[1]):
+        if score < _OTHER_KIND_MIN_SIGNALS:
+            break
+        # The narrowest slot first: a passport goes to « Passeport », not to
+        # « Carte d'identité » that also accepts one.
+        fitting = [(len(_expected_kinds(s) or ()), s) for s in slots if kind in (_expected_kinds(s) or ())]
+        if fitting:
+            return min(fitting)[1]
+    return None
+
+
 def type_coherence_checks(
     document_type: str, content_text: str, mrz_code: Optional[str] = None
 ) -> List[Check]:

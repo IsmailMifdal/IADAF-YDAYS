@@ -88,6 +88,24 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "ES": "Para « {title} », aún faltan estos documentos:",
         "AR": "بالنسبة إلى « {title} »، لا تزال الوثائق التالية ناقصة:",
     },
+    "checklist_redo": {
+        "FR": "À refaire (la pré-vérification a relevé un problème : document expiré, trop ancien…) :",
+        "EN": "To redo (the pre-check found a problem: expired, too old…):",
+        "ES": "Por rehacer (la verificación previa detectó un problema: caducado, demasiado antiguo…):",
+        "AR": "يجب إعادتها (رصد التحقق الأولي مشكلة: وثيقة منتهية الصلاحية أو قديمة جداً…):",
+    },
+    "checklist_check": {
+        "FR": "À vérifier (la pré-vérification a émis une alerte) :",
+        "EN": "To check (the pre-check raised a warning):",
+        "ES": "Por revisar (la verificación previa emitió una alerta):",
+        "AR": "يجب التحقق منها (أصدر التحقق الأولي تنبيهاً):",
+    },
+    "checklist_all_filed": {
+        "FR": "Pour « {title} », toutes les pièces requises sont déposées, mais :",
+        "EN": "For « {title} », every required document is uploaded, but:",
+        "ES": "Para « {title} », todos los documentos requeridos están subidos, pero:",
+        "AR": "بالنسبة إلى « {title} »، تم رفع جميع الوثائق المطلوبة، لكن:",
+    },
     "checklist_complete": {
         "FR": (
             "Checklist « {title} » : toutes les pièces requises sont marquées présentes. "

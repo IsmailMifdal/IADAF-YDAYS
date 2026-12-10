@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     # core by default, and on a 16-thread CPU one query then took ~450 ms
     # instead of ~9 ms (thread oversubscription, measured 2026-12-10).
     rag_torch_threads: int = 4
+    # Pre-check results live as long as the documents (document-service: 180 days).
+    document_check_retention_days: int = 180
 
     # SQLite database (for conversation history)
     database_url: str = "postgresql+asyncpg://iadaf_user:iadaf_password@localhost:5432/iadaf_db"

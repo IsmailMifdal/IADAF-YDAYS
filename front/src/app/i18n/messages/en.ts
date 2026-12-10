@@ -506,6 +506,8 @@ export const en: Messages = {
     analysisFailed: "The check failed. Please try again in a moment.",
     toComplete: "Points to complete:",
     recommendations: "Recommendations:",
+    fileInto: "File as “{slot}”",
+    looksLike: "The content looks like: {slot}",
     welcomeIntro: "Welcome! 🎉 I'm here to help you with your **{title}** procedure.",
     welcomeProvided: "✅ **Already uploaded ({count}/{total}):**",
     welcomeMissing: "📋 **Still to prepare:**",

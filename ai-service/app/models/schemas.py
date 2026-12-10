@@ -47,6 +47,9 @@ class ChatRequest(BaseModel):
     provided_documents: Optional[Labels] = Field(
         None, description="Document labels already uploaded"
     )
+    piece_statuses: Optional[LabelMap] = Field(
+        None, description="Pre-check status per uploaded label: ok|warning|error|unknown"
+    )
     skill: Optional[SkillName] = Field(
         None, description="Force skill: qa|checklist|precheck|prefill|refuse (never overrides a refusal)"
     )

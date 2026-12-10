@@ -162,6 +162,22 @@ Les valeurs sont les longueurs médianes en caractères.
 - **Résultat sur la photo de la pièce d'identité :** la MRZ (45 caractères lus au lieu de 44) est maintenant lue et cohérente ; « valable jusqu'au 09/11/2027 ».
 - **Visa :** la pièce déposée est l'attestation ANEF de validation du VLS-TS. Elle ne contient pas la date de fin du visa. Le contrôle le dit maintenant et renvoie à la vignette visa du passeport, au lieu de « date non lue ».
 
+### 2.2 quinquies Résultats conservés, tri des pièces, alertes dans le chat (2026-12-10) : appliqué
+
+- **Résultats conservés :**
+  - Le dernier résultat de pré-vérification de chaque pièce est stocké dans `ai.document_checks` (migration 0003) : statuts et messages fixes, jamais le texte lu.
+  - Le front les relit à l'ouverture du pack (`GET /api/documents/checks`).
+  - Purge après 180 jours, comme les pièces ; effacement avec le compte.
+- **Analyse dès le dépôt :** chaque pièce est vérifiée aussitôt déposée, sans attendre « Vérifier mon dossier ».
+- **Tri des fichiers déposés en vrac :**
+  - L'analyse reçoit les cases encore vides du pack et propose la plus précise qui correspond au type reconnu (`suggest_slot`), seulement sur preuve claire (MRZ ou au moins 2 marques).
+  - Le bouton « Ranger dans « … » » redépose le fichier dans la case et retire l'original.
+- **Chat :** il reçoit le statut de chaque pièce (`piece_statuses`). « Qu'est-ce qui me manque ? » liste les pièces manquantes, puis les pièces « À refaire » (en erreur) et « À vérifier » (en alerte), en 4 langues.
+- **Vérifié dans le navigateur avec les vrais documents :**
+  - les résultats sont toujours là après rechargement ;
+  - le chat cite « À refaire : Justificatif de domicile » ;
+  - un avis d'échéance déposé en vrac est proposé pour « Justificatif de domicile » et rangé en un clic ; l'analyse automatique relève alors qu'il est trop ancien.
+
 ### 2.3 Mesure honnête (pré-requis pour savoir si ça s'améliore)
 
 | # | Levier | Standard | Effort |

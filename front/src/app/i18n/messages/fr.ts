@@ -556,6 +556,8 @@ export const fr = {
     analysisFailed: "L’analyse a échoué. Réessayez dans un instant.",
     toComplete: "Points à compléter :",
     recommendations: "Recommandations :",
+    fileInto: "Ranger dans « {slot} »",
+    looksLike: "Le contenu ressemble à : {slot}",
     welcomeIntro: "Bienvenue ! 🎉 Je suis là pour t'accompagner dans ta démarche **{title}**.",
     welcomeProvided: "✅ **Déjà déposées ({count}/{total}) :**",
     welcomeMissing: "📋 **Encore à préparer :**",

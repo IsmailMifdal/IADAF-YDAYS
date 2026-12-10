@@ -28,6 +28,8 @@ class Analysis:
     status: Status
     checks: list[Check] = field(default_factory=list)
     text_read: bool = False
+    # Kinds of document recognised in the text, with their number of signals.
+    kinds: dict = field(default_factory=dict)
 
 
 def _overall(checks: list[Check]) -> Status:
@@ -117,4 +119,5 @@ async def analyze(
     checks += rules.type_coherence_checks(document_type, text, mrz.document_code if mrz else None)
     checks += rules.siret_checks(text)
 
-    return Analysis(kind, _overall(checks), checks, text_read=True)
+    kinds = rules.recognise_kinds(text, mrz.document_code if mrz else None)
+    return Analysis(kind, _overall(checks), checks, text_read=True, kinds=kinds)

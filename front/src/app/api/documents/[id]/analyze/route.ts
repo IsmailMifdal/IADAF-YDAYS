@@ -29,8 +29,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!limit.allowed) return tooManyRequests(limit);
 
   let documentType: unknown;
+  let slots: unknown;
   try {
-    ({ documentType } = await request.json());
+    ({ documentType, slots } = await request.json());
   } catch {
     return NextResponse.json({ error: m.errors.invalidBody }, { status: 400 });
   }
@@ -42,7 +43,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const res = await fetch(`${GATEWAY_URL}/api/ai/documents/${id}/analyze`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(await backendAuthHeaders(userId)) },
-      body: JSON.stringify({ documentType }),
+      body: JSON.stringify({
+        documentType,
+        // The pack's slots, to suggest one for a file filed loose.
+        slots: Array.isArray(slots)
+          ? slots.filter((s): s is string => typeof s === "string" && s.length <= 200).slice(0, 30)
+          : [],
+      }),
       signal: AbortSignal.timeout(90_000),
     });
     if (res.status === 503) {
