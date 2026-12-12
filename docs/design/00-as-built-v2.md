@@ -1,6 +1,6 @@
 # Rétro-ingénierie du front v2 (tel que construit)
 
-Ce document décrit le front v2 tel qu'il existe au commit `c0c70d8` (`dev_v1`), sans amélioration : pages, états, parcours, composants, jetons, défauts mesurés et données personnelles affichées (tâche ISM-167). La v1 et ses écarts avec la v2 seront décrits dans `00-as-built-v1.md` (ISM-168).
+Ce document décrit le front v2 tel qu'il existe au commit `c0c70d8` (`dev_v1`), sans amélioration : pages, états, parcours, composants, jetons, défauts mesurés et données personnelles affichées (tâche ISM-167). La v1 et ses écarts avec la v2 sont décrits dans [`00-as-built-v1.md`](00-as-built-v1.md) (ISM-168).
 
 ## Périmètre et méthode
 

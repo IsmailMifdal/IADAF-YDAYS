@@ -12,7 +12,7 @@ Ce dossier regroupe l'étude et la conception du front IADAF (epic PIL-26). Les 
 
 | Version | Source | Contenu |
 |---|---|---|
-| v1 | commit `d95adba` (« prototype front finished », 2026-03-25) | premier prototype, 10 pages, Next.js 16.0, Tailwind 4, styles dans `globals.css` |
+| v1 | commit `d95adba` (« prototype front finished », 2026-03-25) | premier prototype, 10 pages, Next.js 16.0, Tailwind 4, classes utilitaires et palette par défaut, sans jetons |
 | v2 | commit `c0c70d8` (`dev_v1`, 2026-11-12) | 19 pages, Next.js 16.4, Tailwind 4, jetons et primitives décrits dans [`DESIGN.md`](../../DESIGN.md) (`tokens.ts`, `globals.css`) |
 
 ## Profils couverts
@@ -44,7 +44,7 @@ Pour modifier un fichier, chaque membre doit faire vérifier son statut étudian
 |---|---|---|---|
 | ISM-166 | Espace de travail | ce fichier | 2026-12-13 |
 | ISM-167 | Rétro-ingénierie v2 | [`00-as-built-v2.md`](00-as-built-v2.md) | 2026-12-20 |
-| ISM-168 | Rétro-ingénierie v1 et écarts avec v2 | `00-as-built-v1.md` | 2026-12-27 |
+| ISM-168 | Rétro-ingénierie v1 et écarts avec v2 | [`00-as-built-v1.md`](00-as-built-v1.md) | 2026-12-27 |
 | ISM-169 | Découverte (audit, benchmark, questionnaire) | `01-discovery.md` | 2026-12-31 |
 | ISM-170 | Définition (personas, MoSCoW, mesures de succès) | `02-definition.md` | 2027-01-03 |
 | ISM-171 | Architecture de l'information et wireframes | `03-information-architecture.md`, `04-wireframes.md` | 2027-01-10 |
