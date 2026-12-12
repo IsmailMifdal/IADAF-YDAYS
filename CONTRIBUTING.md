@@ -180,13 +180,15 @@ into `main`, then tags the release. Updating the server: [DEPLOYMENT.md § 8](DE
   one.
 - **TypeScript**: no `any`, UI texts in the 4 languages.
 - **Python**: no blocking call inside an `async` function.
-- **Language**: code, comments, commits, issues, PRs and docs in English. Two
-  exceptions: the product's translated UI texts, and the legal and GDPR documents
-  (`docs/rgpd`, the DPIA, the legal pages), which stay in French.
+- **Language**: code, comments, commits, issues, PRs and docs in English. Three
+  exceptions: the product's translated UI texts; the legal and GDPR documents
+  (`docs/rgpd`, the DPIA, the legal pages); the front design study
+  (`docs/design/`). The last two stay in French.
 
 > **Why?** Simple code reads fast and can be picked up by anyone, even from another
 > team. One language for the repository keeps it searchable and consistent; legal
-> documents are written for French authorities and users.
+> documents are written for French authorities and users; the front design study
+> is written for the French-speaking school jury.
 
 ## 10. AI assistants
 

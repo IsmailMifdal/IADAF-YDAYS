@@ -7,4 +7,4 @@ Copilot code review only reads this file; when reviewing a PR, check first:
 - a test for every feature or fix;
 - no `any` in TypeScript, no blocking call inside an `async` function;
 - UI texts present in the 4 languages (fr, en, ar, es);
-- code, comments, commits and docs written in English.
+- code, comments, commits and docs written in English, except those listed in `AGENTS.md`.
