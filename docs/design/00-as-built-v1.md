@@ -117,7 +117,7 @@ Traitement : **corrigé en v2** ; **retiré en v2** = la fonction n'existe plus 
 | 12 | Should | Mise en page | 390, menu fermé : 3 à 10 éléments coupés sur 8 pages | contenus tronqués | v2 n° 8 et 21 |
 | 13 | Should | Mise en page | `/nosPacks` : le bouton sort de la carte « Assurance maladie » (hauteur fixe `h-[560px]`) ; « Pack complet » agrandi de 3 % | carte non résistante au contenu | corrigé en v2 (hauteur libre) |
 | 14 | Should | Accessibilité | cibles de 36 à 40 px de haut (liens, filtres, boutons), fermeture 28 × 28 px ; aucun lien d'évitement | cibles sous les 44 px recommandés | v2 n° 10 et 11 |
-| 15 | Should | Accessibilité | 390 : zone de messages de `/chatIa` non focalisable (axe-core) | défilement impossible au clavier | à vérifier en v2 (même conteneur défilant, `chatIa/page.tsx:102`) |
+| 15 | Should | Accessibilité | 390 : zone de messages de `/chatIa` non focalisable (axe-core) | défilement impossible au clavier | à vérifier en v2 (même conteneur défilant, `front/src/app/(app)/chatIa/page.tsx:102` au commit `c0c70d8`) |
 | 16 | Should | Typographie | champ de recherche de `/procedures` à 14 px | zoom automatique sur iOS | v2 n° 12 |
 | 17 | Should | Jetons | 63 couleurs, 3 gris neutres, 6 rayons, 4 ombres, aucun jeton | pas de système | jetons créés en v2 ; écarts restants : v2 n° 23 |
 | 18 | Should | Marques génériques | émojis en icônes (11 : `/login` 3, `/chatIa` 1, `/profil` 1, `/settings` 6) à côté de lucide-react | deux jeux d'icônes | v2 n° 18 |
