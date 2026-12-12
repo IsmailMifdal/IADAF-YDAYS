@@ -30,7 +30,7 @@ Ce document décrit le premier prototype du front tel qu'il existe au commit `d9
 
 | Profil | État en v1 | Parcours dessiné |
 |---|---|---|
-| Visiteur | présent | accueil → « Chat IA » ou « Démarches » (les deux seuls boutons de l'accueil) ; menu → packs, dossiers, documents, tableau de bord |
+| Visiteur | présent | accueil → « Commencer maintenant » (`/chatIa`) ou « Explorer les démarches » (`/procedures`), les deux seuls liens de l'accueil (ses 5 autres boutons sont inertes) ; menu → packs, dossiers, documents, tableau de bord |
 | Usager non francophone | **absent** | l'accueil annonce « 25 langues », l'interface est en français seul ; la pastille « Français » du chat est inerte |
 | Acheteur | **absent** | `/nosPacks` affiche les prix ; les boutons « Choisir ce pack » sont inertes |
 | Compte connecté | **simulé** | `/login` sans formulaire ; identité en dur dans la barre latérale ; « Déconnexion » sans effet |
@@ -47,7 +47,7 @@ Chaque section contient au moins : français 1280 et français 390. À 390 px, l
 | 02 | `/login` | défaut, thème sombre | [4](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-3) |
 | 03 | `/dashboard` | défaut (toujours « Aucun dossier actif »), menu fermé | [4](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-4) |
 | 04 | `/chatIa` | défaut, question suggérée placée dans le champ | [5](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-5) |
-| 05 | `/procedures` | défaut, filtre de catégorie, recherche sans résultat | [7](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-6) |
+| 05 | `/procedures` | défaut, filtre d'administration, recherche sans résultat | [7](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-6) |
 | 06 | `/myFolders` | défaut (4 dossiers en dur), filtre « Incomplet » | [5](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-7) |
 | 07 | `/documents` | vide, dépôt survolé, fichiers déposés, fichier refusé | [9](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-8) |
 | 08 | `/nosPacks` | défaut | [3](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=23-9) |
@@ -60,8 +60,8 @@ Chaque section contient au moins : français 1280 et français 390. À 390 px, l
 
 Fichier [IADAF — Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97), page « v1 as built (d95adba) », 21 cadres préfixés `v1 /`.
 
-- **Partagés (2)** : `Sidebar` (7 liens, identité, « Paramètres » et « Déconnexion » inertes), `PageHeader` (titre, sous-titre, contenu à droite).
-- **Locaux à une page (11)** : `QuickActionCard`, `EmptyState` (`/dashboard`) ; `StatsCard`, `FolderCard` (`/myFolders`) ; `StatsCard`, `UploadZone`, `DocumentCard` (`/documents`) ; `ProcedureCard` (`/procedures`) ; `PackCard` (`/nosPacks`) ; `ProfileCard` (`/`) ; `AuthCard` (`/login`) ; `SettingCard` (`/settings`).
+- **Partagés (2, en 3 cadres)** : `Sidebar` (7 liens, identité, « Paramètres » et « Déconnexion » inertes), `PageHeader` (titre, sous-titre, contenu à droite ; dessiné avec et sans contenu à droite).
+- **Locaux à une page (11 noms, 12 définitions, 12 cadres)** : `QuickActionCard`, `EmptyState` (`/dashboard`) ; `StatsCard`, `FolderCard` (`/myFolders`) ; `StatsCard`, `UploadZone`, `DocumentCard` (`/documents`) ; `ProcedureCard` (`/procedures`) ; `PackCard` (`/nosPacks`) ; `ProfileCard` (`/`) ; `AuthCard` (`/login`) ; `SettingCard` (`/settings`).
 - **Blocs sans composant (6 cadres)** : filtres de `/myFolders`, recherche et filtres de `/procedures`, bulle de l'assistant, suggestions, champ de saisie du chat, carte de `/profil`.
 - **Doublon** : `StatsCard` est défini deux fois (`/myFolders`, `/documents`).
 - **Aucune primitive** : pas de bouton, de champ, de badge ni d'alerte partagés ; chaque page écrit ses classes Tailwind.
@@ -74,7 +74,7 @@ Fichier [IADAF — Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGa
 - **Rayons** : 6 valeurs ; `xl` (38 usages) et `lg` (36) dominent.
 - **Ombres** : 4 valeurs ; `md` (14) et `sm` (12) dominent.
 - **Typographie** : aucune police chargée (pile système) ; 10 tailles de 12 à 60 px ; 3 graisses (medium, semibold, bold).
-- **Décors et mouvement** : un seul décor (dégradé bleu de l'accueil) ; 36 classes `transition`, aucune animation.
+- **Décors et mouvement** : un seul décor (dégradé bleu de l'accueil) ; 38 transitions (36 `transition`, 2 `transition-all`), aucune animation.
 
 ## Audit de l'interface
 
@@ -99,32 +99,32 @@ Fichier [IADAF — Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGa
 
 ### Constats
 
-Traitement : **corrigé en v2**, ou **v2 n° x** = le défaut persiste, il est suivi par le constat x de [`00-as-built-v2.md`](00-as-built-v2.md#constats). Aucune tâche nouvelle n'est à ouvrir.
+Traitement : **corrigé en v2** ; **retiré en v2** = la fonction n'existe plus ; **v2 n° x** = le défaut persiste, suivi par le constat x de [`00-as-built-v2.md`](00-as-built-v2.md#constats) ; **à vérifier en v2** = non mesuré dans l'audit v2. Aucune tâche nouvelle n'est ouverte : les deux points « à vérifier » (constats 4 et 15) sont à mesurer avant d'en créer une.
 
 | # | Gravité | Dimension | Preuve | Constat | Traitement |
 |---|---|---|---|---|---|
 | 1 | Must | Mise en page | 390 : barre latérale ouverte à l'arrivée, sur 9 pages | le contenu est caché tant que l'usager ne ferme pas le menu | corrigé en v2 (tiroir fermé) |
-| 2 | Must | Contraste | blanc sur `yellow-400`, 1,57:1 (« Meilleur choix ») ; `gray-400` sur `gray-50` 2,48:1, sur blanc 2,6:1 | pastille et textes d'aide illisibles | v2 n° 2 |
+| 2 | Must | Contraste | blanc sur `yellow-400`, 1,57:1 (« Meilleur choix ») ; `gray-400` sur `gray-50` 2,48:1, sur blanc 2,6:1 | pastille et textes d'aide illisibles | jaune : corrigé en v2 ; gris : v2 n° 1 et 2 |
 | 3 | Must | Contraste | blanc sur `#2b7fff` 3,7:1 ; `#bedbff` sur `#155dfc` 3,68:1 | avatar et e-mail de la barre latérale | v2 n° 5 et 3 |
-| 4 | Must | Contraste | blanc sur `red-500` 3,8:1 ; `green-600` sur blanc 3,24:1 ; `gray-500` sur `gray-100` 4,39:1 | boutons « Choisir ce pack », statuts, filtres | v2 n° 4 (vert) |
-| 5 | Must | États | boutons de `/login`, « Choisir ce pack », « Envoyer », « Déconnexion », cartes de `/settings` : sans effet | aucun parcours ne peut aboutir | corrigé en v2 |
-| 6 | Must | Contenu | accueil : « 15 000+ », « 98 % », « 25 langues », « 50+ », sans source | chiffres non vérifiés, promesse de langues non tenue | corrigé en v2 (chiffres retirés, 4 langues) |
+| 4 | Must | Contraste | blanc sur `red-500` 3,8:1 ; `green-600` sur blanc 3,24:1 ; `gray-500` sur `gray-100` 4,39:1 | boutons « Choisir ce pack », statuts, filtres | rouge : corrigé en v2 ; vert : v2 n° 4 ; gris : à vérifier en v2 |
+| 5 | Must | États | entre autres : boutons de `/login`, « Choisir ce pack », « Démarrer cette démarche », « Nouveau dossier », « Envoyer », « Paramètres », « Déconnexion », cartes de `/settings` : sans effet | aucun parcours ne peut aboutir | corrigé en v2 |
+| 6 | Must | Contenu | accueil : « 15,000+ », « 98% », « 25 langues », « 50+ », sans source | chiffres non vérifiés, séparateur de milliers anglais, promesse de langues non tenue | corrigé en v2 (chiffres retirés, 4 langues) |
 | 7 | Must | RGPD | nom et e-mail d'une personne écrits en dur dans `Sidebar.tsx` | donnée personnelle dans le code source, affichée à tous | corrigé en v2 (compte de la session) |
 | 8 | Should | Navigation | `/login`, `/profil`, `/settings` : aucun lien entrant | pages atteignables par l'URL seulement | corrigé en v2 |
 | 9 | Should | Accessibilité | aucun `metadata` : pas de titre de document (axe-core, 10 routes) | onglet et lecteur d'écran sans titre | corrigé en v2 |
 | 10 | Should | Hiérarchie | `h1` dans `Sidebar` et dans chaque page | plusieurs `h1` par vue | corrigé en v2 |
 | 11 | Should | Couleur | classes `dark:` sur `/login`, `/profil`, `/settings` seulement ; contrastes de 3,08 à 3,76:1 | thème sombre partiel et en échec | retiré en v2 |
 | 12 | Should | Mise en page | 390, menu fermé : 3 à 10 éléments coupés sur 8 pages | contenus tronqués | v2 n° 8 et 21 |
-| 13 | Should | Mise en page | `/nosPacks` : le bouton sort de la carte « Assurance maladie », cartes de hauteurs inégales | carte non résistante au contenu | non relevé dans l'audit v2 |
+| 13 | Should | Mise en page | `/nosPacks` : le bouton sort de la carte « Assurance maladie » (hauteur fixe `h-[560px]`) ; « Pack complet » agrandi de 3 % | carte non résistante au contenu | corrigé en v2 (hauteur libre) |
 | 14 | Should | Accessibilité | cibles de 36 à 40 px de haut (liens, filtres, boutons), fermeture 28 × 28 px ; aucun lien d'évitement | cibles sous les 44 px recommandés | v2 n° 10 et 11 |
-| 15 | Should | Accessibilité | 390 : zone de messages de `/chatIa` non focalisable (axe-core) | défilement impossible au clavier | non relevé dans l'audit v2 |
+| 15 | Should | Accessibilité | 390 : zone de messages de `/chatIa` non focalisable (axe-core) | défilement impossible au clavier | à vérifier en v2 (même conteneur défilant, `chatIa/page.tsx:102`) |
 | 16 | Should | Typographie | champ de recherche de `/procedures` à 14 px | zoom automatique sur iOS | v2 n° 12 |
 | 17 | Should | Jetons | 63 couleurs, 3 gris neutres, 6 rayons, 4 ombres, aucun jeton | pas de système | jetons créés en v2 ; écarts restants : v2 n° 23 |
 | 18 | Should | Marques génériques | émojis en icônes (11 : `/login` 3, `/chatIa` 1, `/profil` 1, `/settings` 6) à côté de lucide-react | deux jeux d'icônes | v2 n° 18 |
 | 19 | Should | États | `/documents` : fichiers gardés en mémoire, statuts fictifs | dépôt perdu au rechargement | corrigé en v2 |
 | 20 | Nice | Composants | `StatsCard` défini deux fois | doublon | corrigé en v2 (primitive `StatCard`) |
-| 21 | Nice | Mouvement | `transition-all` dans le gabarit et la barre latérale | transitions non ciblées | v2 n° 20 |
-| 22 | Nice | Contenu | « Déposez vos fichier » (`/documents`) | faute d'accord | corrigé en v2 |
+| 21 | Nice | Mouvement | `transition-all` dans le gabarit et la barre latérale | transitions non ciblées | corrigé en v2 à ces deux endroits ; reste ailleurs : v2 n° 20 |
+| 22 | Nice | Contenu | « Déposez vos fichier » (`/documents`), « Titre de sejour » (`/nosPacks`) | fautes d'accord et d'accent | corrigé en v2 |
 | 23 | Nice | Code | « Déconnexion » de `/profil` : `console.log` | action factice | corrigé en v2 |
 
 ### Contrôles
@@ -196,8 +196,8 @@ Traitement : **corrigé en v2**, ou **v2 n° x** = le défaut persiste, il est s
 | Écran | Données affichées |
 |---|---|
 | Barre latérale (9 pages) | nom, e-mail et initiales écrits en dur dans le code (constat 7) |
-| `/profil` | nom et e-mail fictifs |
-| `/myFolders` | 4 dossiers fictifs (titre, statut, avancement) |
+| `/profil` | e-mail fictif (`user@email.com`), statut du compte |
+| `/myFolders` | 4 dossiers fictifs (titre, statut) |
 | `/documents` | nom et taille des fichiers déposés, gardés en mémoire du navigateur, jamais envoyés |
 | `/chatIa` | question saisie, jamais envoyée |
 
