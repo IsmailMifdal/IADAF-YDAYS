@@ -1,12 +1,12 @@
 # Contributing to IADAF
 
-How a contribution travels from a task to `dev_v1`, in a 10-minute read.
+How a contribution travels from a task to `DEV`, in a 10-minute read.
 Teams, cadence and the definition of done live in
 [ORGANISATION.md](docs/equipe/ORGANISATION.md); where they differ (labels, branch
 names, tracking), this guide wins.
 
 ```
-Linear task → branch from dev_v1 → commits → local checks → PR → two reviews → merge
+Linear task → branch from DEV → commits → local checks → PR → two reviews → merge
 ```
 
 ## 1. Get started
@@ -59,7 +59,7 @@ lead, **then** the code.
 
 ## 4. Branches and commits
 
-Work branches start from an up-to-date `dev_v1`; a `hotfix` starts from `main`.
+Work branches start from an up-to-date `DEV`; a `hotfix` starts from `main`.
 
 ```
 Branch:   <type>/ism-<n>-<short-slug>   (5 words max)
@@ -69,7 +69,7 @@ PR title: <type>(<scope>): <subject> (ISM-<n>)
 Commit:   <type>(<scope>): <subject>   ((ISM-<n>) optional)
 ```
 
-PRs into `dev_v1` are squash-merged, so the PR title becomes the commit there: the
+PRs into `DEV` are squash-merged, so the PR title becomes the commit there: the
 `(ISM-<n>)` suffix is required there and optional in intermediate commits.
 Branches opened before Linear keep their names.
 
@@ -97,7 +97,7 @@ A `hotfix/ism-<n>-<slug>` branch starts from `main`; its commits and PR title us
 | AI service | `cd ai-service && python3.12 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt && pytest -q` (Python 3.12, as in CI) |
 | Everything | `E2E_SKIP_LLM=1 bash tests/e2e/run-all.sh` (without an OpenAI key) |
 
-Then **review your own diff** (`git diff origin/dev_v1...HEAD`), alone or with an AI
+Then **review your own diff** (`git diff origin/DEV...HEAD`), alone or with an AI
 assistant. A bug or a missing test? Fix it before pushing.
 
 > **Why?** A red CI blocks everyone, and your own mistakes are faster to fix before a
@@ -106,8 +106,8 @@ assistant. A bug or a missing test? Fix it before pushing.
 ## 6. The pull request
 
 - **Small**: reviewable in 20 minutes, otherwise split it.
-- **Targets `dev_v1`**. A `hotfix` targets `main`; `main` is then merged back into
-  `develop` and `dev_v1`.
+- **Targets `DEV`**. A `hotfix` targets `main`; `main` is then merged back into
+  `develop` and `DEV`.
 - Title in the commit format, ending with `(ISM-<n>)`, [template](.github/pull_request_template.md) filled in,
   `Fixes ISM-<n>` at the end: it links the PR to the Linear task, which moves to Done
   when the PR merges.
@@ -119,7 +119,7 @@ assistant. A bug or a missing test? Fix it before pushing.
 
 ## 7. Review and merge
 
-- **Two approvals per PR into `dev_v1`**, enforced by GitHub:
+- **Two approvals per PR into `DEV`**, enforced by GitHub:
   1. **A teammate** reviews the code: the team lead, or a team member when the lead
      is the author (cross-review).
   2. **Ismail approves**: the final go, after the teammate's review. He is the only
@@ -143,11 +143,11 @@ assistant. A bug or a missing test? Fix it before pushing.
   disputed (with the argument).
 - **Check a remark against the code** before applying it: reviewers, human or bot,
   are sometimes wrong.
-- **Merge** by Ismail into `dev_v1`, squashed, once CI is green, comments are handled
+- **Merge** by Ismail into `DEV`, squashed, once CI is green, comments are handled
   and both reviewers approved.
-- **After the merge**: `git checkout dev_v1 && git pull`, delete your branch
+- **After the merge**: `git checkout DEV && git pull`, delete your branch
   (`git branch -d <branch>`, `git remote prune origin`), and start the next task from
-  this fresh `dev_v1`.
+  this fresh `DEV`.
 
 > **Why?** Nobody reviews their own code, and a teammate knows it best; Ismail checks
 > every task and keeps the branches consistent across teams. Squashing gives one
@@ -155,8 +155,8 @@ assistant. A bug or a missing test? Fix it before pushing.
 
 ### Releases
 
-`dev_v1` (integration) → `develop` (staging) → `main` (production). At the end of a
-sprint, a lead or Ismail merges `dev_v1` into `develop`; only Ismail merges `develop`
+`DEV` (integration) → `develop` (staging) → `main` (production). At the end of a
+sprint, a lead or Ismail merges `DEV` into `develop`; only Ismail merges `develop`
 into `main`, then tags the release. Updating the server: [DEPLOYMENT.md § 8](DEPLOYMENT.md).
 
 ## 8. Security

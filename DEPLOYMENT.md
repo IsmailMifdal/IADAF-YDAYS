@@ -250,8 +250,8 @@ l'issue #70.
 | Branche | Qui y fusionne | Environnement | Données et clés |
 |---|---|---|---|
 | `<type>/<n°>-<sujet>` (`fix/42-flyway`…) | Le développeur, sur sa branche de travail | `local`, son poste : `docker compose up -d --build --wait` | Données de test, Mailpit, Stripe en mode test |
-| **`dev_v1`** (branche par défaut) | L'équipe, par PR relue, en *squash* : l'intégration de la v1 | Aucun serveur : la CI teste chaque fusion | — |
-| **`develop`** | Un référent ou le porteur, par une PR `dev_v1` → `develop` | `staging`, la recette : **un serveur à part**, `recette.<domaine>`, mis à jour automatiquement | Données fictives, Stripe en mode test, clé d'IA dédiée à plafond bas, accès par mot de passe |
+| **`DEV`** (branche par défaut) | L'équipe, par PR relue, en *squash* : l'intégration de la v1 | Aucun serveur : la CI teste chaque fusion | — |
+| **`develop`** | Un référent ou le porteur, par une PR `DEV` → `develop` | `staging`, la recette : **un serveur à part**, `recette.<domaine>`, mis à jour automatiquement | Données fictives, Stripe en mode test, clé d'IA dédiée à plafond bas, accès par mot de passe |
 | **`main`** | Le porteur seul, par une PR `develop` → `main` | `prod`, après son approbation | Vraies données, Stripe en mode réel |
 
 La recette ne partage pas le serveur de production : la stack demande à elle seule
@@ -260,12 +260,12 @@ production : ce qui marche en recette marchera en production.
 
 ### Le circuit
 
-1. **Travail quotidien.** Chaque développeur part de `dev_v1`
-   (`git switch dev_v1 && git pull && git switch -c fix/42-flyway`) et ouvre
-   sa PR vers `dev_v1`. Une fois relue et la CI verte, elle est fusionnée en
+1. **Travail quotidien.** Chaque développeur part de `DEV`
+   (`git switch DEV && git pull && git switch -c fix/42-flyway`) et ouvre
+   sa PR vers `DEV`. Une fois relue et la CI verte, elle est fusionnée en
    *squash* : un commit par fonctionnalité.
-2. **Passage en recette.** Quand `dev_v1` est stable (en général à la fin d'un
-   sprint), un référent ou le porteur ouvre une PR `dev_v1` → `develop` et la
+2. **Passage en recette.** Quand `DEV` est stable (en général à la fin d'un
+   sprint), un référent ou le porteur ouvre une PR `DEV` → `develop` et la
    fusionne en **merge commit**. La CI publie les images
    (`ghcr.io/<owner>/iadaf-<service>:<sha>`), puis met la recette à jour.
 3. **Mise en production.** Quand la recette est validée, le porteur ouvre une PR
@@ -291,11 +291,11 @@ production : ce qui marche en recette marchera en production.
    casse un client (l'API de l'application mobile, par exemple).
 5. **Correction urgente** en production : branche `hotfix/<n°>-<sujet>` partie de
    `main`, PR vers `main`, puis **aussitôt** une PR `main` → `develop` et une PR
-   `develop` → `dev_v1` (merge commits), pour que la correction ne disparaisse
+   `develop` → `DEV` (merge commits), pour que la correction ne disparaisse
    pas à la mise en production suivante.
 
 Les PR vers `main` exigent l'approbation du propriétaire du code (le porteur) ;
-celles vers `dev_v1` et `develop`, l'approbation d'un membre de l'équipe. Les
+celles vers `DEV` et `develop`, l'approbation d'un membre de l'équipe. Les
 trois branches exigent la CI verte et les conversations résolues, et refusent le
 force push.
 

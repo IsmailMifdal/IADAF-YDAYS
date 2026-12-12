@@ -7,7 +7,7 @@
 # tout le code. Ne pas ajouter d'autres pseudos sur ces lignes : l'approbation
 # de n'importe quel propriétaire suffit à GitHub, le porteur ne validerait plus
 # les PR de cette équipe. La relecture par un coéquipier est assurée autrement :
-# dev_v1 exige deux approbations, celle d'un coéquipier et celle du porteur.
+# DEV exige deux approbations, celle d'un coéquipier et celle du porteur.
 
 # Tout le dépôt, par défaut
 *                                         @IsmailMifdal
