@@ -35,15 +35,22 @@ Run the commands for the area you touched before proposing a commit.
 
 ## Always
 
-- Write everything in English: code, comments, commits, issues, PRs, docs. Two
-  exceptions: the translated UI texts (`front/src/app/i18n/messages/*.ts`), and the
-  legal and GDPR documents (`docs/rgpd`, the DPIA, the legal pages), which stay in
-  French.
-- Start from a Linear task; branch from an up-to-date `dev_v1`, named
+- Write everything in English: code, comments, commits, issues, PRs, docs. Exceptions:
+  - the translated UI texts (`front/src/app/i18n/messages/*.ts`), in the 4 languages;
+  - in French, the legal and GDPR documents (`docs/rgpd`, the DPIA, the legal pages);
+  - in French, the conception documents: ADRs, specs and diagrams
+    (`docs/architecture/decisions`, `docs/architecture/specs`,
+    `docs/architecture/diagrams`) and the front design study (`docs/design`).
+
+  `docs/architecture/README.md` and `docs/architecture/glossary.md` stay in English;
+  ADR-0001 and `docs/architecture/diagrams/architecture/` predate the rule
+  (2026-11-29) and are still in English. File names stay in English; code identifiers
+  are quoted as they appear in the code.
+- Start from a Linear task; branch from an up-to-date `DEV`, named
   `<type>/ism-<n>-<short-slug>`.
-- Commit `<type>(<scope>): <imperative subject>`; the PR title (squash-merged into `dev_v1`) must
+- Commit `<type>(<scope>): <imperative subject>`; the PR title (squash-merged into `DEV`) must
   end with `(ISM-<n>)`, intermediate commits may.
-- PRs target `dev_v1` (a `hotfix/…` branch targets `main`, typed `fix`) and end with `Fixes ISM-<n>`; they
+- PRs target `DEV` (a `hotfix/…` branch targets `main`, typed `fix`) and end with `Fixes ISM-<n>`; they
   need two approvals, a teammate then Ismail (CONTRIBUTING § 7).
 - Stage explicit paths only (`git add <path>…`), never `git add .` or `-A`.
 - A test with every feature and every fix.
@@ -56,7 +63,7 @@ Run the commands for the area you touched before proposing a commit.
 
 ## Never
 
-- Push to `dev_v1`, `develop` or `main`, force-push, merge a PR: that is Ismail's role.
+- Push to `DEV`, `develop` or `main`, force-push, merge a PR: that is Ismail's role.
 - `git add .` or `git add -A`.
 - Write a secret anywhere but `.env` (not versioned), or echo it in an answer.
 - Edit a merged Flyway migration: add a new one.
