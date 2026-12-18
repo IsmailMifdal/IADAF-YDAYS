@@ -1,4 +1,4 @@
-# Every pull request and every push to dev_v1 (team integration), develop
+# Every pull request and every push to DEV (team integration), develop
 # (staging) or main (production): lint, type-check, test, build, scan. Images
 # are pushed to GHCR from develop and main only, tagged with the commit SHA;
 # "latest" follows main.
@@ -10,12 +10,12 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [dev_v1, develop, main]
+    branches: [DEV, develop, main]
 
 permissions:
   contents: read
 
-# A newer push cancels a stale pull request run, never a run on dev_v1, develop
+# A newer push cancels a stale pull request run, never a run on DEV, develop
 # or main: on develop and main the run ends with the deploy (ship), and
 # cancelling it mid-SSH would leave a server half updated. Those runs queue.
 concurrency:
