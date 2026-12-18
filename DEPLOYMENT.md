@@ -250,7 +250,7 @@ l'issue #70.
 | Branche | Qui y fusionne | Environnement | Données et clés |
 |---|---|---|---|
 | `<type>/<n°>-<sujet>` (`fix/42-flyway`…) | Le développeur, sur sa branche de travail | `local`, son poste : `docker compose up -d --build --wait` | Données de test, Mailpit, Stripe en mode test |
-| **`DEV`** (branche par défaut) | L'équipe, par PR relue, en *squash* : l'intégration de la v1 | Aucun serveur : la CI teste chaque PR avant la fusion | — |
+| **`DEV`** (branche par défaut) | L'équipe, par PR relue, en *squash* : l'intégration de la v1 | Aucun serveur : la CI teste chaque PR, puis chaque fusion | — |
 | **`develop`** | Un référent ou le porteur, par une PR `DEV` → `develop` | `staging`, la recette : **un serveur à part**, `recette.<domaine>`, mis à jour automatiquement | Données fictives, Stripe en mode test, clé d'IA dédiée à plafond bas, accès par mot de passe |
 | **`main`** | Le porteur seul, par une PR `develop` → `main` | `prod`, après son approbation | Vraies données, Stripe en mode réel |
 
