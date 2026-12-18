@@ -88,13 +88,13 @@ D'après l'as-built v2, les règles de `DESIGN.md` n'ont pas été validées et 
 
 ### 3.2 Décisions remplacées ou à reprendre
 
-| Décision actuelle | Pourquoi | Étape |
+| Décision | Pourquoi | Étape |
 |---|---|---|
 | Interface v1 (`d95adba`) | Remplacée par la v2 | — |
 | Thème sombre partiel de la v1 (3 pages) | Retiré : la v2 n'a pas de thème sombre (as-built v1, écarts) | ISM-56 décide s'il revient |
 | « 25 langues » annoncées sur l'accueil v1 | Corrigé en v2 : 4 langues (as-built v1, écarts) | — |
 | Pile de polices système (v1) | Remplacée par Inter (as-built v1, écarts) | ISM-56 |
-| Palette Tailwind par défaut, sans jetons (v1) | Remplacée par `tokens.ts` et 46 variables dans `globals.css` (as-built v1, écarts) | ISM-56 |
+| Palette Tailwind par défaut, sans jetons (v1) | Remplacée par les jetons de `tokens.ts` et `globals.css` (46 variables relevées) (as-built v1, écarts) | ISM-56 |
 | Identité et données en dur (v1) | Remplacées par la session et les services réels (as-built v1, écarts) | — |
 | Valeurs de rayons et d'ombres de `DESIGN.md` | Le code utilise 8 et 24 px et `shadow-2xl` hors règle (constat 23) | ISM-56 |
 | Gris `#99a1af` pour les textes secondaires | Contraste 2,51 à 2,6:1 (constats 1 et 2) | ISM-56 |
@@ -135,7 +135,7 @@ Colonne « Traité par » : DS = système de design (ISM-56) ; Déf. = définiti
 | 3 | `#bedbff` sur `#155dfc` : 3,68:1 (e-mail de la barre latérale) | [18-12](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-12) | Vérifier son compte | DS |
 | 4 | Vert emerald-600 : 3,57 à 3,69:1 (messages de succès, « En ligne ») | [18-2](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-2), [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) | Savoir qu'une action a réussi | DS |
 | 5 | Blanc sur `#2b7fff` : 3,7:1 (initiales de l'avatar) | [18-12](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-12) | Se reconnaître | DS |
-| 6 | `?checkout=success` et `cancelled` ignorés | [18-17](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-17) | L'acheteur ne sait pas si son paiement a réussi | Front |
+| 6 | `?checkout=success` et `cancelled` ignorés | [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16), [18-6](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-6) | L'acheteur ne sait pas si son paiement a réussi | Front |
 | 7 | Arabe rendu en Arial ; IBM Plex Sans Arabic non appliquée (`globals.css:42`) | [18-2](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-2) (arabe) | Lire en arabe | Front |
 
 **Should**
@@ -147,7 +147,7 @@ Colonne « Traité par » : DS = système de design (ISM-56) ; Déf. = définiti
 | 10 | Cibles sous 44 px : liens 15 à 20 px, sélecteur de langue 32 à 36 px, filtres 34 px | [18-2](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-2), [18-7](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-7) | Toucher sans erreur ; changer de langue | DS |
 | 11 | Pas de lien d'évitement | [18-12](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-12) | Naviguer au clavier | DS |
 | 12 | Textes de 10 à 11 px, 13,5 px hors échelle, un champ à 14 px à 390 px (zoom iOS) | [18-15](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-15), [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16), [18-2](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-2) | Lire et saisir sur téléphone | DS |
-| 13 | Pas de page d'erreur ni de 404 | — (absence) | Se rattraper après une erreur | Front |
+| 13 | Pas de page d'erreur ni de 404 | [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16), [18-17](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-17) (états « introuvable ») | Se rattraper après une erreur | Front |
 | 14 | Erreur générique de `/chatIa` qui nomme « OpenAI » | [18-15](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-15) | Comprendre quoi faire | Front |
 | 15 | Pages légales en brouillon, « [à compléter] », français seulement | [18-9](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-9), [18-10](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-10), [18-11](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-11) | Connaître ses droits dans sa langue | Front + RGPD |
 | 16 | Pack en arabe avec des noms de documents en français | [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) | Savoir quel document fournir | Front |
@@ -159,7 +159,7 @@ Colonne « Traité par » : DS = système de design (ISM-56) ; Déf. = définiti
 
 | N° | Mesure | Planche | Besoin touché | Traité par |
 |---|---|---|---|---|
-| 19 | « 0.00 Mo » affiché | [18-14](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-14), [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) | Clarté | Front |
+| 19 | « 0.00 Mo » affiché | [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) | Clarté | Front |
 | 20 | `transition: all` | [18-14](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-14), [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) | Performance | DS |
 | 21 | Libellés tronqués sur la page d'un pack à 390 px | [18-16](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-16) | Lire le contenu du pack | DS |
 | 22 | `/profil` redirige vers `/settings` | [18-19](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=18-19) | Navigation prévisible | Front |
