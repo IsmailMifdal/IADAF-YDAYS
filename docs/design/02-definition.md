@@ -32,7 +32,7 @@ Langues de l'interface : FR, EN, ES, AR (RTL). Hypothèses à confirmer par le q
 
 ## 4. Cas d'utilisation
 
-Sur `DEV`, aucun diagramme de cas d'utilisation (seulement ADR-0001 et des diagrammes de composants). Les cas de compte existent dans `01a-use-case-account.md` (ISM-107, PR #196 fermée lors du passage à `DEV`, non fusionnée) : les stories de compte y renvoient. Les autres renvoient à des cas provisoires `P<n>`, à modéliser en UML (Q8).
+Sur `DEV`, aucun diagramme de cas d'utilisation (seulement ADR-0001 et des diagrammes de composants). Les cas de compte existent dans les fichiers de la PR #196 (ISM-107, `01a-use-case-account.md` fermée lors du passage à `DEV`, non fusionnée) : les stories de compte y renvoient. Les autres renvoient à des cas provisoires `P<n>`, à modéliser en UML (Q8).
 
 | UC | Nom | Acteur | Statut |
 |---|---|---|---|
@@ -102,19 +102,20 @@ Q3, Q4 étaient attribuées à ISM-170 par 01-discovery : reportées, faute de d
 |---|---|---|---|
 | Q1 | Scène d'usage réelle ; refaire le benchmark à 390 px | Marketing, Benoît | étape 9 (tests de mars, ISM-175) |
 | Q2 | Périmètre des écrans accompagnant et admin au-delà de US-10, US-12, US-13 | Ismail | ISM-171 (étape 3) |
-| Q3 | Tutoiement ou vouvoiement (reporté d'ISM-170) | Ismail | ISM-171 (étape 3) |
+| Q3 | Tutoiement ou vouvoiement (constat 17, reporté d'ISM-170) | Ismail | ISM-171 (étape 3) |
 | Q4 | Lecture audio (reporté d'ISM-170) | Ismail | ISM-171 (étape 3) |
 | Q5 | Règles de `DESIGN.md` → jetons ; emojis remplacés par des icônes (constat 18) | Benoît | ISM-56 (étape 6) |
 | Q6 | Qui porte les constats Front sans tâche 9, 15, 22 | Kylian, Ismail | ISM-171 (étape 3) |
 | Q7 | Mesures ar/en/es, lecteur d'écran, deux points v1 | Benoît | audit d'avril, ISM-209 |
-| Q8 | Modéliser en UML les cas provisoires P1–P13 | Benoît, Ismail | ISM-171 (étape 3) |
+| Q8 | Modéliser en UML les cas provisoires P1–P7, P9–P13 | Benoît, Ismail | ISM-171 (étape 3) |
 
 ## 9. Bilan des suivis
 
 | Liste | Nombre | Détail |
 |---|---|---|
 | Questions ouvertes | 8 | Q1–Q7 reprises de 01-discovery, Q8 nouvelle |
-| User stories | 13 | 8 Must, 3 Should, 2 Could ; 1 Won't |
+| User stories | 13 | 8 Must, 3 Should, 2 Could |
+| Won't cette année | 1 | écrans mobiles (§ 5) |
 | Hors périmètre | 2 | § 7 |
 | Tâches déjà ouvertes | 6 | ISM-204..209 (constats 6, 7, 13, 14, 16, 19 ; Q7) |
 | Constats sans tâche | 3 | 9, 15, 22 : rattachés à Q6 |
@@ -149,4 +150,4 @@ Sensibilité : poids « cohérence ADR » 15 → 30 (autres × 70/85) : A 437, B
 | Traite accompagnant et admin | 10 | 3 | 1 | 5 |
 | **Total** | 100 | **445** | 295 | 335 |
 
-Sensibilité : poids « faisable » 20 → 40 (autres × 60/80) : A 434, B 346, C 276. Secours : C, si Ismail exige l'accompagnant dès cette année.
+Sensibilité : poids « faisable » 20 → 40 (autres × 60/80) : A 434, B 346, C 276. Bascule A/C si la note de A sur « faisable » descend à 0,5 (445 − 20 × (4 − x) = 335). Secours : C, si Ismail exige l'accompagnant dès cette année.
