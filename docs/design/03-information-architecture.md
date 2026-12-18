@@ -13,7 +13,7 @@ Entrées : [02-definition.md](02-definition.md) (principe directeur, US-1 à US-
 | Q8 Cas d'utilisation | Diagramme du § 2, aligné sur ISM-107 | validé par Benoît le 2026-12-18 ; approbation d'Ismail en revue | — |
 | Navigation | Tableau de bord « Mon dossier » + 4 onglets | validé par Benoît le 2026-12-18 | annexe A.3 |
 | Questionnaire | Possible sans compte ; le compte sert à enregistrer le dossier | validé par Benoît le 2026-12-18 | annexe A.4 |
-| Réponses pendant la confirmation de l'e-mail | Gardées dans le navigateur, retrouvées à la connexion sur le même appareil | validé par Benoît le 2026-12-18 | annexe A.5 |
+| Réponses pendant la confirmation de l'e-mail | Gardées dans le navigateur, retrouvées à la connexion dans le même navigateur ; effacées à l'enregistrement, à la déconnexion ou après 7 jours | validé par Benoît le 2026-12-18 | annexe A.5 |
 | Prix | Dossier gratuit (liste, suivi, dépôt) ; le pack ajoute la pré-vérification par IA et l'assistant sans limite | **provisoire**, proposé à Ismail | annexe A.6 |
 | Q2, Q6, Q9 | Envoyées à Kylian et Ismail | ouvertes (§ 9) | — |
 
@@ -198,12 +198,14 @@ flowchart TD
   B --> C{Action attendue ?}
   C -->|pièce manquante| D[SCR-23 Déposer une pièce]
   C -->|attente de l'administration| E([Rien à faire : échéance ou date estimée affichée])
-  D --> F{Verdict}
+  D --> P{Pack acheté ?}
+  P -->|non| N([Pièce déposée, sans pré-vérification])
+  P -->|oui| F{Verdict}
   F -->|recevable| B
   F -->|à corriger : raison dans sa langue| D
 ```
 
-Profondeur : l'étape suivante est visible **sans tap** à l'arrivée. Déposer une pièce manquante prend **3 taps** : carte « Étape suivante », choisir le fichier, « Envoyer ».
+Profondeur : l'étape suivante est visible **sans tap** à l'arrivée. Déposer une pièce manquante prend **4 taps** : carte « Étape suivante », ouvrir le sélecteur, choisir le fichier, « Envoyer ».
 
 ### 6.2 P2 Obtenir sa liste de documents
 
@@ -217,8 +219,9 @@ flowchart TD
   F -->|oui| H([SCR-22 Dossier créé])
   F -->|non, déjà un compte| K[SCR-11 Connexion] --> H
   F -->|non, pas de compte| G[SCR-12 Inscription : Vérifiez votre boîte]
+  F -->|non, avec Google| H
   G --> L[SCR-15 Confirmer mon adresse, depuis l'e-mail] --> K
-  K -.->|autre appareil : réponses absentes, avertissement| D
+  K -.->|autre navigateur : réponses absentes, avertissement| D
 ```
 
 Profondeur : 3 taps jusqu'à la première question (Démarches, fiche, Commencer), puis un tap par réponse. Cible M2 (provisoire) : liste en 3 minutes au plus. Les réponses restent dans le navigateur jusqu'à l'enregistrement (annexe A.5).
@@ -266,13 +269,15 @@ flowchart TD
   C --> L{Limite de questions atteinte ?}
   L -->|oui| M([Invitation à créer un compte ; UC14 en option])
   L -->|non| Q[Question]
-  B --> Q
+  B --> L2{Pack acheté ?}
+  L2 -->|oui| Q
+  L2 -->|non| L
   Q --> R{IA disponible ?}
   R -->|oui| S([Réponse dans sa langue, règle citée, Écouter])
   R -->|non| T([Réponse statique de repli, signalée comme telle])
 ```
 
-Assistant sans limite avec un pack (A.6, provisoire). Chaque réponse cite la règle utilisée : « les règles décident, l'IA explique ».
+Assistant sans limite avec un pack (A.6, provisoire) ; sans pack, la même limite qu'UC8, connecté ou non. Chaque réponse cite la règle utilisée : « les règles décident, l'IA explique ».
 
 ## 7. Priorité du contenu par écran
 
@@ -289,7 +294,7 @@ Assistant sans limite avec un pack (A.6, provisoire). Chaque réponse cite la r�
 | SCR-07 Pages légales | Texte, **Retour** | Sommaire | Date de mise à jour |
 | SCR-08 Désinscription | Adresse concernée, **Me désinscrire** | Confirmation | Lien vers la politique de confidentialité |
 | SCR-11 Connexion | Champs, **Se connecter** | Google | Mot de passe oublié, créer un compte, renvoyer le lien |
-| SCR-12 Inscription | Champs, **Créer mon compte** | Google ; ensuite « Vérifiez votre boîte » | Se connecter |
+| SCR-12 Inscription | Champs, **Créer mon compte** | Google ; ensuite « Vérifiez votre boîte, puis revenez dans cet onglet » | Se connecter |
 | SCR-13 Mot de passe oublié | E-mail, **Envoyer le lien** | Message « envoyé » | Retour à la connexion |
 | SCR-14 Nouveau mot de passe | Nouveau mot de passe, **Enregistrer** | Règles du mot de passe | Lien expiré : en demander un autre |
 | SCR-15 Confirmer mon adresse | **Confirmer mon adresse** | Résultat, puis Se connecter | Lien expiré : renvoyer |
@@ -300,7 +305,7 @@ Assistant sans limite avec un pack (A.6, provisoire). Chaque réponse cite la r�
 | SCR-25 Assistant | Fil de réponses, champ de question, **Envoyer** | Règle citée, Écouter | Questions suggérées |
 | SCR-26 Compte | Langue et rappels, **Enregistrer** | Profil, sécurité, achats | Exporter mes données, effacer mon compte, se déconnecter |
 | SCR-31 Bénéficiaires | Bénéficiaires bloqués en premier, **Ouvrir** | Étape de chacun | Recherche |
-| SCR-32 Dossier d'un bénéficiaire | Étape en cours et blocage, **Contacter le bénéficiaire** | Pièces et verdicts | Historique |
+| SCR-32 Dossier d'un bénéficiaire | Étape en cours et blocage, **Voir l'étape bloquée** | Pièces et verdicts | Historique |
 | SCR-41 Statistiques | M5 dossiers complétés, M6 contrôles contestés, **Choisir la période** | Tendance | Détail par démarche |
 | SCR-42 Contenus | Démarches et langues incomplètes, **Modifier** | Dernière mise à jour | Recherche |
 | SCR-43 Modifier | Langue en cours, étapes, pièces, **Publier** | Langues incomplètes signalées | Aperçu |
@@ -317,7 +322,7 @@ Chemins d'erreur, de vide et d'attente du plan, repris de l'as-built v2 et compl
   - service indisponible sur SCR-21, SCR-22, SCR-24, SCR-25 ; paiement échoué (SCR-05) ; SCR-91 page introuvable ;
   - identifiants erronés et compte non confirmé avec « renvoyer le lien » (SCR-11) ;
   - lien expiré sur SCR-14 et SCR-15 ;
-  - réponses du questionnaire absentes sur un autre appareil (SCR-06).
+  - réponses du questionnaire absentes dans un autre navigateur (SCR-06).
 - **Inscription** : « Vérifiez votre boîte » (SCR-12).
 - **Pré-vérification** : conforme, avec alerte, contestée, sans pack (SCR-23).
 - **Assistant** : limite atteinte sans compte (SCR-01), réponse de repli (SCR-25).
@@ -403,7 +408,7 @@ Sensibilité : poids « simplicité technique » 15 → 35 (autres × 65/85) : A
 
 ### A.5 Réponses pendant la confirmation de l'e-mail
 
-Le lien de confirmation vérifie l'adresse sans ouvrir de session (ISM-107, UC1) : l'usager se reconnecte ensuite. A brouillon côté serveur lié à un jeton anonyme, effacé après 7 jours ; B réponses gardées dans le navigateur, avertissement si la connexion se fait sur un autre appareil (retenu) ; C compte exigé avant le questionnaire.
+Le lien de confirmation vérifie l'adresse sans ouvrir de session (ISM-107, UC1) : l'usager se reconnecte ensuite. A brouillon côté serveur lié à un jeton anonyme, effacé après 7 jours ; B réponses gardées dans le navigateur, avertissement si la connexion se fait dans un autre navigateur, copie effacée à l'enregistrement, à la déconnexion ou après 7 jours (retenu) ; C compte exigé avant le questionnaire.
 
 | Critère | Poids | A | B | C |
 |---|---|---|---|---|
