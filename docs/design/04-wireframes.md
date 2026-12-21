@@ -61,7 +61,7 @@ Une image par écran, ses états côte à côte. Les écrans hors connexion n'on
 | SCR-91 Page introuvable | 390 | [scr-91-page-introuvable.png](wireframes/scr-91-page-introuvable.png) |
 | SCR-92 Hors ligne | 390 | [scr-92-hors-ligne.png](wireframes/scr-92-hors-ligne.png) |
 
-Total : 75 planches, 26 écrans. Les états du § 8 de 03 ont leur planche (« service indisponible » de SCR-25 = planche « réponse de repli »), sauf quatre qui reprennent une mise en page déjà dessinée : chargement de SCR-22 et SCR-25 (comme SCR-21), erreur de SCR-24 (comme SCR-22), échec d'envoi de SCR-23 avec « Réessayer » (comme l'échec de SCR-05).
+Total : 75 planches, 26 écrans. Les états du § 8 de 03 ont leur planche (« service indisponible » de SCR-25 = planche « réponse de repli »), sauf trois qui reprennent une mise en page déjà dessinée : chargement de SCR-22 et SCR-25 (comme SCR-21), erreur de SCR-24 (comme SCR-22). L'échec d'envoi de SCR-23 avec « Réessayer » (§ 6.3 de 03, hors § 8) reprend l'échec de SCR-05.
 
 ## 4. Langues et sens de lecture
 
