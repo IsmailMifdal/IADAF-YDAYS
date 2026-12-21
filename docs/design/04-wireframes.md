@@ -6,11 +6,11 @@ Entrée : [03-information-architecture.md](03-information-architecture.md) (écr
 
 ## 1. Règles appliquées
 
-- **Gris seulement** : trois gris, une police système (Inter ; Noto Sans Arabic pour l'arabe), aucune couleur ni icône finale. Un état qui aura une couleur est écrit en toutes lettres (`RECEVABLE`, `À CORRIGER`).
-- **Tailles réelles** : 390 × 844 (téléphone) et 1440 × 900 (ordinateur). Boutons de 48 px de haut, texte courant 16 px.
-- **Contenu réel** : démarche à 7 étapes, libellés complets, dates et tailles de fichier ; aucune donnée personnelle réelle (adresses masquées `a•••@exemple.fr`, bénéficiaires A, B, C).
-- **Une action principale par écran**, le bouton foncé, conforme au rang 1 du § 7 de 03.
-- **Annotations** en cadre pointillé « Note : » : choix provisoires (Q3, Q4, Q10) et points ouverts (Q2, Q9).
+- **Gris seulement** : une palette de gris, une seule police (Inter ; Noto Sans Arabic pour l'arabe), aucune couleur ni icône finale. Un état qui aura une couleur est écrit en toutes lettres (`RECEVABLE`, `À CORRIGER`).
+- **Tailles réelles** : 390 × 844 (téléphone) et 1440 × 900 (ordinateur). Une planche plus haute défile : ce qui dépasse 844 ou 900 px est sous la ligne de flottaison. Boutons de 48 px de haut, texte courant 16 px.
+- **Contenu réel** : démarche à 7 étapes et 6 pièces sur toutes les planches, libellés complets, dates et tailles de fichier ; prix provisoires notés `XX €` ; aucune donnée personnelle réelle (adresses masquées `a•••@exemple.fr`, bénéficiaires A, B, C).
+- **Une action principale par écran**, au rang 1 du § 7 de 03 : bouton foncé quand c'est un bouton ; sinon un élément de liste, un lien ou un sélecteur (SCR-02, SCR-07, SCR-31, SCR-41, SCR-42). Sur SCR-04 à 1440, chaque offre a son bouton « Choisir ».
+- **Annotations** en cadre pointillé « Note : » : choix provisoires (Q4, Q10) et points ouverts (Q2, Q9).
 - **Vouvoiement** (Q3) et bouton « Écouter » (Q4) : provisoires, en attente d'Ismail.
 
 ## 2. Disposition de SCR-21 « Mon dossier »
@@ -61,7 +61,7 @@ Une image par écran, ses états côte à côte. Les écrans hors connexion n'on
 | SCR-91 Page introuvable | 390 | [scr-91-page-introuvable.png](wireframes/scr-91-page-introuvable.png) |
 | SCR-92 Hors ligne | 390 | [scr-92-hors-ligne.png](wireframes/scr-92-hors-ligne.png) |
 
-Total : 75 planches, 26 écrans. Les états du § 8 de 03 ont leur planche, sauf trois qui reprennent une mise en page déjà dessinée : chargement de SCR-22 et SCR-25 (comme SCR-21), erreur de SCR-24 (comme SCR-22).
+Total : 75 planches, 26 écrans. Les états du § 8 de 03 ont leur planche (« service indisponible » de SCR-25 = planche « réponse de repli »), sauf quatre qui reprennent une mise en page déjà dessinée : chargement de SCR-22 et SCR-25 (comme SCR-21), erreur de SCR-24 (comme SCR-22), échec d'envoi de SCR-23 avec « Réessayer » (comme l'échec de SCR-05).
 
 ## 4. Langues et sens de lecture
 
