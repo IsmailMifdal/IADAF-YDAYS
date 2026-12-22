@@ -24,6 +24,7 @@ Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand 
 | Architecture de l'information | ISM-171 | [`03-information-architecture.md`](03-information-architecture.md) | — (diagrammes Mermaid dans le document) | #270 |
 | Wireframes basse fidélité | ISM-171 | [`04-wireframes.md`](04-wireframes.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) | #271 |
 | Dossier de soutenance | ISM-172 | ce fichier | [IADAF — Readme](https://www.figma.com/design/GSrh9NduHp7PrcojEK99hL), page « Index » | cette PR |
+| Prototype cliquable des wireframes, vidéos des parcours | ISM-213 | [`prototype/README.md`](prototype/README.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » | PR suivante |
 
 Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes après la soutenance.
 
@@ -75,6 +76,6 @@ Le plan des écrans et les parcours de la version suivante sont des diagrammes M
 | Étape | Tâche |
 |---|---|
 | Direction artistique | à créer sous PIL-26 |
-| Design system | ISM-56 |
+| Design system, dont la bibliothèque de composants (après la direction artistique) | ISM-56 |
 | Maquettes haute fidélité web, puis mobile | ISM-58, ISM-57 |
-| Prototype, tests utilisateurs (M1, M2), passage aux développeurs, contrôle qualité design, mesure (M3 à M6) | à créer sous PIL-26 |
+| Prototype haute fidélité (reprend les liens et les vidéos d'ISM-213), tests utilisateurs (M1, M2), passage aux développeurs, contrôle qualité design, mesure (M3 à M6) | à créer sous PIL-26 |

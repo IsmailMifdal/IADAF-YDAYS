@@ -79,6 +79,9 @@ En arabe, tout passe de droite à gauche : texte aligné à droite, en-tête, on
 - **Langues** : EN, ES et AR sur les 3 écrans du parcours principal seulement ; les autres écrans sont en français.
 - **Écrans accompagnant et administrateur** : minimum en attendant Q2 et Q9.
 - **Packs et prix** : écrans conformes à la proposition A.6 de 03, provisoire (Q10).
+- **Application mobile** : les planches à 390 px servent de base mobile pour la soutenance. Écrans propres à une application, pour ISM-57 : appareil photo pour photographier une pièce (SCR-23), notifications de rappel d'échéance, premier lancement avec choix de la langue, demandes d'autorisation (appareil photo, notifications), connexion biométrique, bouton retour d'Android. Le choix site ou application reste ouvert (Q1).
+
+Le prototype cliquable de ces planches et ses vidéos sont dans [prototype/](prototype/README.md) (ISM-213).
 
 ## 6. Validation
 
