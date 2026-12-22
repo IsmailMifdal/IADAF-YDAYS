@@ -77,7 +77,7 @@ Premier jet validé par Benoît le 2026-12-22, sur images. Après la revue, la n
 
 | Parcours | Planches | Premier jet | Parcours sans aide |
 |---|---|---|---|
-| 1. Premier lancement et liste des pièces | SCR-51 → SCR-52 → SCR-01 → SCR-02 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-56 → SCR-22 → SCR-53 (notifications) | validé | à parcourir |
+| 1. Premier lancement et liste des pièces | SCR-51 → SCR-52 → SCR-01 → SCR-02 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-56 → SCR-53 (notifications) → SCR-22 | validé | à parcourir |
 | 2. Rappel et photo d'une pièce | SCR-55 → SCR-56 → SCR-22 → SCR-23 → SCR-53 → SCR-54 → SCR-23 | validé | à parcourir |
 | 3. Mise à jour et rôle non pris en charge | SCR-58 ; SCR-11 → SCR-59 | validé | à parcourir |
 | 4. Usager connecté | SCR-21, SCR-24, SCR-25, SCR-26, SCR-57 | validé | à parcourir |

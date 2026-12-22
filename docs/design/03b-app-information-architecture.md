@@ -86,7 +86,7 @@ flowchart LR
   S11 -->|pas de compte| S12
   S11 -->|1re connexion| S56
   S11 -->|usager| S21
-  S56 -->|liste à enregistrer| S22
+  S56 -->|1er dossier enregistré| S53N
   S56 -->|déverrouillé| S21
   S11 -.->|accompagnant, administrateur| S59[SCR-59 Utilisez le site]
   S59 -->|Se déconnecter| S52
@@ -101,7 +101,7 @@ flowchart LR
     S21 --> S25[SCR-25 Assistant]
     S21 --> S26[SCR-26 Compte]
     S21 --> S55[SCR-55 Rappels]
-    S22 -.->|1er dossier enregistré| S53N[SCR-53 Autorisation notifications]
+    S53N[SCR-53 Autorisation notifications] -->|autoriser ou plus tard| S22
   end
   S55 -.->|tap sur la notification| S22
   S21 -->|aucun dossier| S02
@@ -163,7 +163,7 @@ flowchart TD
 
 Profondeur : 2 taps jusqu'à SCR-01 (langue, « Trouver ma démarche »). Aucune autorisation n'est demandée au lancement : chacune l'est au moment où elle sert (§ 5.2, § 5.3).
 
-Après une inscription depuis le questionnaire : SCR-12, SCR-15, SCR-11, SCR-56, puis SCR-22 « Dossier créé » (6.2 de 03), où commence § 5.3.
+Après une inscription depuis le questionnaire : SCR-12, SCR-15, SCR-11, SCR-56, puis SCR-53 (rappels, § 5.3) et enfin SCR-22 « Dossier créé » (6.2 de 03).
 
 ### 5.2 P4 Photographier une pièce
 
@@ -196,7 +196,7 @@ Profondeur : déposer une pièce manquante par photo prend **6 taps** depuis SCR
 
 ```mermaid
 flowchart TD
-  A([1er dossier enregistré, SCR-22]) --> Q[SCR-53 Pré-demande : recevoir les rappels d'échéance ?]
+  A([1er dossier enregistré]) --> Q[SCR-53 Pré-demande : recevoir les rappels d'échéance ?]
   Q -->|Plus tard| X([Aucune notification ; rappels visibles dans SCR-55 ; à activer dans SCR-26])
   Q -->|Oui| S{Système}
   S -->|refusée| X
@@ -206,6 +206,8 @@ flowchart TD
   C -->|oui| D([SCR-22 à l'étape concernée])
   C -->|non| L[SCR-56 ou SCR-11] --> D
 ```
+
+SCR-53 s'affiche juste après l'enregistrement du premier dossier ; quelle que soit la réponse, SCR-22 suit. Choix de Benoît le 2026-12-22.
 
 Contenu d'une notification : par défaut « Une échéance approche dans IADAF », sans nom de démarche ni date (« Vous avez un nouveau rappel dans IADAF » pour une pièce à corriger), car l'écran verrouillé est visible par d'autres et une démarche comme « Renouveler un titre de séjour » révèle la situation de la personne. Le détail s'active dans SCR-26 (« Détail des notifications »). Jamais le contenu d'une pièce. Choix de Benoît le 2026-12-22 : annexe B.5.
 

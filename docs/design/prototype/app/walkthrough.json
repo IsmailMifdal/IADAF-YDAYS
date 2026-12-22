@@ -133,7 +133,7 @@
           "title": "Autorisation",
           "tip": "L'application explique pourquoi elle demande l'appareil photo.",
           "sel": "#h-9-580",
-          "zoom": [10, 222, 370, 138]
+          "zoom": [10, 222, 370, 146]
         },
         {
           "title": "Prendre la photo",
@@ -147,9 +147,9 @@
         },
         {
           "title": "Vérifier les pages",
-          "tip": "Les deux pages forment un seul fichier PDF.",
+          "tip": "Il a ajouté une deuxième page : les deux forment un seul fichier PDF.",
           "sel": "#h-9-682",
-          "zoom": [10, 376, 370, 128]
+          "zoom": [10, 376, 370, 136]
         },
         {
           "title": "Envoyer",

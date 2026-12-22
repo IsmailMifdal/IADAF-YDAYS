@@ -100,6 +100,7 @@ Prototype des 47 planches de l'application ([04b](../04b-app-wireframes.md), ISM
 **Limites** :
 
 - SCR-23, SCR-04 et SCR-05 existent en un seul exemplaire pour tous les parcours. Fermer SCR-23, même sans déposer, mène au dossier avec pack ; revenir de SCR-04 mène au dossier sans pack, avec 3 pièces déjà déposées.
+- Sur B56on, « Activer » et « Plus tard » mènent toujours à la suite du parcours 1 (rappels, puis dossier neuf), même pour un compte existant.
 - Après un dépôt, la pièce reste « à déposer » : la planche « après dépôt » n'est pas dessinée.
 - Certains éléments ne réagissent pas : « Mot de passe oublié ? », « Renvoyer le lien », « Ouvrir le site », les champs, les choix, « Continuer avec Google » sur A12.
 - Après L51ar, la suite est en français.
