@@ -12,7 +12,7 @@ Point d'entrée de l'étude design du front IADAF pour la soutenance du 2027-01-
 
 ## 2. Étapes et livrables
 
-Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, #272, puis #278 pour le prototype et #282 pour l'application mobile).
+Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, #272, puis #278 pour le prototype, #282, #283 et la PR d'ISM-217 pour l'application mobile).
 
 | Étape | Tâche | Document | Figma (équipe « IADAF ») | PR |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand 
 | Prototype cliquable des wireframes, vidéos des parcours | ISM-213 | [`prototype/README.md`](prototype/README.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » | #278 |
 | Architecture de l'application mobile | ISM-214 | [`03b-app-information-architecture.md`](03b-app-information-architecture.md) | — (diagrammes Mermaid dans le document) | #282 |
 | Wireframes de l'application mobile | ISM-216 | [`04b-app-wireframes.md`](04b-app-wireframes.md) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » | #283 |
-| Prototype cliquable de l'application mobile, vidéos des parcours | ISM-217 | [`prototype/README.md` § 6](prototype/README.md#6-application-mobile) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 60 Prototype » | PR suivante |
+| Prototype cliquable de l'application mobile, vidéos des parcours | ISM-217 | [`prototype/README.md` § 6](prototype/README.md#6-application-mobile) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 60 Prototype » | PR empilée sur #283 |
 
 Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes haute fidélité après la soutenance ; Mobile contient déjà les wireframes de l'application.
 
@@ -84,4 +84,4 @@ Le plan des écrans et les parcours de la version suivante sont des diagrammes M
 | Direction artistique | à créer sous PIL-26 |
 | Design system, dont la bibliothèque de composants (après la direction artistique) | ISM-56 |
 | Maquettes haute fidélité web, puis mobile | ISM-58, ISM-57 |
-| Prototype haute fidélité (reprend les liens et les vidéos d'ISM-213), tests utilisateurs (M1, M2), passage aux développeurs, contrôle qualité design, mesure (M3 à M6) | à créer sous PIL-26 |
+| Prototype haute fidélité (reprend les liens et les vidéos d'ISM-213 et d'ISM-217), tests utilisateurs (M1, M2), passage aux développeurs, contrôle qualité design, mesure (M3 à M6) | à créer sous PIL-26 |
