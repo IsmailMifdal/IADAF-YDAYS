@@ -64,7 +64,7 @@ Total : 45 planches, 25 écrans.
 | Écran | Défaut | Attendu (03b) |
 |---|---|---|
 | SCR-01 | Aucun lien vers les pages légales | Lien « Pages légales » en bas de l'écran |
-| SCR-22, SCR-24, SCR-55 | Verdicts affichés (« RECEVABLE », « À CORRIGER », « Photo à corriger ») alors que le pack n'est pas acheté | « Déposée, sans pré-vérification » |
+| SCR-22, SCR-24, SCR-55 | Verdicts affichés (« RECEVABLE », « À CORRIGER », « Photo à corriger ») alors que le pack n'est pas acheté | « Déposée, sans pré-vérification » (6.3 de 03) |
 | SCR-23 À corriger | « Contester ce contrôle » absent | Action présente, comme sur le site |
 | SCR-57 Assistant | Conversation précédente lisible hors ligne | Aucune conversation gardée sur le téléphone |
 
@@ -79,4 +79,4 @@ Premier jet validé par Benoît le 2026-12-22, sur images. Après la revue, la n
 | 3. Mise à jour et rôle non pris en charge | SCR-58 ; SCR-11 → SCR-59 | validé | à parcourir |
 | 4. Usager connecté | SCR-21, SCR-24, SCR-25, SCR-26, SCR-57 | validé | à parcourir |
 | 5. Achat du pack | SCR-22 → SCR-04 → SCR-05 → SCR-22 | validé | à parcourir |
-| 6. Mot de passe oublié, par lien profond | SCR-14 → SCR-11 | validé | à parcourir |
+| 6. Mot de passe oublié, par lien profond | SCR-14 → SCR-11 | planche validée | à parcourir |
