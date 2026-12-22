@@ -12,7 +12,7 @@ Point d'entrée de l'étude design du front IADAF pour la soutenance du 2027-01-
 
 ## 2. Étapes et livrables
 
-Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, #272, puis #278 pour le prototype).
+Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, #272, puis #278 pour le prototype et #282 pour l'application mobile).
 
 | Étape | Tâche | Document | Figma (équipe « IADAF ») | PR |
 |---|---|---|---|---|
@@ -25,8 +25,8 @@ Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand 
 | Wireframes basse fidélité | ISM-171 | [`04-wireframes.md`](04-wireframes.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) | #271 |
 | Dossier de soutenance | ISM-172 | ce fichier | [IADAF — Readme](https://www.figma.com/design/GSrh9NduHp7PrcojEK99hL), page « Index » | cette PR |
 | Prototype cliquable des wireframes, vidéos des parcours | ISM-213 | [`prototype/README.md`](prototype/README.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » | #278 |
-| Architecture de l'application mobile | ISM-214 | [`03b-app-information-architecture.md`](03b-app-information-architecture.md) | — (diagrammes Mermaid dans le document) | PR suivante |
-| Wireframes de l'application mobile | ISM-216 | [`04b-app-wireframes.md`](04b-app-wireframes.md) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » | PR suivante |
+| Architecture de l'application mobile | ISM-214 | [`03b-app-information-architecture.md`](03b-app-information-architecture.md) | — (diagrammes Mermaid dans le document) | #282 |
+| Wireframes de l'application mobile | ISM-216 | [`04b-app-wireframes.md`](04b-app-wireframes.md) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » | PR empilée sur #282 |
 
 Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes haute fidélité après la soutenance ; Mobile contient déjà les wireframes de l'application.
 
