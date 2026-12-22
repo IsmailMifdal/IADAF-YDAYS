@@ -25,8 +25,10 @@ Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand 
 | Wireframes basse fidélité | ISM-171 | [`04-wireframes.md`](04-wireframes.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) | #271 |
 | Dossier de soutenance | ISM-172 | ce fichier | [IADAF — Readme](https://www.figma.com/design/GSrh9NduHp7PrcojEK99hL), page « Index » | cette PR |
 | Prototype cliquable des wireframes, vidéos des parcours | ISM-213 | [`prototype/README.md`](prototype/README.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » | #278 |
+| Architecture de l'application mobile | ISM-214 | [`03b-app-information-architecture.md`](03b-app-information-architecture.md) | — (diagrammes Mermaid dans le document) | PR suivante |
+| Wireframes de l'application mobile | ISM-216 | [`04b-app-wireframes.md`](04b-app-wireframes.md) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » | PR suivante |
 
-Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes après la soutenance.
+Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes haute fidélité après la soutenance ; Mobile contient déjà les wireframes de l'application.
 
 Les fichiers Figma ne sont ouverts qu'aux membres de l'équipe « IADAF » : le jury lit les documents et les exports du § 5.
 

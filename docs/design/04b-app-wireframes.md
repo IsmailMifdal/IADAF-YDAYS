@@ -9,7 +9,7 @@ Entrée : [03b-app-information-architecture.md](03b-app-information-architecture
 Règles du § 1 de [04-wireframes.md](04-wireframes.md) (gris, tailles réelles, contenu fictif, une action principale, notes en pointillé), plus celles de l'application :
 
 - **Cadre natif** : barre d'état 44 px, en-tête 56 px, barre d'onglets 90 px ou indicateur d'accueil 34 px. Une seule planche pour Android et iOS ; les écarts de retour sont au § 4.2 de 03b.
-- **Écrans du système** (fenêtre d'autorisation, feuille de paiement du store) : décrits par une note ou une zone grise, jamais imités.
+- **Écrans du système** (fenêtre d'autorisation, feuille de paiement du store) : décrits par une note ou une zone grise, sans copier l'apparence d'Android ou d'iOS.
 - **Une planche seulement si l'application diffère** du site, ou si l'écran est sur un parcours principal.
 
 ## 2. Écrans et états
@@ -48,26 +48,35 @@ Total : 45 planches, 25 écrans.
 
 ## 3. Précisions absentes des planches
 
-- **SCR-01** : pas de pied de page ; les pages légales sont dans SCR-52 et SCR-26.
 - **SCR-26** : chaque réglage s'applique tout de suite, sans bouton « Enregistrer ».
-- **SCR-23** : « La corriger » rend modifiable ce que l'IA a lu, puis relance la vérification.
+- **SCR-23** : « La corriger » signale une erreur de lecture ; la valeur est marquée « déclarée par l'usager » et ne change pas le verdict à elle seule (§ 5.2 de 03b).
 
 ## 4. Limites
 
 - **Non dessinés** : SCR-07, SCR-13, SCR-91, SCR-92, et les autres états de 04 (vide, chargement, erreur, lien expiré, envoi en cours, pièce contestée). Ils reprennent la planche du site dans le cadre natif.
 - **Langues** : l'arabe sur SCR-51 seulement ; anglais et espagnol non dessinés.
-- **Prix du pack** : noté `— €`, à fixer par Ismail ; règles et commissions des stores à vérifier avant le codage (Q11).
+- **Limite de l'assistant (UC8) et envoi par e-mail (UC14)** : non dessinés pour l'application.
+- **Prix du pack** : noté `— €` (équivalent de `XX €` dans 04), à fixer par Ismail ; règles et commissions des stores à vérifier avant le codage (Q11).
 - **« Comprendre un courrier officiel »** : absent, tâche ISM-215.
-- **Défaut connu, SCR-22** : une pièce est « À CORRIGER » alors que le pack n'est pas acheté, donc sans pré-vérification. À corriger après la première phase de tests.
+
+**Défauts connus des planches**, à corriger après la première phase de tests :
+
+| Écran | Défaut | Attendu (03b) |
+|---|---|---|
+| SCR-01 | Aucun lien vers les pages légales | Lien « Pages légales » en bas de l'écran |
+| SCR-22, SCR-24, SCR-55 | Verdicts affichés (« RECEVABLE », « À CORRIGER », « Photo à corriger ») alors que le pack n'est pas acheté | « Déposée, sans pré-vérification » |
+| SCR-23 À corriger | « Contester ce contrôle » absent | Action présente, comme sur le site |
+| SCR-57 Assistant | Conversation précédente lisible hors ligne | Aucune conversation gardée sur le téléphone |
 
 ## 5. Validation
 
-Premier jet validé par Benoît le 2026-12-22, sur images. Les corrections suivent la première phase de tests et de contrôle qualité. L'étape se ferme quand chaque parcours se fait sans aide.
+Premier jet validé par Benoît le 2026-12-22, sur images. Après la revue, la notification est devenue discrète (SCR-53, SCR-55, SCR-26), choix de Benoît le même jour. Les autres corrections suivent la première phase de tests et de contrôle qualité. L'étape se ferme quand chaque parcours se fait sans aide.
 
 | Parcours | Planches | Premier jet | Parcours sans aide |
 |---|---|---|---|
-| 1. Premier lancement et liste des pièces | SCR-51 → SCR-52 → SCR-01 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-56 → SCR-21 | validé | à parcourir |
+| 1. Premier lancement et liste des pièces | SCR-51 → SCR-52 → SCR-01 → SCR-02 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-56 → SCR-22 → SCR-53 (notifications) | validé | à parcourir |
 | 2. Rappel et photo d'une pièce | SCR-55 → SCR-56 → SCR-22 → SCR-23 → SCR-53 → SCR-54 → SCR-23 | validé | à parcourir |
 | 3. Mise à jour et rôle non pris en charge | SCR-58 ; SCR-11 → SCR-59 | validé | à parcourir |
 | 4. Usager connecté | SCR-21, SCR-24, SCR-25, SCR-26, SCR-57 | validé | à parcourir |
 | 5. Achat du pack | SCR-22 → SCR-04 → SCR-05 → SCR-22 | validé | à parcourir |
+| 6. Mot de passe oublié, par lien profond | SCR-14 → SCR-11 | validé | à parcourir |
