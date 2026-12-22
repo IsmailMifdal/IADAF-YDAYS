@@ -19,11 +19,12 @@ Entrées : [03-information-architecture.md](03-information-architecture.md) (cas
 - Tous les cas du Visiteur et de l'Usager du § 2 de 03, sauf UC15 (désinscription, reste sur le site : aucun compte, aucun intérêt à ouvrir l'application).
 - UC12 « Acheter un pack » : SCR-04 et SCR-05, paiement par le store. UC13 « Consulter ses achats » : SCR-26 Compte, avec « Restaurer mes achats ».
 - P10, P11, P12 (accompagnant, administrateur) : hors application. Un compte de ces rôles qui se connecte voit SCR-59.
-- Aucun cas nouveau : photographier une pièce, recevoir un rappel, se connecter par biométrie sont des moyens de P4, P13 et UC2, pas des buts.
+- UC12 : dans l'application, l'acteur secondaire est le store (Apple, Google), pas Stripe.
+- Aucun cas nouveau dans cette étape (« Comprendre un courrier officiel » : ISM-215) : photographier une pièce, recevoir un rappel, se connecter par biométrie sont des moyens de P4, P13 et UC2, pas des buts.
 
 ## 3. Plan des écrans
 
-Préfixe `SCR-5x` réservé aux écrans propres à l'application. Les autres écrans gardent leur identifiant de 03 ; leur planche d'application n'est dessinée que là où l'application diffère du site à 390 px.
+Préfixe `SCR-5x` réservé aux écrans propres à l'application. Les autres écrans gardent leur identifiant de 03 ; leur planche d'application n'est dessinée que si l'application diffère du site à 390 px, ou si l'écran est sur un parcours principal.
 
 ### 3.1 Écrans propres à l'application
 
@@ -43,7 +44,7 @@ Préfixe `SCR-5x` réservé aux écrans propres à l'application. Les autres éc
 
 | Écran | Ce qui change dans l'application |
 |---|---|
-| SCR-01 Accueil | Pas de pied de page ; pages légales dans Compte ou dans Bienvenue |
+| SCR-01 Accueil | Pas de pied de page ; lien « Pages légales » en bas de l'écran, car un visiteur ne voit SCR-52 qu'au premier lancement |
 | SCR-02, SCR-03, SCR-06 | En-tête natif avec retour ; réponses du questionnaire gardées sur le téléphone (règle A.5 de 03, « navigateur » devient « application ») |
 | SCR-11 Connexion | Proposition de biométrie après la première connexion (SCR-56) |
 | SCR-12 Inscription | « Ouvrez le lien sur ce téléphone » au lieu de « revenez dans cet onglet » |
@@ -52,9 +53,9 @@ Préfixe `SCR-5x` réservé aux écrans propres à l'application. Les autres éc
 | SCR-04 Pack | Contenu du pack, ce qui reste gratuit, « Acheter », « Restaurer mes achats » |
 | SCR-05 Paiement | Feuille de paiement du store (écran du système), puis « Pack activé » ou « Paiement non effectué » |
 | SCR-22 Dossier | Statut du pack et « Voir le pack » (SCR-04) |
-| SCR-23 Déposer | Deux choix : « Photographier » (SCR-54) et « Choisir un fichier » ; résultat : « Ce que l'IA a lu », vérification, « La corriger » ; état « À corriger » avec quoi faire |
+| SCR-23 Déposer | Deux choix : « Photographier » (SCR-54) et « Choisir un fichier » ; résultat : « Ce que l'IA a lu », vérification, « La corriger » ; état « À corriger » avec quoi faire et « Contester ce contrôle » (6.3 de 03) |
 | SCR-24, SCR-25 | Barre d'onglets native |
-| SCR-26 Compte | Ajouts : biométrie, notifications ; pages légales ; mes achats et « Restaurer mes achats » |
+| SCR-26 Compte | Ajouts : biométrie, notifications et leur détail (masqué par défaut, § 5.3) ; pages légales ; mes achats et « Restaurer mes achats » |
 | SCR-07 Pages légales | Ouvertes dans une vue web intégrée |
 | SCR-91, SCR-92 | SCR-92 seulement si aucune copie locale (sinon SCR-57) |
 
@@ -81,13 +82,20 @@ flowchart LR
     S56[SCR-56 Biométrie]
   end
   S06 -->|Enregistrer mon dossier| S12
+  S11 -->|pas de compte| S12
+  S11 -->|1re connexion| S56
   S11 -->|usager| S21
+  S11 -->|liste à enregistrer| S22
   S56 -->|déverrouillé| S21
   S11 -.->|accompagnant, administrateur| S59[SCR-59 Utilisez le site]
+  S59 -->|Se déconnecter| S52
   subgraph Usager
     S21[SCR-21 Mon dossier] --> S22[SCR-22 Dossier] --> S23[SCR-23 Déposer]
     S23 --> S53A[SCR-53 Autorisation appareil photo] --> S54[SCR-54 Photographier] --> S23
     S22 -->|Voir le pack| S04[SCR-04 Pack] --> S05[SCR-05 Paiement par le store] --> S22
+    S05 -.->|non effectué : Réessayer| S04
+    S23 -->|Ajouter la pré-vérification| S04
+    S21 -->|Étape suivante| S23
     S21 --> S24[SCR-24 Documents]
     S21 --> S25[SCR-25 Assistant]
     S21 --> S26[SCR-26 Compte]
@@ -95,19 +103,21 @@ flowchart LR
     S22 -.->|1er dossier enregistré| S53N[SCR-53 Autorisation notifications]
   end
   S55 -.->|tap sur la notification| S22
+  S21 -->|aucun dossier| S02
   S21 -.->|sans réseau| S57[SCR-57 Hors ligne]
   S26 -->|Se déconnecter| S52
 ```
 
-Au lancement, SCR-58 passe avant tout ; SCR-51 et SCR-52 ne s'affichent qu'au premier lancement. Ensuite l'application s'ouvre sur SCR-21 (connecté, après SCR-56 si la biométrie est active) ou sur SCR-01 (visiteur).
+Au lancement, SCR-58 passe avant tout ; SCR-51 ne s'affiche qu'au premier lancement, SCR-52 au premier lancement et après une déconnexion. Ensuite l'application s'ouvre sur SCR-21 (connecté, après SCR-56 si la biométrie est active) ou sur SCR-01 (visiteur).
 
 ## 4. Navigation
 
 ### 4.1 Structure
 
 - **Visiteur** : pile d'écrans depuis SCR-01, sans onglets, comme le site ; en-tête avec langue et « Se connecter ».
-- **Usager** : les 4 onglets de A.3 (Mon dossier, Documents, Assistant, Compte) en barre native en bas, toujours visibles sauf dans le questionnaire, la feuille de dépôt et le viseur.
+- **Usager** : les 4 onglets de A.3 (Mon dossier, Documents, Assistant, Compte) en barre native en bas, visibles sauf sur les écrans ouverts par-dessus un onglet (questionnaire, SCR-04, SCR-05, SCR-23, SCR-53, SCR-54, SCR-55) et pendant la saisie dans l'assistant.
 - **Rappels (SCR-55)** : ouverts depuis une icône de cloche dans l'en-tête de SCR-21, avec le nombre de rappels non lus ; pas de cinquième onglet.
+- **Langue** : sélecteur dans l'en-tête pour le visiteur, sauf dans le questionnaire (retour à SCR-03, réponses gardées) ; dans SCR-26 Compte pour l'usager. Écart avec le § 5 de 03 (sélecteur sur chaque écran) : l'en-tête natif est étroit et la langue est déjà choisie au premier lancement.
 - **Arabe** : barre d'onglets, en-tête, flèches et gestes inversés.
 
 ### 4.2 Retour
@@ -119,7 +129,7 @@ Au lancement, SCR-58 passe avant tout ; SCR-51 et SCR-52 ne s'affichent qu'au pr
 | Racine d'un onglet autre que Mon dossier | Onglet Mon dossier | Sans objet (pas de bouton retour) |
 | Racine de Mon dossier ou de SCR-01 | Quitte l'application | Sans objet |
 | Questionnaire SCR-06 | Question précédente ; à la 1re, SCR-03 (réponses gardées) | Idem par la flèche |
-| Écran ouvert par lien profond | Écran parent logique (SCR-11 pour SCR-14 et SCR-15, SCR-21 pour SCR-22), jamais l'application d'e-mail | Idem |
+| Écran ouvert par lien profond | Écran parent logique (SCR-11 pour SCR-14 et SCR-15, SCR-21 pour SCR-22), jamais l'application d'e-mail | Idem par la flèche de l'en-tête ; « ◀ Mail » dans la barre d'état appartient au système |
 
 ### 4.3 Liens profonds
 
@@ -152,6 +162,8 @@ flowchart TD
 
 Profondeur : 2 taps jusqu'à SCR-01 (langue, « Trouver ma démarche »). Aucune autorisation n'est demandée au lancement : chacune l'est au moment où elle sert (§ 5.2, § 5.3).
 
+Après une inscription depuis le questionnaire : SCR-12, SCR-15, SCR-11, SCR-56, puis SCR-22 « Dossier créé » (6.2 de 03), où commence § 5.3.
+
 ### 5.2 P4 Photographier une pièce
 
 ```mermaid
@@ -166,12 +178,18 @@ flowchart TD
   V --> C[SCR-54 Recadrer]
   C --> K{Lisible ?}
   K -->|flou ou coupé : conseil| V
+  K -->|utiliser quand même| E
   K -->|oui| E[SCR-54 Aperçu : Ajouter une page ou Utiliser]
   E -->|Ajouter une page| V
-  E -->|Utiliser| G([SCR-23 Envoi en cours, puis verdict comme en 6.3])
+  E -->|Utiliser| H[SCR-23 Photo prête]
+  H -->|Envoyer| G([SCR-23 Envoi en cours, puis verdict comme en 6.3])
 ```
 
-Profondeur : déposer une pièce manquante par photo prend **5 taps** depuis SCR-21 (carte « Étape suivante », « Photographier », déclencheur, « Utiliser », « Envoyer »), contre 4 par fichier (6.1 de 03). La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack : SCR-23 montre alors ce que l'IA a lu (type, nom, adresse, date), la vérification et, si besoin, quoi corriger (annexe B.4).
+Profondeur : déposer une pièce manquante par photo prend **6 taps** depuis SCR-21 (« Déposer », « Photographier », déclencheur, « Valider le cadrage », « Utiliser », « Envoyer »), contre 4 par fichier (6.1 de 03) ; la première fois, l'autorisation s'y ajoute. La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack : SCR-23 montre alors ce que l'IA a lu (type, nom, adresse, date), la vérification et, si besoin, quoi corriger (annexe B.4).
+
+**« La corriger »** : l'usager signale une erreur de lecture ; la valeur est marquée « déclarée par l'usager » et le contrôle passe à « contesté » (M6). Elle ne change pas le verdict à elle seule : il repose sur ce qui est lu dans la pièce.
+
+**Achat du pack** : les pièces déjà déposées sont vérifiées après l'achat ; un rappel (SCR-55) prévient si l'une est à corriger.
 
 ### 5.3 P13 Recevoir un rappel
 
@@ -188,11 +206,13 @@ flowchart TD
   C -->|non| L[SCR-56 ou SCR-11] --> D
 ```
 
-Contenu d'une notification : nom de la démarche et échéance, jamais le contenu d'une pièce ni une donnée personnelle (écran verrouillé visible par d'autres).
+Contenu d'une notification : par défaut « Une échéance approche dans IADAF », sans nom de démarche ni date, car l'écran verrouillé est visible par d'autres et une démarche comme « Renouveler un titre de séjour » révèle la situation de la personne. Le détail s'active dans SCR-26 (« Détail des notifications »). Jamais le contenu d'une pièce. Choix de Benoît le 2026-12-22 : annexe B.5.
+
+Les notifications ajoutent un traitement : jeton de l'appareil, transmis à Apple ou Google. À inscrire au registre RGPD avant le codage (Q14).
 
 ### 5.4 Hors ligne
 
-- **Copie locale** : la dernière version de SCR-21, de SCR-22 et de la liste de SCR-24 (titres et verdicts, pas les fichiers), effacée à la déconnexion.
+- **Copie locale** : la dernière version de SCR-21, de SCR-22 et de la liste de SCR-24 (titres et verdicts, pas les fichiers), chiffrée sur le téléphone, effacée à la déconnexion, à la révocation de la session et à l'effacement du compte. Les conversations de l'assistant n'y sont pas.
 - **Sans réseau** : bandeau « Hors ligne, données du <date> » ; lecture possible ; « Déposer », « Envoyer » et l'assistant désactivés avec la raison écrite.
 - **Rien en copie** (premier lancement sans réseau) : SCR-92.
 
@@ -208,7 +228,7 @@ Même règle que le § 7 de 03 : 1 vu en premier, action principale en gras.
 | SCR-54 Photographier | Viseur et cadre, **Déclencher** ; puis **Utiliser** | Conseil (lumière, page entière), recadrage | Ajouter une page, Annuler |
 | SCR-55 Rappels | Rappels, échéance la plus proche en tête, **Ouvrir** | Date de chaque rappel | Régler les rappels (SCR-26) |
 | SCR-56 Biométrie | **Déverrouiller** (ou **Activer**) | Utiliser le mot de passe | Plus tard |
-| SCR-57 Hors ligne | Bandeau et date des données, dossier lisible | Actions désactivées et raison | **Réessayer** |
+| SCR-57 Hors ligne | Bandeau et date des données, dossier lisible (retour du réseau détecté seul) | Actions désactivées et raison | — |
 | SCR-58 Mise à jour | Ce qui change, **Mettre à jour** | Plus tard (facultative seulement) | — |
 | SCR-59 Utilisez le site | Raison, adresse du site, **Ouvrir le site** | Se déconnecter | — |
 
@@ -219,19 +239,21 @@ Même règle que le § 7 de 03 : 1 vu en premier, action principale en gras.
 - SCR-54 : viseur, recadrage, photo floue, aperçu à 2 pages.
 - SCR-55 : notification sur l'écran verrouillé, liste, aucune notification.
 - SCR-56 : proposition d'activation, déverrouillage, échec.
-- SCR-57 : SCR-21 hors ligne.
+- SCR-57 : SCR-21 et SCR-25 hors ligne.
 - SCR-58 : obligatoire, facultative.
 - SCR-04, SCR-05 : pack, feuille du store, pack activé, paiement non effectué.
-- Repris : SCR-21, SCR-22 (statut du pack, « Voir le pack »), SCR-23 (deux choix, résultat « Ce que l'IA a lu », à corriger), SCR-26 (ajouts de l'application), SCR-12 (« Ouvrez le lien sur ce téléphone »), SCR-14 et SCR-15 ouverts par lien profond.
+- Repris : SCR-21, SCR-22 (statut du pack, « Voir le pack »), SCR-23 (deux choix, résultat « Ce que l'IA a lu », à corriger), SCR-26 (ajouts de l'application), SCR-12 (« Ouvrez le lien sur ce téléphone »), SCR-14 et SCR-15 ouverts par lien profond ; SCR-01, SCR-02, SCR-03, SCR-06, SCR-11, SCR-24, SCR-25 (parcours principaux, cadre natif).
 
 ## 8. Questions ouvertes
 
 | ID | Question | Porteur | Effet ici |
 |---|---|---|---|
-| Q11 | ~~Achat d'un pack dans l'application~~ tranchée le 2026-12-22 : achat intégré. Reste : prix, commission et règles des stores à vérifier avant le codage | Ismail | SCR-04, SCR-05 |
+| Q11 | ~~Achat d'un pack dans l'application~~ tranchée le 2026-12-22 : achat intégré. Reste, avant le codage : prix, commission et règles des stores (dont la restauration d'un achat lié à un dossier, et la connexion exigée à côté de Google) ; CGV et renonciation au droit de rétractation, recueillies par IADAF ou par le store ; registre T2 et sous-traitants (Apple, Google) | Ismail | SCR-04, SCR-05, SCR-11 |
 | Q12 | Pile de l'application : `01-discovery.md` dit React Native + Expo (ORGANISATION.md), ISM-133 dit Flutter. Mise de côté le 2026-12-22 : les maquettes d'abord | Kylian, Ismail | aucun sur les wireframes ; change le codage des autorisations et des liens profonds |
+| Q13 | Lecture par l'IA (B.4, option A) : le registre RGPD T7 exclut le nom et note l'OCR désactivé. Avant le codage : registre, AIPD, et DPA avec hébergement UE si l'OCR est chez un fournisseur | Ismail, pôle IA | SCR-23 |
+| Q14 | Notifications : jeton de l'appareil et destinataires (Apple, Google) à inscrire au registre | Ismail | SCR-53, SCR-55 |
 
-Q2 et Q9 de 03 n'ont plus d'effet sur l'application (rôles hors application).
+Q1 (site ou application, [02 § 8](02-definition.md#8-questions-ouvertes)) et Q10 (contenu du pack, 03 § 9) restent ouvertes et s'appliquent ici : SCR-04, SCR-22, SCR-23. Q2 et Q9 de 03 n'ont plus d'effet sur l'application (rôles hors application).
 
 ## Annexe B. Décisions MCDA (2026-12-22)
 
@@ -295,4 +317,18 @@ A résultat de SCR-23 enrichi (pièces du dossier seulement), B A + cas « Compr
 | Valeur pour l'usager | 15 | 3 | 5 | 4 |
 | **Total** | 100 | 395 | **410** | 295 |
 
-Sensibilité : décision fragile. Poids « effort » 20 → 30 et « besoin » 30 → 20 : A 415, B 390. A est fait ici ; B demande d'abord un cas d'utilisation, un diagramme d'activité et une ligne au registre RGPD, dans sa propre tâche ; le modèle et les prompts reviennent au pôle IA.
+Sensibilité : décision fragile. Poids « effort » 20 → 30 et « besoin » 30 → 20 : A 415, B 390. A est fait ici, mais change aussi le traitement T7 du registre RGPD (nom et adresse affichés et comparés au compte, OCR activé) : Q13. B demande d'abord un cas d'utilisation, un diagramme d'activité et une ligne au registre RGPD, dans sa propre tâche ; le modèle et les prompts reviennent au pôle IA.
+
+### B.5 Contenu d'une notification
+
+A discret par défaut, détail activable dans SCR-26 (**retenu**), B détail toujours affiché, C toujours discret, sans réglage.
+
+| Critère | Poids | A | B | C |
+|---|---|---|---|---|
+| Vie privée sur l'écran verrouillé | 35 | 5 | 1 | 5 |
+| Rappel utile sans ouvrir l'application | 30 | 4 | 5 | 3 |
+| Choix laissé à l'usager | 15 | 5 | 2 | 2 |
+| Simplicité (réglage à dessiner et à coder) | 20 | 3 | 4 | 5 |
+| **Total** | 100 | **430** | 295 | 395 |
+
+Sensibilité : poids « simplicité » 20 → 40 (autres × 60/80) : A 398, C 421 ; C passe devant au-delà d'environ 32. Matrice calculée après le choix, poids à valider par Benoît.
