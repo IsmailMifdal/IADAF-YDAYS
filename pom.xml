@@ -46,23 +46,25 @@
         <spring-cloud.version>2025.1.3</spring-cloud.version>
         <!--
           Versions plus récentes que celles du BOM Spring Boot, qui restent
-          vulnérables à des failles critiques (Trivy) : Tomcat 11.0.24 (< 11.0.25),
+          vulnérables à des failles critiques (Trivy) : Tomcat 11.0.24 (< 11.0.29,
+          CVE-2026-118028 ; 11.0.30 = version du BOM Spring Boot 4.0.11),
           BouncyCastle 1.80 (< 1.85, tiré par Spring Cloud), FreeMarker 2.3.34
           (< 2.3.35, tableau de bord Eureka).
         -->
-        <tomcat.version>11.0.26</tomcat.version>
+        <tomcat.version>11.0.30</tomcat.version>
         <bouncycastle.version>1.86</bouncycastle.version>
         <freemarker.version>2.3.35</freemarker.version>
         <!--
-          Idem, failles élevées (Trivy) dans les versions du BOM Spring Boot
-          4.0.8 : Jackson 3.1.5 et 2.21.5 (< 3.1.7 et 2.21.7), HttpCore 5.3.6
-          (corrigé en 5.4.3 seulement) et HttpClient 5.5.2 (< 5.6.1, bâtie
-          sur HttpCore 5.4).
+          Idem, failles élevées ou critiques (Trivy) dans les versions du BOM
+          Spring Boot 4.0.8 : Jackson 3.1.5 et 2.21.5 (< 3.1.7 et 2.21.7),
+          HttpCore 5.3.6 (< 5.4.3) et HttpClient 5.5.2 (< 5.6.1). HttpClient
+          5.6.1 présente ensuite une faille critique (CVE-2026-71290, corrigée
+          en 5.6.4) : 5.6.6, qui requiert HttpCore 5.4.4.
         -->
         <jackson3.version>3.1.7</jackson3.version>
         <jackson2.version>2.21.7</jackson2.version>
-        <httpclient5.version>5.6.1</httpclient5.version>
-        <httpcore5.version>5.4.3</httpcore5.version>
+        <httpclient5.version>5.6.6</httpclient5.version>
+        <httpcore5.version>5.4.4</httpcore5.version>
     </properties>
 
     <dependencyManagement>
