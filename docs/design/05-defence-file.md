@@ -5,14 +5,14 @@ Point d'entrée de l'étude design du front IADAF pour la soutenance du 2027-01-
 ## 1. En bref
 
 - **Problème** : une personne non francophone doit mener une démarche administrative française sans savoir quels documents fournir, dans quel ordre, ni où elle en est ([02 § 1](02-definition.md#1-problème)).
-- **Point de départ** : deux fronts existants, jamais documentés. La v1 (`d95adba`) est un prototype statique de 10 pages ; la v2 (`c0c70d8`) compte 19 pages et obtient 23/45 à l'audit.
-- **Démarche** : rétro-ingénierie des deux versions, découverte, définition, architecture de l'information, wireframes. Chaque choix passe par une matrice de décision multicritère.
-- **Résultat** : 13 user stories priorisées (MoSCoW), 6 mesures de succès, 26 écrans `SCR-nn`, 5 parcours principaux, 75 planches de wireframes en 4 langues (arabe de droite à gauche compris).
+- **Point de départ** : deux fronts existants, sans étude design. La v1 (`d95adba`) est un prototype statique de 10 pages ; la v2 (`c0c70d8`) compte 19 pages, a ses règles dans `DESIGN.md` et obtient 23/45 à l'audit.
+- **Démarche** : rétro-ingénierie des deux versions, découverte, définition, architecture de l'information, wireframes. Chaque choix entre plusieurs options passe par une matrice de décision multicritère.
+- **Résultat** : 13 user stories priorisées (MoSCoW), 6 mesures de succès, 26 écrans `SCR-nn`, 5 parcours principaux, 75 planches de wireframes, dont 8 en anglais, espagnol et arabe (de droite à gauche) sur les 3 écrans du parcours principal.
 - **Suite** : direction artistique, design system, maquettes web et mobile, tests utilisateurs en mars 2027 (§ 6).
 
 ## 2. Étapes et livrables
 
-Chaque étape a sa tâche Linear, son document dans ce dossier, son fichier Figma et sa PR. Les liens vers un document d'une autre PR fonctionnent une fois les PR fusionnées dans l'ordre #262 → #267 → #269 → #270 → #271 → celle-ci.
+Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, puis celle-ci).
 
 | Étape | Tâche | Document | Figma (équipe « IADAF ») | PR |
 |---|---|---|---|---|
@@ -35,10 +35,10 @@ Le dossier de soutenance d'Ismail (« IADAF — Dossier de soutenance (janvier 2
 
 | Livrable du jury | Dossier | Source dans l'étude design |
 |---|---|---|
-| Questionnaire et réponses | § 5 | Hypothèses à confirmer : [01 § 1.3](01-discovery.md#13-scène-dusage--hypothèses-à-confirmer-par-ism-175-et-les-tests-de-mars), question Q1 ([01 § 6](01-discovery.md#6-questions-ouvertes)). Diffusion et analyse : ISM-175 (pôle Marketing). |
+| Questionnaire et réponses | § 5 | L'étude ne contient pas de questionnaire : ISM-175 (pôle Marketing) le diffuse et l'analyse. L'étude fournit les hypothèses à vérifier : [01 § 1.3](01-discovery.md#13-scène-dusage--hypothèses-à-confirmer-par-ism-175-et-les-tests-de-mars), question Q1 ([01 § 6](01-discovery.md#6-questions-ouvertes)). |
 | Fonctionnalités prioritaires (MoSCoW) | § 6 | User stories US-1 à US-13 : [02 § 5](02-definition.md#5-user-stories-moscow) ; règle de priorité : [02 annexe A](02-definition.md#annexe-a-décisions-mcda-2026-12-18) ; mesures de succès : [02 § 6](02-definition.md#6-mesures-de-succès). |
-| Cahier des charges fonctionnel | § 7 | Cas d'utilisation : [02 § 4](02-definition.md#4-cas-dutilisation) et [03 § 2](03-information-architecture.md#2-cas-dutilisation) ; écrans : [03 § 4](03-information-architecture.md#4-plan-des-écrans) ; parcours : [03 § 6](03-information-architecture.md#6-parcours-principaux) ; écrans et états : [04 § 3](04-wireframes.md#3-écrans-et-états). |
-| Tableau Kanban | § 9 | Vue Linear « Kanban soutenance » : tâches ISM-166 à ISM-172, une par étape. |
+| Cahier des charges fonctionnel | § 7 | Cas d'utilisation : [03 § 2](03-information-architecture.md#2-cas-dutilisation), qui remplace les cas provisoires de [02 § 4](02-definition.md#4-cas-dutilisation) ; écrans : [03 § 4](03-information-architecture.md#4-plan-des-écrans) ; parcours : [03 § 6](03-information-architecture.md#6-parcours-principaux) ; écrans et états : [04 § 3](04-wireframes.md#3-écrans-et-états). |
+| Tableau Kanban | § 9 | Vue Linear « Kanban soutenance » : tâches ISM-166 à ISM-172, une par étape (ISM-171 couvre l'architecture et les wireframes). |
 | Diagramme de Gantt | § 11 | Vue Linear « Gantt soutenance » : jalon « Soutenance Ydays — 14 janvier », échéances du [README](README.md#étapes-et-livrables). |
 
 ## 4. Décisions en attente
@@ -52,6 +52,8 @@ Le dossier de soutenance d'Ismail (« IADAF — Dossier de soutenance (janvier 2
 | Q6 | Porteur des constats « Front » | ouverte | [03 § 9](03-information-architecture.md#9-questions-ouvertes) |
 | Q9 | Consentement du bénéficiaire avant que l'accompagnant voie son dossier (RGPD) | ouverte | [03 § 9](03-information-architecture.md#9-questions-ouvertes) |
 
+Q1, Q5 et Q7 sont portées par les étapes suivantes ([02 § 8](02-definition.md#8-questions-ouvertes)). Les autres décisions sont validées par Benoît et attendent l'approbation d'Ismail en revue de PR.
+
 La validation des wireframes par un parcours sans aide reste à faire ([04 § 6](04-wireframes.md#6-validation)).
 
 ## 5. Exports
@@ -64,7 +66,7 @@ Captures des planches Figma, sans donnée réelle.
 | [`exports/v1-parcours.png`](exports/v1-parcours.png) | Parcours par profil de la v1 | [v1 as built, 01 Flows](https://www.figma.com/design/ZbizNKt6QVgjffjbAcjwYK?node-id=24-91) |
 | [`exports/v2-plan-du-site.png`](exports/v2-plan-du-site.png) | Plan du site de la v2 | [v2 as built, 00 Sitemap](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=19-2) |
 | [`exports/v2-parcours.png`](exports/v2-parcours.png) | Parcours par profil de la v2 | [v2 as built, 01 Flows](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=92-2) |
-| [`wireframes/`](wireframes/) | 29 wireframes : 26 écrans, 3 planches de langues | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) |
+| [`wireframes/`](wireframes/) | 29 images : une par écran (26) et 3 de variantes de langue | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) |
 
 Le plan des écrans et les parcours de la version suivante sont des diagrammes Mermaid, lisibles directement dans [03 § 4](03-information-architecture.md#4-plan-des-écrans) et [03 § 6](03-information-architecture.md#6-parcours-principaux).
 
