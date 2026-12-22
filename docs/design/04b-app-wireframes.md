@@ -40,16 +40,18 @@ Une image par groupe d'écrans, états côte à côte, de gauche à droite.
 | SCR-11 Connexion, SCR-12 Inscription | connexion, inscription, « Vérifiez votre boîte » | [scr-11-12-connexion-inscription.png](wireframes/app/scr-11-12-connexion-inscription.png) |
 | SCR-15, SCR-14 par lien profond | confirmer, confirmé, nouveau mot de passe | [liens-profonds-scr-14-15.png](wireframes/app/liens-profonds-scr-14-15.png) |
 | SCR-21 Mon dossier | rempli | [scr-21-mon-dossier.png](wireframes/app/scr-21-mon-dossier.png) |
-| SCR-22 Dossier | sans pack | [scr-22-dossier.png](wireframes/app/scr-22-dossier.png) |
+| SCR-22 Dossier | dossier neuf, sans pack, pack activé | [scr-22-dossier.png](wireframes/app/scr-22-dossier.png) |
 | SCR-23 Déposer | deux choix, photo prête, recevable, à corriger | [scr-23-deposer.png](wireframes/app/scr-23-deposer.png) |
 | SCR-24, SCR-25, SCR-26 | défaut | [usager-scr-24-25-26.png](wireframes/app/usager-scr-24-25-26.png) |
 
-Total : 45 planches, 25 écrans.
+Total : 47 planches, 25 écrans.
 
 ## 3. Précisions absentes des planches
 
+- **SCR-24, SCR-55** : dessinés pour un usager avec un pack, d'où les verdicts. Sans pack : « Déposée, sans pré-vérification » (6.3 de 03).
 - **SCR-26** : chaque réglage s'applique tout de suite, sans bouton « Enregistrer ».
 - **SCR-23** : « La corriger » signale une erreur de lecture ; la valeur est marquée « déclarée par l'usager » et ne change pas le verdict à elle seule (§ 5.2 de 03b).
+- **SCR-54** : la pièce photographiée est une facture factice, marquée « SPÉCIMEN » : fournisseur, nom, adresse et montants inventés. Le tampon rouge est le seul élément en couleur, pour qu'on ne la prenne pas pour une vraie pièce.
 
 ## 4. Limites
 
@@ -64,9 +66,11 @@ Total : 45 planches, 25 écrans.
 | Écran | Défaut | Attendu (03b) |
 |---|---|---|
 | SCR-01 | Aucun lien vers les pages légales | Lien « Pages légales » en bas de l'écran |
-| SCR-22, SCR-24, SCR-55 | Verdicts affichés (« RECEVABLE », « À CORRIGER », « Photo à corriger ») alors que le pack n'est pas acheté | « Déposée, sans pré-vérification » (6.3 de 03) |
 | SCR-23 À corriger | « Contester ce contrôle » absent | Action présente, comme sur le site |
+| SCR-22 après un dépôt | État non dessiné : la pièce déposée reste « à déposer » dans le prototype | Pièce déposée avec son verdict, une pièce manquante en moins |
 | SCR-57 Assistant | Conversation précédente lisible hors ligne | Aucune conversation gardée sur le téléphone |
+
+Le prototype cliquable de ces planches est dans [prototype/](prototype/README.md#6-application-mobile) (ISM-217).
 
 ## 5. Validation
 
@@ -74,9 +78,9 @@ Premier jet validé par Benoît le 2026-12-22, sur images. Après la revue, la n
 
 | Parcours | Planches | Premier jet | Parcours sans aide |
 |---|---|---|---|
-| 1. Premier lancement et liste des pièces | SCR-51 → SCR-52 → SCR-01 → SCR-02 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-56 → SCR-22 → SCR-53 (notifications) | validé | à parcourir |
+| 1. Premier lancement et liste des pièces | SCR-51 → SCR-52 → SCR-01 → SCR-02 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-56 → SCR-53 (notifications) → SCR-22 | validé | à parcourir |
 | 2. Rappel et photo d'une pièce | SCR-55 → SCR-56 → SCR-22 → SCR-23 → SCR-53 → SCR-54 → SCR-23 | validé | à parcourir |
 | 3. Mise à jour et rôle non pris en charge | SCR-58 ; SCR-11 → SCR-59 | validé | à parcourir |
 | 4. Usager connecté | SCR-21, SCR-24, SCR-25, SCR-26, SCR-57 | validé | à parcourir |
-| 5. Achat du pack | SCR-22 → SCR-04 → SCR-05 → SCR-22 | validé | à parcourir |
+| 5. Achat du pack | SCR-22 (sans pack) → SCR-04 → SCR-05 → SCR-22 (pack activé) | validé | à parcourir |
 | 6. Mot de passe oublié, par lien profond | SCR-14 → SCR-11 | planche validée | à parcourir |
