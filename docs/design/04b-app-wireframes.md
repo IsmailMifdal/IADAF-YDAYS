@@ -66,6 +66,7 @@ Total : 47 planches, 25 écrans.
 |---|---|---|
 | SCR-01 | Aucun lien vers les pages légales | Lien « Pages légales » en bas de l'écran |
 | SCR-23 À corriger | « Contester ce contrôle » absent | Action présente, comme sur le site |
+| SCR-22 après un dépôt | État non dessiné : la pièce déposée reste « à déposer » dans le prototype | Pièce déposée avec son verdict, une pièce manquante en moins |
 | SCR-57 Assistant | Conversation précédente lisible hors ligne | Aucune conversation gardée sur le téléphone |
 
 Le prototype cliquable de ces planches est dans [prototype/](prototype/README.md#6-application-mobile) (ISM-217).

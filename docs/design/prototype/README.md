@@ -72,6 +72,7 @@ Prototype des 47 planches de l'application ([04b](../04b-app-wireframes.md), ISM
 
 | Support | Lien |
 |---|---|
+| Vidéos | [app/videos/](app/videos/) : parcours 1 (87 s) et parcours 2 (65 s) |
 | Figma, page « 60 Prototype » | [prototype, parcours 1](https://www.figma.com/proto/5IKxh0DfIGjinElYLK3TRp?node-id=9-52&starting-point-node-id=9%3A52&page-id=9%3A51) (fichier réservé à l'équipe) |
 | Page web | même serveur qu'au § 1, puis `http://127.0.0.1:8765/?p=app` ; un écran précis : `?p=app&s=U22pack` |
 
@@ -96,6 +97,12 @@ Prototype des 47 planches de l'application ([04b](../04b-app-wireframes.md), ISM
 | Paiement non effectué (P05ko) | la zone sombre de P05store |
 | Hors ligne (O57), aucun rappel (N55e) | « Bonjour » sur U21 ; le titre de N55 |
 
-Un seul écran SCR-23 sert à tous les parcours : après un dépôt, le dossier affiché est toujours celui d'un usager avec un pack.
+Un seul écran SCR-23 sert à tous les parcours : après un dépôt, le dossier affiché est toujours celui d'un usager avec un pack, et la pièce déposée y reste « à déposer » (planche « après dépôt » non dessinée).
+
+**Vidéos** : téléphone entier à gauche, explication et zoom à droite. Elles sont calculées image par image, et non filmées dans la page web, à partir de :
+
+- [app/walkthrough.json](app/walkthrough.json) : étapes, textes et zone agrandie (`zoom` : x, y, largeur, hauteur dans la planche) ;
+- [app/hotspots.json](app/hotspots.json) : position des clics ; chaque clic mène à l'écran de l'étape suivante, comme dans le prototype ;
+- des exports Figma des planches à l'échelle 4, non versionnés, pour garder un texte net.
 
 Vérifié le 2026-12-22 : les 130 liens mènent au bon écran dans la page web, et les 220 du site aussi.

@@ -3,7 +3,7 @@
   "kicker": "IADAF · prototype de l'application mobile (basse fidélité)",
   "base_url": "http://127.0.0.1:8765/",
   "step_label": "étape {n} sur {total}",
-  "title_foot": "Parcours enregistré dans le prototype · {steps} étapes",
+  "title_foot": "Parcours du prototype · {steps} étapes",
   "end_card": {
     "title": "Prototype basse fidélité",
     "text": "Wireframes de l'application mobile IADAF : écrans, libellés et prix provisoires. Maquettes haute fidélité après la soutenance.",
@@ -20,86 +20,82 @@
         {
           "title": "Langue",
           "tip": "Au premier lancement, l'usager choisit sa langue.",
-          "sel": "#h-9-70",
-          "after": 1200
+          "sel": "#h-9-70"
         },
         {
           "title": "Bienvenue",
           "tip": "Il cherche sa démarche sans créer de compte.",
-          "sel": "#h-9-106",
-          "after": 1200
+          "sel": "#h-9-106"
         },
         {
           "title": "Accueil",
           "tip": "Le titre de séjour est dans les démarches fréquentes.",
           "sel": "#h-9-126",
-          "after": 1200
+          "zoom": [10, 366, 370, 76]
         },
         {
           "title": "Fiche démarche",
           "tip": "Il voit les 7 étapes et les pièces à prévoir, puis il commence.",
           "sel": "#h-9-199",
-          "after": 1200
+          "zoom": [10, 214, 370, 280]
         },
         {
           "title": "Questionnaire",
           "tip": "Une question par écran, pour ne demander que les pièces utiles.",
           "sel": "#h-9-224",
-          "after": 1200
+          "zoom": [10, 124, 370, 282]
         },
         {
           "title": "Liste des pièces",
           "tip": "Sa liste compte 6 pièces ; il veut la garder.",
           "sel": "#h-9-241",
-          "after": 1200
+          "zoom": [10, 112, 370, 182]
         },
         {
           "title": "Inscription",
           "tip": "Il crée son compte pour retrouver son dossier.",
-          "sel": "#h-9-267",
-          "after": 1200
+          "sel": "#h-9-267"
         },
         {
           "title": "Boîte e-mail",
           "tip": "Un lien de confirmation l'attend dans ses e-mails.",
           "sel": "#h-9-287",
-          "after": 1200
+          "zoom": [10, 112, 370, 108]
         },
         {
           "title": "Lien ouvert dans l'application",
           "tip": "Le lien ouvre l'application, sans passer par le site.",
           "sel": "#h-9-305",
-          "after": 1200
+          "zoom": [10, 112, 370, 88]
         },
         {
           "title": "Adresse confirmée",
           "tip": "Son adresse est confirmée : il se connecte.",
-          "sel": "#h-9-323",
-          "after": 1200
+          "sel": "#h-9-323"
         },
         {
           "title": "Connexion",
           "tip": "Ses réponses sont restées sur le téléphone.",
-          "sel": "#h-9-344",
-          "after": 1200
+          "sel": "#h-9-344"
         },
         {
           "title": "Biométrie",
           "tip": "La prochaine fois, son empreinte ou son visage suffira.",
           "sel": "#h-9-387",
-          "after": 1200
+          "zoom": [10, 166, 370, 152]
         },
         {
           "title": "Rappels",
           "tip": "Il accepte les rappels ; l'écran verrouillé ne montre ni démarche ni date.",
           "sel": "#h-18-84",
-          "after": 1200
+          "zoom": [10, 166, 370, 206]
         },
         {
           "title": "Dossier créé",
           "tip": "Son dossier est prêt : première pièce à déposer, le justificatif de domicile.",
           "sel": "#h-20-28",
-          "act": "show"
+          "act": "show",
+          "zoom": [10, 290, 370, 148]
         }
       ]
     },
@@ -114,67 +110,59 @@
           "title": "Rappel",
           "tip": "Une échéance approche ; le message reste discret.",
           "sel": "#h-18-9",
-          "after": 1200
+          "zoom": [10, 194, 370, 112]
         },
         {
           "title": "Déverrouiller",
           "tip": "Son empreinte ou son visage ouvre l'application.",
-          "sel": "#h-9-444",
-          "after": 1200
+          "sel": "#h-9-444"
         },
         {
           "title": "Dossier",
           "tip": "Le justificatif de domicile manque : il le dépose.",
           "sel": "#h-20-138",
-          "after": 1200
+          "zoom": [10, 290, 370, 148]
         },
         {
           "title": "Déposer",
           "tip": "Il choisit de photographier le document.",
           "sel": "#h-9-535",
-          "after": 1200
+          "zoom": [10, 380, 370, 216]
         },
         {
           "title": "Autorisation",
           "tip": "L'application explique pourquoi elle demande l'appareil photo.",
           "sel": "#h-9-580",
-          "after": 1200
+          "zoom": [10, 222, 370, 138]
         },
         {
           "title": "Prendre la photo",
           "tip": "Il place la page dans le cadre et déclenche.",
-          "sel": "#h-9-623",
-          "after": 1200
+          "sel": "#h-9-623"
         },
         {
           "title": "Recadrer",
           "tip": "Il vérifie que les bords de la page sont bons.",
-          "sel": "#h-9-638",
-          "after": 1200
+          "sel": "#h-9-638"
         },
         {
           "title": "Vérifier les pages",
           "tip": "Les deux pages forment un seul fichier PDF.",
           "sel": "#h-9-682",
-          "after": 1200
+          "zoom": [10, 376, 370, 128]
         },
         {
           "title": "Envoyer",
           "tip": "Le document est prêt : il l'envoie.",
           "sel": "#h-9-702",
-          "after": 1200
+          "zoom": [10, 484, 370, 130]
         },
         {
           "title": "Résultat",
           "tip": "L'IA montre ce qu'elle a lu ; la pièce est recevable.",
           "sel": "#h-18-106",
-          "act": "show"
-        },
-        {
-          "title": "Retour au dossier",
-          "tip": "Il revient à son dossier.",
-          "sel": "#h-18-127",
-          "after": 1800
+          "act": "show",
+          "zoom": [10, 204, 370, 256]
         }
       ]
     }
