@@ -2,6 +2,8 @@
 
 Ce dossier regroupe l'étude et la conception du front IADAF (epic PIL-26). Les dessins sont dans l'équipe Figma « IADAF », les décisions dans ce dépôt.
 
+Pour la soutenance du 2027-01-14, commencer par [`05-defence-file.md`](05-defence-file.md).
+
 ## Objectif
 
 - Documenter les deux versions existantes du front (rétro-ingénierie).
@@ -48,7 +50,7 @@ Pour modifier un fichier, chaque membre doit faire vérifier son statut étudian
 | ISM-169 | Découverte (audit, benchmark, questionnaire) | `01-discovery.md` | 2026-12-31 |
 | ISM-170 | Définition (personas, MoSCoW, mesures de succès) | `02-definition.md` | 2027-01-03 |
 | ISM-171 | Architecture de l'information et wireframes | `03-information-architecture.md`, `04-wireframes.md` | 2027-01-10 |
-| ISM-172 | Dossier de soutenance | mise à jour de ce fichier, exports | 2027-01-13 |
+| ISM-172 | Dossier de soutenance | [`05-defence-file.md`](05-defence-file.md), `exports/` | 2027-01-13 |
 
 Après la soutenance : direction artistique, design system (ISM-56), maquettes web (ISM-58) et mobile (ISM-57), prototype, tests, passage aux développeurs, contrôle qualité design, mesure.
 

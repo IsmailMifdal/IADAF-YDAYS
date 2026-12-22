@@ -14,9 +14,9 @@ What the jury expects for the January defence (brief « Document Livrable Janvie
 | 1 | Roles | Clear split of responsibilities in the team | `docs/equipe/ORGANISATION.md` | to be decided |
 | 2 | Project framing | Last year's framing, taken up and updated | `README.md`, `docs/equipe/ORGANISATION.md` | to be decided |
 | 3 | Internal tools | List and use of the team tools (Linear, GitHub, Figma, Drive…) | to be written | to be decided |
-| 4 | Questionnaire and answers | Study that checks the need, mainly local AI use and CMS use | design study, step 1 (ISM-169) | Benoît |
+| 4 | Questionnaire and answers | Study that checks the need, mainly local AI use and CMS use | Marketing pole (ISM-175); hypotheses to check in design study step 1 (ISM-169) | Benoît |
 | 5 | Priority features | Features of the year, ranked with MoSCoW | design study, step 2 (ISM-170) | Benoît |
-| 6 | Functional spec | Short description of the expected features (not 50 pages) | to be written | to be decided |
+| 6 | Functional spec | Short description of the expected features (not 50 pages) | design study steps 3–4 (ISM-171): use cases, screens, flows, wireframes | Benoît |
 | 7 | RACI matrices | One detailed RACI per pole, plus a general RACI of both poles by main theme | to be written | to be decided |
 | 8 | Kanban board | 4 columns: À faire / En cours / Tests / Terminé | Linear, view « Kanban soutenance » (PIL-41) | Benoît |
 | 9 | Risk matrix | Risks identified, rated, with a mitigation plan | to be written | to be decided |
@@ -27,10 +27,11 @@ The Linear tasks for deliverables 1, 2, 3, 7, 9 and 10 (PIL-42, PIL-44 to PIL-48
 
 ## Link with the design study (epic PIL-26)
 
-- **Questionnaire (4)**: discovery step 1 (ISM-169) prepares it and uses its answers.
+- **Questionnaire (4)**: ISM-175 (Marketing pole) runs it and analyses the answers; discovery step 1 (ISM-169) gives the hypotheses it must check.
 - **MoSCoW (5)**: it comes from definition step 2 (ISM-170).
 - **Gantt (11) and Kanban (8)**: they include tasks ISM-166 to ISM-172 and their due dates.
-- **Final file**: ISM-172 links the design-study deliverables (4, 5) to their sources by 2027-01-13.
+- **Functional spec (6)**: use cases, screens and flows come from step 3, screen states from the wireframes (step 4); both in ISM-171.
+- **Final file**: ISM-172 links the design-study deliverables (4, 5, 6, 8, 11) to their sources in `docs/design/05-defence-file.md` by 2027-01-13.
 
 ## Rules
 
