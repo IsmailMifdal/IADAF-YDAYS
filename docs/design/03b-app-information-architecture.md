@@ -87,6 +87,7 @@ flowchart LR
   S11 -->|1re connexion| S56
   S11 -->|usager| S21
   S56 -->|1er dossier enregistré| S53N
+  S56 -->|liste à enregistrer, dossier suivant| S22
   S56 -->|déverrouillé| S21
   S11 -.->|accompagnant, administrateur| S59[SCR-59 Utilisez le site]
   S59 -->|Se déconnecter| S52
