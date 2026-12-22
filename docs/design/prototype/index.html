@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IADAF — prototype des wireframes</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Fond neutre : seules les planches grises du wireframe doivent attirer l'œil. */
+  body { margin: 0; background: #e5e7eb; font-family: system-ui, sans-serif; }
+  .screen { display: none; position: relative; margin: 24px auto 120px; box-shadow: 0 8px 32px rgb(0 0 0 / .18); background: #fff; }
+  .screen.active { display: block; }
+  .screen img { display: block; }
+  /* Zones cliquables invisibles, posées sur les boutons dessinés dans la planche. */
+  .hs { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; }
+  .hs:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  #error { max-width: 640px; margin: 80px auto; color: #991b1b; }
+</style>
+</head>
+<body>
+<p id="error" hidden></p>
+<script>
+// Prototype généré à l'exécution depuis links.json (écrans) et hotspots.json (zones lues dans Figma, page « 60 Prototype »).
+// Lien direct vers un écran : ?s=<alias>, par exemple ?s=U21 ; sans paramètre, l'accueil P01.
+(async () => {
+  const [links, hotspots] = await Promise.all(
+    ["links.json", "hotspots.json"].map((f) => fetch(f).then((r) => r.json())),
+  );
+  const aliasOf = Object.fromEntries(Object.entries(links.frames).map(([alias, id]) => [id, alias]));
+  const screens = {};
+  let timer = null;
+
+  // Une section par écran : l'image exportée de Figma, puis ses zones cliquables.
+  for (const [alias, id] of Object.entries(links.frames)) {
+    const s = document.createElement("section");
+    s.className = "screen";
+    s.id = alias;
+    const img = new Image();
+    img.src = "screens/" + id.replace(":", "-") + ".png";
+    img.alt = alias;
+    img.onload = () => { s.style.width = img.naturalWidth + "px"; };
+    img.onerror = () => fail(new Error("image manquante " + img.src));
+    s.append(img);
+    document.body.append(s);
+    screens[alias] = s;
+  }
+
+  // Une zone par lien ; un délai (écran « envoi en cours », « chargement ») passe tout seul à l'écran suivant.
+  const timeouts = {};
+  for (const [frame, node, x, y, w, h, dest, ms] of hotspots) {
+    const from = aliasOf[frame], to = aliasOf[dest];
+    if (!from || !to) continue;
+    if (ms) { timeouts[from] = [ms, to]; continue; }
+    const b = document.createElement("button");
+    b.className = "hs";
+    b.id = "h-" + node.replace(":", "-");
+    b.dataset.to = to;
+    b.setAttribute("aria-label", "Aller à " + to);
+    Object.assign(b.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+    b.addEventListener("click", () => show(to));
+    screens[from].append(b);
+  }
+
+  // Chaque clic entre dans l'historique : le bouton Retour du navigateur revient à l'écran précédent.
+  // Un passage automatique remplace l'entrée, sinon Retour retomberait sur l'écran à délai et repartirait en avant.
+  function show(alias, mode = "push") {
+    clearTimeout(timer);
+    for (const s of Object.values(screens)) s.classList.toggle("active", s.id === alias);
+    window.scrollTo(0, 0);
+    if (mode === "push") history.pushState(null, "", "?s=" + alias);
+    if (mode === "replace") history.replaceState(null, "", "?s=" + alias);
+    const t = timeouts[alias];
+    if (t) timer = setTimeout(() => show(t[1], "replace"), t[0]);
+  }
+
+  // Alias inconnu (ou hérité, comme « constructor ») : retour à l'accueil.
+  const current = () => {
+    const s = new URLSearchParams(location.search).get("s");
+    return Object.hasOwn(screens, s) ? s : "P01";
+  };
+  addEventListener("popstate", () => show(current(), "none"));
+  show(current(), "none");
+})().catch((e) => fail(e, " Servez le dossier en HTTP (python3 -m http.server)."));
+
+function fail(e, hint = "") {
+  const p = document.getElementById("error");
+  p.hidden = false;
+  p.textContent = "Prototype non chargé : " + e.message + "." + hint;
+}
+</script>
+</body>
+</html>

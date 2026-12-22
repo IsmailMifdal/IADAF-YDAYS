@@ -7,12 +7,12 @@ Point d'entrée de l'étude design du front IADAF pour la soutenance du 2027-01-
 - **Problème** : une personne non francophone doit mener une démarche administrative française sans savoir quels documents fournir, dans quel ordre, ni où elle en est ([02 § 1](02-definition.md#1-problème)).
 - **Point de départ** : deux fronts existants, sans étude design. La v1 (`d95adba`) est un prototype statique de 10 pages ; la v2 (`c0c70d8`) compte 19 pages, a ses règles dans `DESIGN.md` et obtient 23/45 à l'audit.
 - **Démarche** : rétro-ingénierie des deux versions, découverte, définition, architecture de l'information, wireframes. Chaque choix entre plusieurs options passe par une matrice de décision multicritère.
-- **Résultat** : 13 user stories priorisées (MoSCoW), 6 mesures de succès, 26 écrans `SCR-nn`, 5 parcours principaux, 75 planches de wireframes, dont 8 en anglais, espagnol et arabe (de droite à gauche) sur les 3 écrans du parcours principal.
+- **Résultat** : 13 user stories priorisées (MoSCoW), 6 mesures de succès, 26 écrans `SCR-nn`, 5 parcours principaux, 75 planches de wireframes, dont 8 en anglais, espagnol et arabe (de droite à gauche) sur les 3 écrans du parcours principal ; un prototype cliquable de ces planches et 6 vidéos des parcours ([prototype/](prototype/README.md)).
 - **Suite** : direction artistique, design system, maquettes web et mobile, tests utilisateurs en mars 2027 (§ 6).
 
 ## 2. Étapes et livrables
 
-Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, puis celle-ci).
+Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, #272, puis #278 pour le prototype).
 
 | Étape | Tâche | Document | Figma (équipe « IADAF ») | PR |
 |---|---|---|---|---|
@@ -24,6 +24,7 @@ Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand 
 | Architecture de l'information | ISM-171 | [`03-information-architecture.md`](03-information-architecture.md) | — (diagrammes Mermaid dans le document) | #270 |
 | Wireframes basse fidélité | ISM-171 | [`04-wireframes.md`](04-wireframes.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) | #271 |
 | Dossier de soutenance | ISM-172 | ce fichier | [IADAF — Readme](https://www.figma.com/design/GSrh9NduHp7PrcojEK99hL), page « Index » | cette PR |
+| Prototype cliquable des wireframes, vidéos des parcours | ISM-213 | [`prototype/README.md`](prototype/README.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » | #278 |
 
 Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes après la soutenance.
 
@@ -67,6 +68,7 @@ Captures des planches Figma, sans donnée réelle.
 | [`exports/v2-plan-du-site.png`](exports/v2-plan-du-site.png) | Plan du site de la v2 | [v2 as built, 00 Sitemap](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=19-2) |
 | [`exports/v2-parcours.png`](exports/v2-parcours.png) | Parcours par profil de la v2 | [v2 as built, 01 Flows](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=92-2) |
 | [`wireframes/`](wireframes/) | 29 images : une par écran (26) et 3 de variantes de langue | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) |
+| [`prototype/videos/`](prototype/videos/) | 6 vidéos des parcours, de 41 à 85 s, filmées dans le prototype cliquable | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » |
 
 Le plan des écrans et les parcours de la version suivante sont des diagrammes Mermaid, lisibles directement dans [03 § 4](03-information-architecture.md#4-plan-des-écrans) et [03 § 6](03-information-architecture.md#6-parcours-principaux).
 
@@ -75,6 +77,6 @@ Le plan des écrans et les parcours de la version suivante sont des diagrammes M
 | Étape | Tâche |
 |---|---|
 | Direction artistique | à créer sous PIL-26 |
-| Design system | ISM-56 |
+| Design system, dont la bibliothèque de composants (après la direction artistique) | ISM-56 |
 | Maquettes haute fidélité web, puis mobile | ISM-58, ISM-57 |
-| Prototype, tests utilisateurs (M1, M2), passage aux développeurs, contrôle qualité design, mesure (M3 à M6) | à créer sous PIL-26 |
+| Prototype haute fidélité (reprend les liens et les vidéos d'ISM-213), tests utilisateurs (M1, M2), passage aux développeurs, contrôle qualité design, mesure (M3 à M6) | à créer sous PIL-26 |
