@@ -165,6 +165,92 @@
           "zoom": [10, 204, 370, 256]
         }
       ]
+    },
+    {
+      "id": "usager-connecte",
+      "query": "?p=app&s=U21",
+      "output": "iadaf-app-parcours-4-usager-connecte",
+      "profile": "Application · usager avec un pack",
+      "goal": "Suivre ses dossiers, ses rappels et ses documents",
+      "steps": [
+        {
+          "title": "Mon dossier",
+          "tip": "L'accueil montre la prochaine chose à faire. Un rappel l'attend.",
+          "sel": "#h-9-738",
+          "zoom": [10, 110, 370, 256]
+        },
+        {
+          "title": "Rappels",
+          "tip": "Il voit ses échéances et la photo à corriger.",
+          "sel": "#h-9-776",
+          "zoom": [10, 116, 370, 256]
+        },
+        {
+          "title": "Retour au dossier",
+          "tip": "La barre du bas mène aux autres espaces : il ouvre ses documents.",
+          "sel": "#h-9-762",
+          "zoom": [4, 752, 382, 64]
+        },
+        {
+          "title": "Mes documents",
+          "tip": "Chaque pièce affiche son état. Il a une question : il ouvre l'assistant.",
+          "sel": "#h-9-851",
+          "zoom": [10, 116, 370, 244]
+        },
+        {
+          "title": "Assistant",
+          "tip": "La réponse cite la règle utilisée et peut être écoutée.",
+          "sel": "#h-9-891",
+          "zoom": [10, 110, 370, 268]
+        },
+        {
+          "title": "Compte",
+          "tip": "Langue, rappels, notifications et déverrouillage se règlent ici.",
+          "sel": "#h-18-168",
+          "act": "show",
+          "zoom": [10, 116, 370, 376]
+        }
+      ]
+    },
+    {
+      "id": "achat-pack",
+      "query": "?p=app&s=U22",
+      "output": "iadaf-app-parcours-5-achat-du-pack",
+      "profile": "Application · usager sans pack",
+      "goal": "Acheter le pack pour faire vérifier ses pièces",
+      "steps": [
+        {
+          "title": "Dossier sans pack",
+          "tip": "Ses pièces sont déposées, mais l'IA ne les vérifie pas.",
+          "sel": "#h-20-95",
+          "zoom": [10, 537, 370, 138]
+        },
+        {
+          "title": "Le pack",
+          "tip": "Il voit ce que le pack ajoute et ce qui reste gratuit.",
+          "sel": "#h-18-243",
+          "zoom": [10, 216, 370, 206]
+        },
+        {
+          "title": "Paiement",
+          "tip": "L'App Store ou Google Play encaisse : IADAF ne voit jamais la carte bancaire.",
+          "sel": "#h-18-267",
+          "zoom": [10, 498, 370, 176]
+        },
+        {
+          "title": "Pack activé",
+          "tip": "Les pièces déjà déposées vont être vérifiées.",
+          "sel": "#h-18-286",
+          "zoom": [10, 108, 370, 208]
+        },
+        {
+          "title": "Dossier avec pack",
+          "tip": "Les pièces déposées affichent maintenant le résultat de l'IA.",
+          "sel": "#h-20-138",
+          "act": "show",
+          "zoom": [10, 290, 370, 148]
+        }
+      ]
     }
   ]
 }
