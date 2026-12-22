@@ -43,7 +43,7 @@ Chaque état dessiné est atteignable. Ceux qu'un vrai usager ne déclenche pas 
 
 « Envoi en cours » passe seul à « conforme » après 2,5 s ; « Chargement » passe seul à U21 après 1,5 s.
 
-Les cases, les champs et les choix ne réagissent pas : sur P05, « Payer » marche sans cocher les deux cases, alors que la planche le prévoit inactif jusque-là.
+Les cases à cocher et les choix ne réagissent pas ; les champs ne servent qu'à ouvrir les états du tableau ci-dessus. Sur P05, « Payer » marche sans cocher les deux cases, alors que la planche le prévoit inactif jusque-là.
 
 ## 4. Fichiers
 

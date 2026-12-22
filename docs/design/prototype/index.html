@@ -61,14 +61,16 @@
     screens[from].append(b);
   }
 
-  // Chaque écran entre dans l'historique : le bouton Retour du navigateur revient à l'écran précédent.
-  function show(alias, push = true) {
+  // Chaque clic entre dans l'historique : le bouton Retour du navigateur revient à l'écran précédent.
+  // Un passage automatique remplace l'entrée, sinon Retour retomberait sur l'écran à délai et repartirait en avant.
+  function show(alias, mode = "push") {
     clearTimeout(timer);
     for (const s of Object.values(screens)) s.classList.toggle("active", s.id === alias);
     window.scrollTo(0, 0);
-    if (push) history.pushState(null, "", "?s=" + alias);
+    if (mode === "push") history.pushState(null, "", "?s=" + alias);
+    if (mode === "replace") history.replaceState(null, "", "?s=" + alias);
     const t = timeouts[alias];
-    if (t) timer = setTimeout(() => show(t[1]), t[0]);
+    if (t) timer = setTimeout(() => show(t[1], "replace"), t[0]);
   }
 
   // Alias inconnu (ou hérité, comme « constructor ») : retour à l'accueil.
@@ -76,14 +78,14 @@
     const s = new URLSearchParams(location.search).get("s");
     return Object.hasOwn(screens, s) ? s : "P01";
   };
-  addEventListener("popstate", () => show(current(), false));
-  show(current(), false);
-})().catch(fail);
+  addEventListener("popstate", () => show(current(), "none"));
+  show(current(), "none");
+})().catch((e) => fail(e, " Servez le dossier en HTTP (python3 -m http.server)."));
 
-function fail(e) {
+function fail(e, hint = "") {
   const p = document.getElementById("error");
   p.hidden = false;
-  p.textContent = "Prototype non chargé : " + e.message + ". Servez le dossier en HTTP (python3 -m http.server).";
+  p.textContent = "Prototype non chargé : " + e.message + "." + hint;
 }
 </script>
 </body>
