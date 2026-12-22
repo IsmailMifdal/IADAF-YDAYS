@@ -7,7 +7,7 @@ Point d'entrée de l'étude design du front IADAF pour la soutenance du 2027-01-
 - **Problème** : une personne non francophone doit mener une démarche administrative française sans savoir quels documents fournir, dans quel ordre, ni où elle en est ([02 § 1](02-definition.md#1-problème)).
 - **Point de départ** : deux fronts existants, sans étude design. La v1 (`d95adba`) est un prototype statique de 10 pages ; la v2 (`c0c70d8`) compte 19 pages, a ses règles dans `DESIGN.md` et obtient 23/45 à l'audit.
 - **Démarche** : rétro-ingénierie des deux versions, découverte, définition, architecture de l'information, wireframes. Chaque choix entre plusieurs options passe par une matrice de décision multicritère.
-- **Résultat** : 13 user stories priorisées (MoSCoW), 6 mesures de succès, 26 écrans `SCR-nn`, 5 parcours principaux, 75 planches de wireframes, dont 8 en anglais, espagnol et arabe (de droite à gauche) sur les 3 écrans du parcours principal ; un prototype cliquable de ces planches et 6 vidéos des parcours ([prototype/](prototype/README.md)) ; 45 planches pour l'application mobile ([04b](04b-app-wireframes.md)).
+- **Résultat** : 13 user stories priorisées (MoSCoW), 6 mesures de succès, 26 écrans `SCR-nn`, 5 parcours principaux, 75 planches de wireframes, dont 8 en anglais, espagnol et arabe (de droite à gauche) sur les 3 écrans du parcours principal ; un prototype cliquable de ces planches et 6 vidéos des parcours ([prototype/](prototype/README.md)) ; 47 planches et un prototype cliquable pour l'application mobile ([04b](04b-app-wireframes.md)).
 - **Suite** : direction artistique, design system, maquettes web et mobile, tests utilisateurs en mars 2027 (§ 6).
 
 ## 2. Étapes et livrables
@@ -26,7 +26,8 @@ Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand 
 | Dossier de soutenance | ISM-172 | ce fichier | [IADAF — Readme](https://www.figma.com/design/GSrh9NduHp7PrcojEK99hL), page « Index » | cette PR |
 | Prototype cliquable des wireframes, vidéos des parcours | ISM-213 | [`prototype/README.md`](prototype/README.md) | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » | #278 |
 | Architecture de l'application mobile | ISM-214 | [`03b-app-information-architecture.md`](03b-app-information-architecture.md) | — (diagrammes Mermaid dans le document) | #282 |
-| Wireframes de l'application mobile | ISM-216 | [`04b-app-wireframes.md`](04b-app-wireframes.md) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » | PR empilée sur #282 |
+| Wireframes de l'application mobile | ISM-216 | [`04b-app-wireframes.md`](04b-app-wireframes.md) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » | #283 |
+| Prototype cliquable de l'application mobile, vidéos des parcours | ISM-217 | [`prototype/README.md` § 6](prototype/README.md#6-application-mobile) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 60 Prototype » | PR suivante |
 
 Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes haute fidélité après la soutenance ; Mobile contient déjà les wireframes de l'application.
 
@@ -70,7 +71,7 @@ Captures des planches Figma, sans donnée réelle.
 | [`exports/v2-plan-du-site.png`](exports/v2-plan-du-site.png) | Plan du site de la v2 | [v2 as built, 00 Sitemap](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=19-2) |
 | [`exports/v2-parcours.png`](exports/v2-parcours.png) | Parcours par profil de la v2 | [v2 as built, 01 Flows](https://www.figma.com/design/XVeFzEbsIc0Z45qMWVAxvH?node-id=92-2) |
 | [`wireframes/`](wireframes/) | 29 images : une par écran (26) et 3 de variantes de langue | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko) |
-| [`wireframes/app/`](wireframes/app/) | 18 images : 45 planches de l'application mobile | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » |
+| [`wireframes/app/`](wireframes/app/) | 18 images : 47 planches de l'application mobile | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » |
 | [`prototype/videos/`](prototype/videos/) | 6 vidéos des parcours, de 41 à 85 s, filmées dans le prototype cliquable | [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), page « 60 Prototype » |
 
 Le plan des écrans et les parcours de la version suivante sont des diagrammes Mermaid, lisibles directement dans [03 § 4](03-information-architecture.md#4-plan-des-écrans) et [03 § 6](03-information-architecture.md#6-parcours-principaux).

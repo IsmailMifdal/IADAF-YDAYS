@@ -65,3 +65,37 @@ Les cases à cocher et les choix ne réagissent pas ; les champs ne servent qu'�
 Le câblage, la relecture des zones et l'enregistrement des vidéos passent par l'outillage personnel de Benoît, non versionné ; les JSON suffisent à les refaire avec un autre outil. Vérifié le 2026-12-22 : 220 liens et 2 délais identiques dans Figma, `links.json` et `hotspots.json`, chaque lien mène au bon écran dans la page web.
 
 En haute fidélité (ISM-58, ISM-57), on garde les alias et `walkthrough.json` ; seuls les écrans, les nœuds et les zones changent.
+
+## 6. Application mobile
+
+Prototype des 47 planches de l'application ([04b](../04b-app-wireframes.md), ISM-217). Même page web et même format de fichiers que le site ; tout est dans [app/](app/).
+
+| Support | Lien |
+|---|---|
+| Figma, page « 60 Prototype » | [prototype, parcours 1](https://www.figma.com/proto/5IKxh0DfIGjinElYLK3TRp?node-id=9-52&starting-point-node-id=9%3A52&page-id=9%3A51) (fichier réservé à l'équipe) |
+| Page web | même serveur qu'au § 1, puis `http://127.0.0.1:8765/?p=app` ; un écran précis : `?p=app&s=U22pack` |
+
+| Point de départ | Parcours |
+|---|---|
+| L51 | 1. Premier lancement et liste des pièces |
+| N55lock | 2. Rappel et photo d'une pièce (usager avec un pack) |
+| M58, M58o | 3 et 7. Mise à jour obligatoire, facultative |
+| U21 | 4. Usager connecté |
+| U22 | 5. Achat du pack |
+| A14 | 6. Mot de passe oublié, par lien profond |
+
+États ouverts par un clic sur un élément de la planche précédente :
+
+| Pour voir | Cliquer sur |
+|---|---|
+| Langue en arabe (L51ar) | « العربية » sur L51 |
+| Compte accompagnant (R59) | le titre de A11 |
+| Biométrie en échec (B56ko) | le titre de B56 |
+| Appareil photo refusé (C53no), photo floue (C54blur) | le titre de C53 ; la consigne sous l'image de C54crop |
+| Pièce à corriger (U23ko) | le badge « RECEVABLE » de U23ok |
+| Paiement non effectué (P05ko) | la zone sombre de P05store |
+| Hors ligne (O57), aucun rappel (N55e) | « Bonjour » sur U21 ; le titre de N55 |
+
+Un seul écran SCR-23 sert à tous les parcours : après un dépôt, le dossier affiché est toujours celui d'un usager avec un pack.
+
+Vérifié le 2026-12-22 : les 130 liens mènent au bon écran dans la page web, et les 220 du site aussi.
