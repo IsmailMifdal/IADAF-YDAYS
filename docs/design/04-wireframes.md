@@ -2,7 +2,7 @@
 
 Wireframes en gris de chaque écran et de ses états clés, à 390 px et sur ordinateur, dans les 4 langues pour les écrans principaux (ISM-171, epic PIL-26).
 
-Entrée : [03-information-architecture.md](03-information-architecture.md) (écrans `SCR-<nn>`, parcours, priorité du contenu). Fichier Figma : [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), dossier `50_work`. Étape suivante : direction artistique (ISM-55).
+Entrée : [03-information-architecture.md](03-information-architecture.md) (écrans `SCR-<nn>`, parcours, priorité du contenu). Fichier Figma : [IADAF — 04 Wireframes](https://www.figma.com/design/8ywDkkqBVp7FgEfeAVC1ko), dossier `50_work`. Étape suivante : direction artistique (tâche à créer sous PIL-26).
 
 ## 1. Règles appliquées
 
