@@ -1,0 +1,73 @@
+# Étude design — étape 4 bis : wireframes de l'application mobile
+
+Wireframes en gris des écrans de l'application mobile et de leurs états clés, à 390 px (ISM-216, epic PIL-26).
+
+Entrée : [03b-app-information-architecture.md](03b-app-information-architecture.md) (périmètre, navigation, parcours). Fichier Figma : [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page `50_work`. Haute fidélité : ISM-57.
+
+## 1. Règles appliquées
+
+Règles du § 1 de [04-wireframes.md](04-wireframes.md) (gris, tailles réelles, contenu fictif, une action principale, notes en pointillé), plus celles de l'application :
+
+- **Cadre natif** : barre d'état 44 px, en-tête 56 px, barre d'onglets 90 px ou indicateur d'accueil 34 px. Une seule planche pour Android et iOS ; les écarts de retour sont au § 4.2 de 03b.
+- **Écrans du système** (fenêtre d'autorisation, feuille de paiement du store) : décrits par une note ou une zone grise, jamais imités.
+- **Une planche seulement si l'application diffère** du site, ou si l'écran est sur un parcours principal.
+
+## 2. Écrans et états
+
+Une image par groupe d'écrans, états côte à côte, de gauche à droite.
+
+### 2.1 Écrans propres à l'application
+
+| Écran | États dessinés | Image |
+|---|---|---|
+| SCR-51 Langue | français, arabe (RTL) | [scr-51-langue.png](wireframes/app/scr-51-langue.png) |
+| SCR-52 Bienvenue | défaut | [scr-52-bienvenue.png](wireframes/app/scr-52-bienvenue.png) |
+| SCR-53 Autorisations | notifications, appareil photo, appareil photo refusé | [scr-53-autorisations.png](wireframes/app/scr-53-autorisations.png) |
+| SCR-54 Photographier | viseur, recadrer, photo floue, vérifier les pages | [scr-54-photographier.png](wireframes/app/scr-54-photographier.png) |
+| SCR-55 Rappels | notification sur l'écran verrouillé, liste, vide | [scr-55-rappels.png](wireframes/app/scr-55-rappels.png) |
+| SCR-56 Biométrie | activation, déverrouillage, échec | [scr-56-biometrie.png](wireframes/app/scr-56-biometrie.png) |
+| SCR-57 Hors ligne | Mon dossier, Assistant | [scr-57-hors-ligne.png](wireframes/app/scr-57-hors-ligne.png) |
+| SCR-58 Mise à jour | obligatoire, facultative | [scr-58-mise-a-jour.png](wireframes/app/scr-58-mise-a-jour.png) |
+| SCR-59 Utilisez le site | compte accompagnant | [scr-59-utilisez-le-site.png](wireframes/app/scr-59-utilisez-le-site.png) |
+
+### 2.2 Écrans repris du site
+
+| Écran | États dessinés | Image |
+|---|---|---|
+| SCR-01, SCR-02, SCR-03 | défaut | [public-scr-01-02-03.png](wireframes/app/public-scr-01-02-03.png) |
+| SCR-04 Pack, SCR-05 Paiement | pack, feuille du store, pack activé, paiement non effectué | [scr-04-05-pack-paiement.png](wireframes/app/scr-04-05-pack-paiement.png) |
+| SCR-06 Questionnaire | question, liste des pièces | [scr-06-questionnaire.png](wireframes/app/scr-06-questionnaire.png) |
+| SCR-11 Connexion, SCR-12 Inscription | connexion, inscription, « Vérifiez votre boîte » | [scr-11-12-connexion-inscription.png](wireframes/app/scr-11-12-connexion-inscription.png) |
+| SCR-15, SCR-14 par lien profond | confirmer, confirmé, nouveau mot de passe | [liens-profonds-scr-14-15.png](wireframes/app/liens-profonds-scr-14-15.png) |
+| SCR-21 Mon dossier | rempli | [scr-21-mon-dossier.png](wireframes/app/scr-21-mon-dossier.png) |
+| SCR-22 Dossier | sans pack | [scr-22-dossier.png](wireframes/app/scr-22-dossier.png) |
+| SCR-23 Déposer | deux choix, photo prête, recevable, à corriger | [scr-23-deposer.png](wireframes/app/scr-23-deposer.png) |
+| SCR-24, SCR-25, SCR-26 | défaut | [usager-scr-24-25-26.png](wireframes/app/usager-scr-24-25-26.png) |
+
+Total : 45 planches, 25 écrans.
+
+## 3. Précisions absentes des planches
+
+- **SCR-01** : pas de pied de page ; les pages légales sont dans SCR-52 et SCR-26.
+- **SCR-26** : chaque réglage s'applique tout de suite, sans bouton « Enregistrer ».
+- **SCR-23** : « La corriger » rend modifiable ce que l'IA a lu, puis relance la vérification.
+
+## 4. Limites
+
+- **Non dessinés** : SCR-07, SCR-13, SCR-91, SCR-92, et les autres états de 04 (vide, chargement, erreur, lien expiré, envoi en cours, pièce contestée). Ils reprennent la planche du site dans le cadre natif.
+- **Langues** : l'arabe sur SCR-51 seulement ; anglais et espagnol non dessinés.
+- **Prix du pack** : noté `— €`, à fixer par Ismail ; règles et commissions des stores à vérifier avant le codage (Q11).
+- **« Comprendre un courrier officiel »** : absent, tâche ISM-215.
+- **Défaut connu, SCR-22** : une pièce est « À CORRIGER » alors que le pack n'est pas acheté, donc sans pré-vérification. À corriger après la première phase de tests.
+
+## 5. Validation
+
+Premier jet validé par Benoît le 2026-12-22, sur images. Les corrections suivent la première phase de tests et de contrôle qualité. L'étape se ferme quand chaque parcours se fait sans aide.
+
+| Parcours | Planches | Premier jet | Parcours sans aide |
+|---|---|---|---|
+| 1. Premier lancement et liste des pièces | SCR-51 → SCR-52 → SCR-01 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-56 → SCR-21 | validé | à parcourir |
+| 2. Rappel et photo d'une pièce | SCR-55 → SCR-56 → SCR-22 → SCR-23 → SCR-53 → SCR-54 → SCR-23 | validé | à parcourir |
+| 3. Mise à jour et rôle non pris en charge | SCR-58 ; SCR-11 → SCR-59 | validé | à parcourir |
+| 4. Usager connecté | SCR-21, SCR-24, SCR-25, SCR-26, SCR-57 | validé | à parcourir |
+| 5. Achat du pack | SCR-22 → SCR-04 → SCR-05 → SCR-22 | validé | à parcourir |
