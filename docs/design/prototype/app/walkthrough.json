@@ -221,7 +221,7 @@
       "steps": [
         {
           "title": "Dossier sans pack",
-          "tip": "Ses pièces sont déposées, mais l'IA ne les vérifie pas.",
+          "tip": "Trois pièces sont déposées, mais l'IA ne les vérifie pas.",
           "sel": "#h-20-95",
           "zoom": [10, 537, 370, 138]
         },
@@ -229,7 +229,7 @@
           "title": "Le pack",
           "tip": "Il voit ce que le pack ajoute et ce qui reste gratuit.",
           "sel": "#h-18-243",
-          "zoom": [10, 216, 370, 206]
+          "zoom": [10, 216, 370, 214]
         },
         {
           "title": "Paiement",
@@ -241,7 +241,7 @@
           "title": "Pack activé",
           "tip": "Les pièces déjà déposées vont être vérifiées.",
           "sel": "#h-18-286",
-          "zoom": [10, 108, 370, 208]
+          "zoom": [10, 108, 370, 216]
         },
         {
           "title": "Dossier avec pack",

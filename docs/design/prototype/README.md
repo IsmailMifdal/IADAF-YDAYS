@@ -72,7 +72,7 @@ Prototype des 47 planches de l'application ([04b](../04b-app-wireframes.md), ISM
 
 | Support | Lien |
 |---|---|
-| Vidéos | [app/videos/](app/videos/) : parcours 1 (87 s), 2 (65 s), 4 (45 s) et 5 (39 s) |
+| Vidéos | [app/videos/](app/videos/) : parcours 1 (87 s), 2 (65 s), 4 (45 s) et 5 (39 s) ; pas de vidéo pour les parcours 3 et 6 |
 | Figma, page « 60 Prototype » | [prototype, parcours 1](https://www.figma.com/proto/5IKxh0DfIGjinElYLK3TRp?node-id=9-52&starting-point-node-id=9%3A52&page-id=9%3A51) (fichier réservé à l'équipe) |
 | Page web | même serveur qu'au § 1, puis `http://127.0.0.1:8765/?p=app` ; un écran précis : `?p=app&s=U22pack` |
 
