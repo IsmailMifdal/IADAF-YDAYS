@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IADAF — prototype des wireframes</title>
+<link rel="icon" href="data:,">
 <style>
   /* Fond neutre : seules les planches grises du wireframe doivent attirer l'œil. */
   body { margin: 0; background: #e5e7eb; font-family: system-ui, sans-serif; }
@@ -38,6 +39,7 @@
     img.src = "screens/" + id.replace(":", "-") + ".png";
     img.alt = alias;
     img.onload = () => { s.style.width = img.naturalWidth + "px"; };
+    img.onerror = () => fail(new Error("image manquante " + img.src));
     s.append(img);
     document.body.append(s);
     screens[alias] = s;
@@ -59,22 +61,30 @@
     screens[from].append(b);
   }
 
-  function show(alias) {
+  // Chaque écran entre dans l'historique : le bouton Retour du navigateur revient à l'écran précédent.
+  function show(alias, push = true) {
     clearTimeout(timer);
     for (const s of Object.values(screens)) s.classList.toggle("active", s.id === alias);
     window.scrollTo(0, 0);
-    history.replaceState(null, "", "?s=" + alias);
+    if (push) history.pushState(null, "", "?s=" + alias);
     const t = timeouts[alias];
     if (t) timer = setTimeout(() => show(t[1]), t[0]);
   }
 
-  const start = new URLSearchParams(location.search).get("s");
-  show(screens[start] ? start : "P01");
-})().catch((e) => {
+  // Alias inconnu (ou hérité, comme « constructor ») : retour à l'accueil.
+  const current = () => {
+    const s = new URLSearchParams(location.search).get("s");
+    return Object.hasOwn(screens, s) ? s : "P01";
+  };
+  addEventListener("popstate", () => show(current(), false));
+  show(current(), false);
+})().catch(fail);
+
+function fail(e) {
   const p = document.getElementById("error");
   p.hidden = false;
   p.textContent = "Prototype non chargé : " + e.message + ". Servez le dossier en HTTP (python3 -m http.server).";
-});
+}
 </script>
 </body>
 </html>

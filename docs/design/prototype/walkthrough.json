@@ -5,8 +5,8 @@
   "step_label": "étape {n} sur {total}",
   "title_foot": "Parcours enregistré dans le prototype · {steps} étapes",
   "end_card": {
-    "title": "Votre avis",
-    "text": "Avant le 7 janvier 2027, répondez dans le groupe Teams IADAF-YDAYS : OK, ou vos remarques avec le parcours et l'étape.",
+    "title": "Prototype basse fidélité",
+    "text": "Wireframes de l'étude design IADAF : écrans, libellés et prix provisoires. Maquettes haute fidélité après la soutenance.",
     "foot": "IADAF · étude design PIL-26 · ISM-213"
   },
   "journeys": [
