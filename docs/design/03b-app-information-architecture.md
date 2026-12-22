@@ -11,6 +11,7 @@ Entrées : [03-information-architecture.md](03-information-architecture.md) (cas
 | Rôles dans l'application | Visiteur et usager seulement ; accompagnant et administrateur restent sur le site | validé par Benoît le 2026-12-22 | annexe B.1 |
 | Achat d'un pack (UC12) | Achat intégré, payé par le store (Apple, Google) : SCR-04 et SCR-05 dans l'application | Q11 tranchée par Benoît le 2026-12-22 ; prix à fixer par Ismail | annexe B.2 |
 | Lecture des pièces par l'IA | A : SCR-23 montre ce que l'IA a lu, la vérification et quoi corriger ; B « Comprendre un courrier officiel » dans sa propre tâche (nouveau cas, UML d'abord) | validé par Benoît le 2026-12-22 | annexe B.4 |
+| Contenu d'une notification | Discret par défaut, détail activable dans SCR-26 | validé par Benoît le 2026-12-22, poids à valider | annexe B.5 |
 | Documents | Fichiers 03b et 04b, à côté de 03 et 04 | validé par Benoît le 2026-12-22 | annexe B.3 |
 | Écrans et navigation | § 3 et § 4 | validé par Benoît le 2026-12-22 | — |
 
@@ -85,7 +86,7 @@ flowchart LR
   S11 -->|pas de compte| S12
   S11 -->|1re connexion| S56
   S11 -->|usager| S21
-  S11 -->|liste à enregistrer| S22
+  S56 -->|liste à enregistrer| S22
   S56 -->|déverrouillé| S21
   S11 -.->|accompagnant, administrateur| S59[SCR-59 Utilisez le site]
   S59 -->|Se déconnecter| S52
@@ -206,13 +207,13 @@ flowchart TD
   C -->|non| L[SCR-56 ou SCR-11] --> D
 ```
 
-Contenu d'une notification : par défaut « Une échéance approche dans IADAF », sans nom de démarche ni date, car l'écran verrouillé est visible par d'autres et une démarche comme « Renouveler un titre de séjour » révèle la situation de la personne. Le détail s'active dans SCR-26 (« Détail des notifications »). Jamais le contenu d'une pièce. Choix de Benoît le 2026-12-22 : annexe B.5.
+Contenu d'une notification : par défaut « Une échéance approche dans IADAF », sans nom de démarche ni date (« Vous avez un nouveau rappel dans IADAF » pour une pièce à corriger), car l'écran verrouillé est visible par d'autres et une démarche comme « Renouveler un titre de séjour » révèle la situation de la personne. Le détail s'active dans SCR-26 (« Détail des notifications »). Jamais le contenu d'une pièce. Choix de Benoît le 2026-12-22 : annexe B.5.
 
 Les notifications ajoutent un traitement : jeton de l'appareil, transmis à Apple ou Google. À inscrire au registre RGPD avant le codage (Q14).
 
 ### 5.4 Hors ligne
 
-- **Copie locale** : la dernière version de SCR-21, de SCR-22 et de la liste de SCR-24 (titres et verdicts, pas les fichiers), chiffrée sur le téléphone, effacée à la déconnexion, à la révocation de la session et à l'effacement du compte. Les conversations de l'assistant n'y sont pas.
+- **Copie locale** : la dernière version de SCR-21, de SCR-22 et de la liste de SCR-24 (titres et verdicts, pas les fichiers), chiffrée sur le téléphone, effacée à la déconnexion, à la révocation de la session et à l'effacement du compte, ainsi qu'après une durée maximale sans connexion (à fixer), car un téléphone hors ligne ne peut pas savoir que sa session est révoquée. Les conversations de l'assistant n'y sont pas.
 - **Sans réseau** : bandeau « Hors ligne, données du <date> » ; lecture possible ; « Déposer », « Envoyer » et l'assistant désactivés avec la raison écrite.
 - **Rien en copie** (premier lancement sans réseau) : SCR-92.
 
@@ -253,7 +254,7 @@ Même règle que le § 7 de 03 : 1 vu en premier, action principale en gras.
 | Q13 | Lecture par l'IA (B.4, option A) : le registre RGPD T7 exclut le nom et note l'OCR désactivé. Avant le codage : registre, AIPD, et DPA avec hébergement UE si l'OCR est chez un fournisseur | Ismail, pôle IA | SCR-23 |
 | Q14 | Notifications : jeton de l'appareil et destinataires (Apple, Google) à inscrire au registre | Ismail | SCR-53, SCR-55 |
 
-Q1 (site ou application, [02 § 8](02-definition.md#8-questions-ouvertes)) et Q10 (contenu du pack, 03 § 9) restent ouvertes et s'appliquent ici : SCR-04, SCR-22, SCR-23. Q2 et Q9 de 03 n'ont plus d'effet sur l'application (rôles hors application).
+Q1 (scène d'usage, dont le choix site ou application, [02 § 8](02-definition.md#8-questions-ouvertes)) et Q10 (contenu du pack, 03 § 9) restent ouvertes : Q1 concerne toute l'application, Q10 concerne SCR-04, SCR-22 et SCR-23. Q2 et Q9 de 03 n'ont plus d'effet sur l'application (rôles hors application).
 
 ## Annexe B. Décisions MCDA (2026-12-22)
 
