@@ -9,14 +9,15 @@ Entrées : [03-information-architecture.md](03-information-architecture.md) (cas
 | Sujet | Décision | Statut | Matrice |
 |---|---|---|---|
 | Rôles dans l'application | Visiteur et usager seulement ; accompagnant et administrateur restent sur le site | validé par Benoît le 2026-12-22 | annexe B.1 |
-| Achat d'un pack (UC12) | Aucun achat dans l'application : statut du pack affiché, achat sur le site, sans lien ni prix | **provisoire**, proposé à Ismail (Q11) | annexe B.2 |
+| Achat d'un pack (UC12) | Achat intégré, payé par le store (Apple, Google) : SCR-04 et SCR-05 dans l'application | Q11 tranchée par Benoît le 2026-12-22 ; prix à fixer par Ismail | annexe B.2 |
+| Lecture des pièces par l'IA | A : SCR-23 montre ce que l'IA a lu, la vérification et quoi corriger ; B « Comprendre un courrier officiel » dans sa propre tâche (nouveau cas, UML d'abord) | validé par Benoît le 2026-12-22 | annexe B.4 |
 | Documents | Fichiers 03b et 04b, à côté de 03 et 04 | validé par Benoît le 2026-12-22 | annexe B.3 |
 | Écrans et navigation | § 3 et § 4 | validé par Benoît le 2026-12-22 | — |
 
 ## 2. Cas d'utilisation servis
 
-- Tous les cas du Visiteur et de l'Usager du § 2 de 03, sauf UC12 (achat, Q11) et UC15 (désinscription, reste sur le site : aucun compte, aucun intérêt à ouvrir l'application).
-- UC13 « Consulter ses achats » reste dans SCR-26 Compte, en lecture.
+- Tous les cas du Visiteur et de l'Usager du § 2 de 03, sauf UC15 (désinscription, reste sur le site : aucun compte, aucun intérêt à ouvrir l'application).
+- UC12 « Acheter un pack » : SCR-04 et SCR-05, paiement par le store. UC13 « Consulter ses achats » : SCR-26 Compte, avec « Restaurer mes achats ».
 - P10, P11, P12 (accompagnant, administrateur) : hors application. Un compte de ces rôles qui se connecte voit SCR-59.
 - Aucun cas nouveau : photographier une pièce, recevoir un rappel, se connecter par biométrie sont des moyens de P4, P13 et UC2, pas des buts.
 
@@ -48,14 +49,16 @@ Préfixe `SCR-5x` réservé aux écrans propres à l'application. Les autres éc
 | SCR-12 Inscription | « Ouvrez le lien sur ce téléphone » au lieu de « revenez dans cet onglet » |
 | SCR-13, SCR-14, SCR-15 | SCR-14 et SCR-15 s'ouvrent par lien profond (§ 4.3) |
 | SCR-21 Mon dossier | Barre d'onglets native ; bandeau hors ligne (SCR-57) |
-| SCR-22 Dossier | Statut du pack sans bouton d'achat (Q11) |
-| SCR-23 Déposer | Deux choix : « Photographier » (SCR-54) et « Choisir un fichier » |
+| SCR-04 Pack | Contenu du pack, ce qui reste gratuit, « Acheter », « Restaurer mes achats » |
+| SCR-05 Paiement | Feuille de paiement du store (écran du système), puis « Pack activé » ou « Paiement non effectué » |
+| SCR-22 Dossier | Statut du pack et « Voir le pack » (SCR-04) |
+| SCR-23 Déposer | Deux choix : « Photographier » (SCR-54) et « Choisir un fichier » ; résultat : « Ce que l'IA a lu », vérification, « La corriger » ; état « À corriger » avec quoi faire |
 | SCR-24, SCR-25 | Barre d'onglets native |
-| SCR-26 Compte | Ajouts : biométrie, notifications ; pages légales ; achats en lecture |
+| SCR-26 Compte | Ajouts : biométrie, notifications ; pages légales ; mes achats et « Restaurer mes achats » |
 | SCR-07 Pages légales | Ouvertes dans une vue web intégrée |
 | SCR-91, SCR-92 | SCR-92 seulement si aucune copie locale (sinon SCR-57) |
 
-SCR-04, SCR-05 (Q11), SCR-08 (désinscription) et SCR-31 à SCR-43 (rôles hors application) ne sont pas dans l'application.
+SCR-08 (désinscription) et SCR-31 à SCR-43 (rôles hors application) ne sont pas dans l'application.
 
 ### 3.3 Carte
 
@@ -84,6 +87,7 @@ flowchart LR
   subgraph Usager
     S21[SCR-21 Mon dossier] --> S22[SCR-22 Dossier] --> S23[SCR-23 Déposer]
     S23 --> S53A[SCR-53 Autorisation appareil photo] --> S54[SCR-54 Photographier] --> S23
+    S22 -->|Voir le pack| S04[SCR-04 Pack] --> S05[SCR-05 Paiement par le store] --> S22
     S21 --> S24[SCR-24 Documents]
     S21 --> S25[SCR-25 Assistant]
     S21 --> S26[SCR-26 Compte]
@@ -167,7 +171,7 @@ flowchart TD
   E -->|Utiliser| G([SCR-23 Envoi en cours, puis verdict comme en 6.3])
 ```
 
-Profondeur : déposer une pièce manquante par photo prend **5 taps** depuis SCR-21 (carte « Étape suivante », « Photographier », déclencheur, « Utiliser », « Envoyer »), contre 4 par fichier (6.1 de 03). La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack.
+Profondeur : déposer une pièce manquante par photo prend **5 taps** depuis SCR-21 (carte « Étape suivante », « Photographier », déclencheur, « Utiliser », « Envoyer »), contre 4 par fichier (6.1 de 03). La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack : SCR-23 montre alors ce que l'IA a lu (type, nom, adresse, date), la vérification et, si besoin, quoi corriger (annexe B.4).
 
 ### 5.3 P13 Recevoir un rappel
 
@@ -217,14 +221,15 @@ Même règle que le § 7 de 03 : 1 vu en premier, action principale en gras.
 - SCR-56 : proposition d'activation, déverrouillage, échec.
 - SCR-57 : SCR-21 hors ligne.
 - SCR-58 : obligatoire, facultative.
-- Repris : SCR-21, SCR-22 (statut du pack), SCR-23 (deux choix), SCR-26 (ajouts de l'application), SCR-12 (« Ouvrez le lien sur ce téléphone »), SCR-14 et SCR-15 ouverts par lien profond.
+- SCR-04, SCR-05 : pack, feuille du store, pack activé, paiement non effectué.
+- Repris : SCR-21, SCR-22 (statut du pack, « Voir le pack »), SCR-23 (deux choix, résultat « Ce que l'IA a lu », à corriger), SCR-26 (ajouts de l'application), SCR-12 (« Ouvrez le lien sur ce téléphone »), SCR-14 et SCR-15 ouverts par lien profond.
 
 ## 8. Questions ouvertes
 
 | ID | Question | Porteur | Effet ici |
 |---|---|---|---|
-| Q11 | Achat d'un pack dans l'application : aucun (proposé), lien vers le site, ou achat intégré ? Règles des stores à vérifier | Ismail | SCR-22, SCR-25, SCR-26 |
-| Q12 | Pile de l'application : `01-discovery.md` dit React Native + Expo (ORGANISATION.md), ISM-133 dit Flutter | Kylian, Ismail | aucun sur les wireframes ; change le codage des autorisations et des liens profonds |
+| Q11 | ~~Achat d'un pack dans l'application~~ tranchée le 2026-12-22 : achat intégré. Reste : prix, commission et règles des stores à vérifier avant le codage | Ismail | SCR-04, SCR-05 |
+| Q12 | Pile de l'application : `01-discovery.md` dit React Native + Expo (ORGANISATION.md), ISM-133 dit Flutter. Mise de côté le 2026-12-22 : les maquettes d'abord | Kylian, Ismail | aucun sur les wireframes ; change le codage des autorisations et des liens profonds |
 
 Q2 et Q9 de 03 n'ont plus d'effet sur l'application (rôles hors application).
 
@@ -250,7 +255,7 @@ Sensibilité : poids « rôles couverts » 10 → 40 (autres × 60/90) : A 380, 
 
 ### B.2 Achat d'un pack
 
-A lien vers le paiement du site, B achat intégré Apple et Google, C aucun achat dans l'application (proposé). Notes « stores » : estimations, règles à vérifier avant le codage.
+A lien vers le paiement du site, B achat intégré Apple et Google (**retenu** le 2026-12-22, Q11), C aucun achat dans l'application (proposé d'abord). Notes « stores » : estimations, règles à vérifier avant le codage.
 
 | Critère | Poids | A | B | C |
 |---|---|---|---|---|
@@ -274,3 +279,20 @@ A fichiers 03b et 04b (retenu), B un § dans 03 et 04.
 | Une seule source, traçabilité | 25 | 3 | 5 |
 | Nommage cohérent avec 03 et 04 | 15 | 4 | 4 |
 | **Total** | 100 | **435** | 275 |
+
+### B.4 Lecture des documents par l'IA
+
+Besoin : scanner un document officiel ; l'IA le lit, l'analyse et le traite. La lecture se fait sur le serveur (`ai-service` : OCR, règles, explication) ; le téléphone ne contrôle que la qualité de la photo.
+
+A résultat de SCR-23 enrichi (pièces du dossier seulement), B A + cas « Comprendre un courrier officiel » (tout courrier reçu : résumé, échéance, quoi faire, ajout au dossier) (**retenu**), C lecture et analyse sur le téléphone.
+
+| Critère | Poids | A | B | C |
+|---|---|---|---|---|
+| Répond au besoin (lire, analyser, traiter) | 30 | 3 | 5 | 4 |
+| Cohérence avec l'architecture validée | 20 | 5 | 4 | 1 |
+| RGPD, minimisation des données | 15 | 4 | 3 | 5 |
+| Effort avant la soutenance du 2027-01-14 | 20 | 5 | 3 | 1 |
+| Valeur pour l'usager | 15 | 3 | 5 | 4 |
+| **Total** | 100 | 395 | **410** | 295 |
+
+Sensibilité : décision fragile. Poids « effort » 20 → 30 et « besoin » 30 → 20 : A 415, B 390. A est fait ici ; B demande d'abord un cas d'utilisation, un diagramme d'activité et une ligne au registre RGPD, dans sa propre tâche ; le modèle et les prompts reviennent au pôle IA.
