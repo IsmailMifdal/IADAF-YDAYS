@@ -51,7 +51,7 @@ Total : 47 planches, 25 écrans.
 - **SCR-24, SCR-55** : dessinés pour un usager avec un pack, d'où les verdicts. Sans pack : « Déposée, sans pré-vérification » (6.3 de 03).
 - **SCR-26** : chaque réglage s'applique tout de suite, sans bouton « Enregistrer ».
 - **SCR-23** : « La corriger » signale une erreur de lecture ; la valeur est marquée « déclarée par l'usager » et ne change pas le verdict à elle seule (§ 5.2 de 03b).
-- **SCR-54** : la pièce photographiée est une facture factice, marquée « SPÉCIMEN » : fournisseur, nom, adresse et montants inventés.
+- **SCR-54** : la pièce photographiée est une facture factice, marquée « SPÉCIMEN » : fournisseur, nom, adresse et montants inventés. Le tampon rouge est le seul élément en couleur, pour qu'on ne la prenne pas pour une vraie pièce.
 
 ## 4. Limites
 
