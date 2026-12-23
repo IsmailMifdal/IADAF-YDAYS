@@ -6,7 +6,7 @@ Entrée : [03-information-architecture.md](03-information-architecture.md) (écr
 
 ## 1. Règles appliquées
 
-- **Gris seulement** : une palette de gris, une seule police (Inter ; Noto Sans Arabic pour l'arabe), aucune couleur ni icône finale. Un état qui aura une couleur est écrit en toutes lettres (`RECEVABLE`, `À CORRIGER`).
+- **Gris seulement** : une palette de gris, une seule police (Inter ; Noto Sans Arabic pour l'arabe), aucune couleur ni icône finale. Un état qui aura une couleur est écrit en toutes lettres (`SEMBLE CONFORME`, `À CORRIGER`).
 - **Tailles réelles** : 390 × 844 (téléphone) et 1440 × 900 (ordinateur). Une planche plus haute défile : ce qui dépasse 844 ou 900 px est sous la ligne de flottaison. Boutons de 48 px de haut, texte courant 16 px.
 - **Contenu réel** : démarche à 7 étapes et 6 pièces sur toutes les planches, libellés complets, dates et tailles de fichier ; prix provisoires notés `XX €` ; aucune donnée personnelle réelle (adresses masquées `a•••@exemple.fr`, bénéficiaires A, B, C).
 - **Une action principale par écran**, au rang 1 du § 7 de 03 : bouton foncé quand c'est un bouton ; sinon un élément de liste, un lien ou un sélecteur (SCR-02, SCR-07, SCR-31, SCR-41, SCR-42). Sur SCR-04 à 1440, chaque offre a son bouton « Choisir ».
@@ -39,20 +39,20 @@ Une image par écran, ses états côte à côte. Les écrans hors connexion n'on
 | SCR-03 Fiche démarche | 390 (7 étapes), 1440 | [scr-03-fiche-demarche.png](wireframes/scr-03-fiche-demarche.png) |
 | SCR-04 Packs | 390, 1440 | [scr-04-packs.png](wireframes/scr-04-packs.png) |
 | SCR-05 Paiement | récapitulatif, réussi, échec | [scr-05-paiement.png](wireframes/scr-05-paiement.png) |
-| SCR-06 Questionnaire | question 390 et 1440, liste des pièces, réponses absentes (autre navigateur) | [scr-06-questionnaire.png](wireframes/scr-06-questionnaire.png) |
+| SCR-06 Questionnaire | question 390 et 1440, liste des pièces 390 et 1440, réponses absentes (autre navigateur) | [scr-06-questionnaire.png](wireframes/scr-06-questionnaire.png) |
 | SCR-07 Pages légales | confidentialité | [scr-07-pages-legales.png](wireframes/scr-07-pages-legales.png) |
 | SCR-08 Désinscription | défaut, confirmé | [scr-08-desinscription.png](wireframes/scr-08-desinscription.png) |
-| SCR-11 Connexion | 390, 1440 ; identifiants erronés ; compte non confirmé | [scr-11-connexion.png](wireframes/scr-11-connexion.png) |
-| SCR-12 Inscription | 390, 1440 ; « Vérifiez votre boîte » | [scr-12-inscription.png](wireframes/scr-12-inscription.png) |
+| SCR-11 Connexion | 390, 1440 ; identifiants erronés ; compte non confirmé ; après inscription | [scr-11-connexion.png](wireframes/scr-11-connexion.png) |
+| SCR-12 Inscription | 390, 1440 ; « Vérifiez votre boîte » 390 et 1440 | [scr-12-inscription.png](wireframes/scr-12-inscription.png) |
 | SCR-13 Mot de passe oublié | défaut, envoyé | [scr-13-mot-de-passe-oublie.png](wireframes/scr-13-mot-de-passe-oublie.png) |
 | SCR-14 Nouveau mot de passe | défaut, lien expiré | [scr-14-nouveau-mot-de-passe.png](wireframes/scr-14-nouveau-mot-de-passe.png) |
 | SCR-15 Confirmer mon adresse | défaut, confirmé, lien expiré | [scr-15-confirmer-adresse.png](wireframes/scr-15-confirmer-adresse.png) |
-| SCR-21 Mon dossier | rempli 390 et 1440, vide, chargement, suivi indisponible | [scr-21-mon-dossier.png](wireframes/scr-21-mon-dossier.png) |
-| SCR-22 Dossier | 390, 1440, service en erreur | [scr-22-dossier.png](wireframes/scr-22-dossier.png) |
-| SCR-23 Déposer | défaut, envoi en cours, fichier refusé, conforme, alerte, contestée, sans pack | [scr-23-deposer.png](wireframes/scr-23-deposer.png) |
-| SCR-24 Mes documents | rempli, vide | [scr-24-mes-documents.png](wireframes/scr-24-mes-documents.png) |
-| SCR-25 Assistant | 390, 1440, réponse de repli | [scr-25-assistant.png](wireframes/scr-25-assistant.png) |
-| SCR-26 Compte | 390, 1440, effacer le compte | [scr-26-compte.png](wireframes/scr-26-compte.png) |
+| SCR-21 Mon dossier | rempli 390 et 1440, vide, chargement, suivi indisponible, compte neuf, après dépôt | [scr-21-mon-dossier.png](wireframes/scr-21-mon-dossier.png) |
+| SCR-22 Dossier | 390, 1440, service en erreur ; dossier neuf, après dépôt, pièce déposée sans pack, pack payé, pièce contestée 1 et 2, pièce corrigée | [scr-22-dossier.png](wireframes/scr-22-dossier.png) |
+| SCR-23 Déposer | 390 : défaut, envoi en cours, fichier refusé, conforme, alerte, contestée ; sans pack (défaut, envoi, déposée) ; titre de séjour (alerte, contestée, remplacer, conforme) ; autre pièce à déposer ; 1440 | [scr-23-deposer.png](wireframes/scr-23-deposer.png) |
+| SCR-24 Mes documents | rempli, vide, après dépôt | [scr-24-mes-documents.png](wireframes/scr-24-mes-documents.png) |
+| SCR-25 Assistant | 390, 1440, réponse de repli, compte neuf | [scr-25-assistant.png](wireframes/scr-25-assistant.png) |
+| SCR-26 Compte | 390, 1440, effacer le compte, compte neuf | [scr-26-compte.png](wireframes/scr-26-compte.png) |
 | SCR-31 Mes bénéficiaires | 390, 1440, vide | [scr-31-mes-beneficiaires.png](wireframes/scr-31-mes-beneficiaires.png) |
 | SCR-32 Dossier d'un bénéficiaire | 390 | [scr-32-dossier-beneficiaire.png](wireframes/scr-32-dossier-beneficiaire.png) |
 | SCR-41 Statistiques | 1440, 390 | [scr-41-statistiques.png](wireframes/scr-41-statistiques.png) |
@@ -61,7 +61,7 @@ Une image par écran, ses états côte à côte. Les écrans hors connexion n'on
 | SCR-91 Page introuvable | 390 | [scr-91-page-introuvable.png](wireframes/scr-91-page-introuvable.png) |
 | SCR-92 Hors ligne | 390 | [scr-92-hors-ligne.png](wireframes/scr-92-hors-ligne.png) |
 
-Total : 75 planches, 26 écrans. Les états du § 8 de 03 ont leur planche (« service indisponible » de SCR-25 = planche « réponse de repli »), sauf trois qui reprennent une mise en page déjà dessinée : chargement de SCR-22 et SCR-25 (comme SCR-21), erreur de SCR-24 (comme SCR-22). L'échec d'envoi de SCR-23 avec « Réessayer » (§ 6.3 de 03, hors § 8) reprend l'échec de SCR-05.
+Total : 99 planches, 26 écrans. Les états du § 8 de 03 ont leur planche (« service indisponible » de SCR-25 = planche « réponse de repli »), sauf trois qui reprennent une mise en page déjà dessinée : chargement de SCR-22 et SCR-25 (comme SCR-21), erreur de SCR-24 (comme SCR-22). L'échec d'envoi de SCR-23 avec « Réessayer » (§ 6.3 de 03, hors § 8) reprend l'échec de SCR-05.
 
 ## 4. Langues et sens de lecture
 
@@ -91,6 +91,6 @@ Le propriétaire parcourt chaque parcours principal (§ 6 de 03) planche par pla
 |---|---|---|
 | 6.1 Suivre son dossier | SCR-21 → SCR-23 | à parcourir |
 | 6.2 Obtenir sa liste de documents | SCR-01 → SCR-02 → SCR-03 → SCR-06 → SCR-12 → SCR-15 → SCR-11 → SCR-22 | à parcourir |
-| 6.3 Déposer et pré-vérifier | SCR-22 → SCR-23 (7 états) | à parcourir |
+| 6.3 Déposer et pré-vérifier | SCR-22 → SCR-23 | à parcourir |
 | 6.4 Comprendre une démarche | SCR-01 → SCR-02 → SCR-03 | à parcourir |
 | 6.5 Interroger l'assistant | SCR-25, widget de SCR-01 | à parcourir |

@@ -187,7 +187,7 @@ flowchart TD
   H -->|Envoyer| G([SCR-23 Envoi en cours, puis verdict comme en 6.3])
 ```
 
-Profondeur : déposer une pièce manquante par photo prend **6 taps** depuis SCR-21 (« Déposer », « Photographier », déclencheur, « Valider le cadrage », « Utiliser », « Envoyer »), contre 4 par fichier (6.1 de 03) ; la première fois, l'autorisation s'y ajoute. La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack : SCR-23 montre alors ce que l'IA a lu (type, nom, adresse, date), la vérification et, si besoin, quoi corriger (annexe B.4).
+Profondeur : déposer une pièce manquante par photo prend **6 taps** depuis SCR-21 (« Déposer », « Photographier », déclencheur, « Valider le cadrage », « Utiliser », « Envoyer »), contre 3 par fichier sur le site (6.1 de 03), où l'envoi part dès le choix du fichier ; la première fois, l'autorisation s'y ajoute. La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack : SCR-23 montre alors ce que l'IA a lu (type, nom, adresse, date), la vérification et, si besoin, quoi corriger (annexe B.4).
 
 **« La corriger »** : l'usager signale une erreur de lecture ; la valeur est marquée « déclarée par l'usager » et le contrôle passe à « contesté » (M6). Elle ne change pas le verdict à elle seule : il repose sur ce qui est lu dans la pièce.
 
