@@ -12,7 +12,7 @@ Point d'entrée de l'étude design du front IADAF pour la soutenance du 2027-01-
 
 ## 2. Étapes et livrables
 
-Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, #272, puis #278 pour le prototype, #282, #283 et #284 pour l'application mobile).
+Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand l'étape en a un, son fichier Figma. Les liens vers un document d'une autre PR fonctionnent une fois toutes les PR de l'étude fusionnées (#226, #262, #268, #267, #269, #270, #271, #272, puis #278 pour le prototype, #282, #283 et #284 pour l'application mobile, #286 pour les corrections après contrôle qualité).
 
 | Étape | Tâche | Document | Figma (équipe « IADAF ») | PR |
 |---|---|---|---|---|
@@ -28,6 +28,7 @@ Chaque étape a sa tâche Linear, son document dans ce dossier, sa PR et, quand 
 | Architecture de l'application mobile | ISM-214 | [`03b-app-information-architecture.md`](03b-app-information-architecture.md) | — (diagrammes Mermaid dans le document) | #282 |
 | Wireframes de l'application mobile | ISM-216 | [`04b-app-wireframes.md`](04b-app-wireframes.md) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 50_work » | #283 |
 | Prototype cliquable de l'application mobile, vidéos des parcours | ISM-217 | [`prototype/README.md` § 6](prototype/README.md#6-application-mobile) | [IADAF — Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp), page « 60 Prototype » | #284 |
+| Corrections des maquettes, des prototypes et des vidéos après contrôle qualité | ISM-218 | [`04`](04-wireframes.md), [`04b`](04b-app-wireframes.md), [`prototype/README.md`](prototype/README.md) | fichiers du site et de l'application | #286 |
 
 Les fichiers [Foundations](https://www.figma.com/design/peRlgu6zFOejjx3xmGaLkU) et [Components](https://www.figma.com/design/M3wn8y4MLjF8qBTFv10v97) portent les jetons et composants relevés en v1 et v2. Les fichiers [Web](https://www.figma.com/design/LoxYp2rwuHqQrjvPnVrPPM) et [Mobile](https://www.figma.com/design/5IKxh0DfIGjinElYLK3TRp) recevront les maquettes haute fidélité après la soutenance ; Mobile contient déjà les wireframes de l'application.
 
