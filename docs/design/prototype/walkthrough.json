@@ -1,57 +1,56 @@
 {
   "product": "IADAF",
-  "kicker": "IADAF · prototype des wireframes (basse fidélité)",
+  "kicker": "IADAF · maquettes simplifiées du site",
   "base_url": "http://127.0.0.1:8765/",
   "step_label": "étape {n} sur {total}",
-  "title_foot": "Parcours enregistré dans le prototype · {steps} étapes",
+  "title_foot": "{steps} étapes",
   "end_card": {
-    "title": "Prototype basse fidélité",
-    "text": "Wireframes de l'étude design IADAF : écrans, libellés et prix provisoires. Maquettes haute fidélité après la soutenance.",
-    "foot": "IADAF · étude design PIL-26 · ISM-213"
+    "title": "Maquettes simplifiées",
+    "text": "Première version à discuter : écrans, règles, dates et prix sont des exemples à valider. Les maquettes en couleurs viendront ensuite.",
+    "foot": "IADAF · étude design"
   },
   "journeys": [
     {
       "id": "suivre",
       "query": "?s=U21",
       "output": "iadaf-parcours-6-1-suivre-son-dossier",
-      "profile": "Parcours 6.1 · usager connecté",
-      "goal": "Voir l'étape suivante de son dossier et déposer la pièce manquante",
+      "profile": "6.1 · Suivre son dossier",
+      "goal": "Un usager connecté voit l’étape suivante et dépose la pièce manquante",
       "steps": [
         {
           "title": "Mon dossier",
-          "tip": "Dès l'arrivée, l'étape suivante est visible : déposer le justificatif de domicile avant le 12 janvier.",
+          "tip": "L’étape suivante est visible : déposer le justificatif de domicile, au plus tard le 12 mars.",
           "sel": "#h-16-750",
-          "act": "show"
-        },
-        {
-          "title": "Déposer",
-          "tip": "Un tap sur « Déposer » ouvre l'écran de dépôt.",
-          "sel": "#h-16-750",
-          "after": 1200
+          "zoom": [10, 118, 370, 250],
+          "seconds": 9
         },
         {
           "title": "Choisir le fichier",
-          "tip": "L'usager choisit sa facture ; l'envoi part aussitôt.",
+          "tip": "Il choisit sa facture d’électricité : l’envoi part aussitôt.",
           "sel": "#h-16-1107",
-          "after": 3600
+          "zoom": [10, 142, 370, 126]
+        },
+        {
+          "title": "Envoi",
+          "tip": "La barre montre l’avancement de l’envoi.",
+          "sel": "#h-16-1124",
+          "act": "show",
+          "zoom": [10, 142, 370, 88]
         },
         {
           "title": "Pré-vérification",
-          "tip": "Avec un pack, l'IA vérifie la pièce : elle est recevable.",
+          "tip": "Avec un pack (option payante), l’IA vérifie la pièce : elle semble conforme.",
           "sel": "#h-16-1159",
-          "act": "show"
-        },
-        {
-          "title": "Retour au dossier",
-          "tip": "Il revient à son dossier.",
-          "sel": "#h-16-1159",
-          "after": 1200
+          "zoom": [10, 142, 370, 88],
+          "seconds": 7.4
         },
         {
           "title": "Dossier à jour",
-          "tip": "Le dossier montre chaque étape et l'état de chaque pièce.",
-          "sel": "#U22 img",
-          "act": "show"
+          "tip": "Le justificatif semble conforme ; la pièce suivante à déposer est proposée.",
+          "sel": "#h-28-345",
+          "act": "show",
+          "zoom": [10, 358, 370, 398],
+          "seconds": 9
         }
       ]
     },
@@ -59,80 +58,80 @@
       "id": "liste",
       "query": "?s=P01",
       "output": "iadaf-parcours-6-2-obtenir-sa-liste-de-documents",
-      "profile": "Parcours 6.2 · usager sans compte",
-      "goal": "Obtenir la liste exacte de ses pièces, puis enregistrer son dossier",
+      "profile": "6.2 · Obtenir sa liste de pièces",
+      "goal": "Un usager sans compte obtient sa liste, puis enregistre son dossier",
       "steps": [
         {
           "title": "Accueil",
-          "tip": "L'usager cherche sa démarche, sans compte.",
-          "sel": "#h-16-12",
-          "after": 1200
+          "tip": "L’usager cherche sa démarche, sans compte.",
+          "sel": "#h-16-12"
         },
         {
           "title": "Démarches",
-          "tip": "Il choisit « S'installer en France », puis le renouvellement du titre.",
+          "tip": "Il choisit « S’installer en France ». La fiche du renouvellement s’ouvre (liste non montrée).",
           "sel": "#h-16-94",
-          "after": 1200
+          "zoom": [10, 228, 370, 188],
+          "seconds": 7.4
         },
         {
           "title": "Fiche démarche",
-          "tip": "La fiche montre les 7 étapes ; il commence le questionnaire.",
+          "tip": "La fiche montre les 7 étapes ; il commence le questionnaire.",
           "sel": "#h-16-192",
-          "after": 1200
+          "zoom": [10, 288, 370, 276],
+          "seconds": 9
         },
         {
           "title": "Questionnaire",
-          "tip": "Une question par écran ; il répond « Oui ».",
-          "sel": "#h-16-253",
-          "after": 1200
+          "tip": "Il répond à 5 questions, une par écran. Une seule est montrée ici.",
+          "sel": "#h-16-263",
+          "zoom": [10, 64, 370, 330],
+          "seconds": 7.4
         },
         {
           "title": "Sa liste",
-          "tip": "Sa liste exacte : 6 pièces, gardées dans le navigateur.",
-          "sel": "#h-16-305",
-          "act": "show"
-        },
-        {
-          "title": "Enregistrer",
-          "tip": "Pour garder son dossier, il l'enregistre.",
+          "tip": "Sa liste compte 6 pièces ; il l’enregistre pour la garder.",
           "sel": "#h-16-320",
-          "after": 1200
+          "zoom": [10, 148, 370, 232],
+          "seconds": 8.4
         },
         {
           "title": "Créer un compte",
           "tip": "Il crée son compte avec son e-mail.",
-          "sel": "#h-16-617",
-          "after": 1200
+          "sel": "#h-16-617"
         },
         {
           "title": "Vérifiez votre boîte",
-          "tip": "Il ouvre le lien reçu par e-mail.",
+          "tip": "Il ouvre le lien reçu par e-mail (sa messagerie n’est pas montrée).",
           "sel": "#h-16-650",
-          "after": 1200
+          "zoom": [10, 66, 370, 158],
+          "act": "show",
+          "seconds": 9
         },
         {
-          "title": "Confirmer l'adresse",
-          "tip": "Il confirme son adresse.",
+          "title": "Confirmer l’adresse",
+          "tip": "Le lien ouvre cette page : il confirme son adresse.",
           "sel": "#h-16-713",
-          "after": 1200
+          "seconds": 5.2
         },
         {
           "title": "Adresse confirmée",
-          "tip": "Il passe à la connexion.",
+          "tip": "C’est confirmé. Il se connecte dans le même navigateur : sa liste y est gardée.",
           "sel": "#h-16-724",
-          "after": 1200
+          "seconds": 7.4,
+          "zoom": [10, 66, 370, 146]
         },
         {
           "title": "Connexion",
           "tip": "Il se connecte.",
-          "sel": "#h-16-515",
-          "after": 1200
+          "sel": "#h-34-1581"
         },
         {
           "title": "Dossier créé",
-          "tip": "Son dossier est créé, avec la liste de ses pièces.",
-          "sel": "#U22 img",
-          "act": "show"
+          "tip": "Son dossier est créé : les 6 pièces restent à déposer.",
+          "sel": "#h-28-249",
+          "act": "show",
+          "zoom": [10, 358, 370, 434],
+          "seconds": 9
         }
       ]
     },
@@ -140,62 +139,55 @@
       "id": "deposer",
       "query": "?s=U22",
       "output": "iadaf-parcours-6-3-deposer-et-pre-verifier",
-      "profile": "Parcours 6.3 · usager avec un pack",
-      "goal": "Déposer une pièce, voir la pré-vérification, contester une alerte",
+      "profile": "6.3 · Déposer et pré-vérifier",
+      "goal": "Un usager avec un pack (option payante) dépose une pièce et conteste une alerte",
       "steps": [
         {
           "title": "Pièce attendue",
-          "tip": "Le justificatif de domicile manque : l'usager le dépose.",
+          "tip": "Le justificatif de domicile manque : l’usager le dépose.",
           "sel": "#h-16-925",
-          "after": 1200
-        },
-        {
-          "title": "Formats acceptés",
-          "tip": "L'écran annonce les formats et la taille acceptés.",
-          "sel": "#h-16-1109",
-          "act": "show"
+          "zoom": [10, 358, 370, 112]
         },
         {
           "title": "Choisir le fichier",
-          "tip": "Il choisit sa facture ; l'envoi part aussitôt.",
+          "tip": "L’écran annonce les formats acceptés ; il choisit sa facture.",
           "sel": "#h-16-1107",
-          "after": 3600
+          "zoom": [10, 142, 370, 126]
         },
         {
-          "title": "Conforme",
-          "tip": "L'IA vérifie la pièce : elle est recevable.",
-          "sel": "#h-16-1159",
-          "act": "show"
+          "title": "Envoi",
+          "tip": "La barre montre l’avancement de l’envoi.",
+          "sel": "#h-16-1124",
+          "act": "show",
+          "zoom": [10, 142, 370, 88]
         },
         {
-          "title": "Retour au dossier",
-          "tip": "Il revient au dossier.",
+          "title": "Pré-vérification",
+          "tip": "L’IA vérifie la pièce : elle semble conforme.",
           "sel": "#h-16-1159",
-          "after": 1200
+          "zoom": [10, 142, 370, 88]
         },
         {
           "title": "Pièce à corriger",
-          "tip": "Les photos d'identité sont « à corriger » : il ouvre le contrôle.",
-          "sel": "#h-16-933",
-          "after": 1200
+          "tip": "Son titre de séjour est « à corriger » : il ouvre le contrôle.",
+          "sel": "#h-28-345",
+          "zoom": [10, 480, 370, 100],
+          "seconds": 7.4
         },
         {
           "title": "Alerte",
-          "tip": "L'IA donne la raison et un conseil, dans sa langue.",
-          "sel": "#h-16-1174",
-          "act": "show"
-        },
-        {
-          "title": "Contester",
-          "tip": "Il pense que l'IA se trompe : il conteste le contrôle.",
-          "sel": "#h-16-1176",
-          "after": 1200
+          "tip": "L’IA donne la raison et un conseil. Il n’est pas d’accord : il conteste.",
+          "sel": "#h-28-415",
+          "zoom": [10, 142, 370, 100],
+          "seconds": 8.4
         },
         {
           "title": "Contestation",
-          "tip": "La contestation est enregistrée et comptée pour améliorer l'IA.",
-          "sel": "#h-16-1193",
-          "act": "show"
+          "tip": "La contestation est enregistrée ; la pièce reste dans le dossier.",
+          "sel": "#h-28-432",
+          "act": "show",
+          "zoom": [10, 142, 370, 102],
+          "seconds": 7.4
         }
       ]
     },
@@ -203,39 +195,36 @@
       "id": "comprendre",
       "query": "?s=P01d",
       "output": "iadaf-parcours-6-4-comprendre-une-demarche",
-      "profile": "Parcours 6.4 · visiteur, sur ordinateur",
-      "goal": "Comprendre une démarche avant de se lancer",
+      "profile": "6.4 · Comprendre une démarche",
+      "goal": "Un visiteur, sur ordinateur, se renseigne avant de se lancer",
       "steps": [
         {
           "title": "Accueil",
           "tip": "Sur ordinateur, le visiteur cherche sa démarche.",
           "sel": "#h-16-42",
-          "after": 1200
+          "zoom": [346, 80, 748, 178]
         },
         {
           "title": "Démarches",
-          "tip": "Il choisit « S'installer en France ».",
+          "tip": "Il choisit « S’installer en France ». La fiche du renouvellement s’ouvre (liste non montrée).",
           "sel": "#h-16-120",
-          "after": 1200
+          "zoom": [346, 238, 704, 204],
+          "seconds": 7.4
         },
         {
           "title": "Fiche démarche",
-          "tip": "Pour qui, combien de temps, les 7 étapes et les pièces : tout tient sur une page.",
-          "sel": "#P03d img",
-          "act": "show",
-          "hold": 5000
-        },
-        {
-          "title": "Commencer",
-          "tip": "Il commence le questionnaire.",
+          "tip": "Pour qui, durée, étapes et pièces : tout tient sur une page. Il commence le questionnaire.",
           "sel": "#h-16-235",
-          "after": 1200
+          "zoom": [346, 72, 748, 612],
+          "seconds": 10
         },
         {
           "title": "Questionnaire",
-          "tip": "Une question à la fois ; il peut revenir à la fiche.",
+          "tip": "Une question à la fois. « Retour » ramène à la fiche.",
           "sel": "#h-16-296",
-          "act": "show"
+          "act": "show",
+          "zoom": [426, 72, 588, 476],
+          "seconds": 7.4
         }
       ]
     },
@@ -243,56 +232,48 @@
       "id": "assistant",
       "query": "?s=P01",
       "output": "iadaf-parcours-6-5-interroger-l-assistant",
-      "profile": "Parcours 6.5 · usager",
-      "goal": "Poser une question à l'assistant, avec ou sans compte",
+      "profile": "6.5 · Interroger l’assistant",
+      "goal": "Un usager pose des questions, puis crée un compte pour continuer",
       "steps": [
         {
-          "title": "Une question ?",
-          "tip": "Sans compte, l'usager pose une question à l'assistant.",
+          "title": "Une question ?",
+          "tip": "Sans compte, l’usager pose une question à l’assistant.",
           "sel": "#h-16-28",
-          "after": 1200
+          "zoom": [10, 696, 370, 172]
         },
         {
-          "title": "Limite atteinte",
-          "tip": "Après 3 questions sans compte, l'assistant l'invite à créer un compte.",
+          "title": "Limite gratuite atteinte",
+          "tip": "Deux questions plus tard, la limite sans compte est atteinte : il peut créer un compte.",
           "sel": "#h-16-75",
-          "act": "show"
+          "zoom": [10, 110, 370, 356],
+          "seconds": 9
         },
         {
           "title": "Créer un compte",
-          "tip": "Il crée son compte.",
-          "sel": "#h-16-75",
-          "after": 1200
-        },
-        {
-          "title": "Avec Google",
           "tip": "Il choisit de continuer avec Google.",
-          "sel": "#h-16-619",
-          "after": 1200
+          "sel": "#h-16-619"
         },
         {
           "title": "Onglet Assistant",
-          "tip": "Connecté, il ouvre l'assistant en un tap.",
-          "sel": "#h-16-982",
-          "after": 1200
+          "tip": "Connecté, il ouvre l’assistant depuis la barre du bas (exemple avec un dossier déjà créé).",
+          "sel": "#h-28-306",
+          "zoom": [2, 1222, 386, 65],
+          "seconds": 7.4
         },
         {
           "title": "Réponse",
-          "tip": "La réponse est dans sa langue et cite la règle utilisée.",
-          "sel": "#U25 img",
-          "act": "show"
+          "tip": "La réponse cite la règle utilisée. Il envoie de nouveau sa question.",
+          "sel": "#h-34-1413",
+          "zoom": [10, 118, 370, 248],
+          "seconds": 9
         },
         {
-          "title": "Nouvelle question",
-          "tip": "Il envoie une autre question.",
-          "sel": "#h-16-1295",
-          "after": 1200
-        },
-        {
-          "title": "Réponse de repli",
-          "tip": "Si l'IA est indisponible, une réponse fixe s'affiche, signalée comme telle.",
-          "sel": "#U25fb img",
-          "act": "show"
+          "title": "Si l’IA est indisponible",
+          "tip": "Même question : une réponse automatique s’affiche, signalée comme telle.",
+          "sel": "#h-16-1354",
+          "act": "show",
+          "zoom": [10, 118, 370, 182],
+          "seconds": 9
         }
       ]
     },
@@ -300,48 +281,45 @@
       "id": "langues",
       "query": "?s=U21",
       "output": "iadaf-parcours-langues-et-arabe",
-      "profile": "Langues · usager non francophone",
+      "profile": "Langues · du français à l’arabe",
       "goal": "Utiliser IADAF en anglais, en espagnol et en arabe",
       "steps": [
         {
           "title": "Choix de la langue",
-          "tip": "L'usager change de langue depuis l'en-tête.",
+          "tip": "Le bouton en haut de l’écran fait passer d’une langue à la suivante.",
           "sel": "#h-16-740",
-          "after": 1200
+          "zoom": [10, 4, 370, 54]
         },
         {
           "title": "Anglais",
-          "tip": "Tout l'écran passe en anglais ; il essaie l'espagnol.",
+          "tip": "L’écran passe en anglais ; il essaie l’espagnol.",
           "sel": "#h-16-1812",
-          "after": 1200
+          "zoom": [10, 118, 370, 232],
+          "seconds": 8.4
         },
         {
           "title": "Espagnol",
-          "tip": "Les libellés les plus longs tiennent ; il passe à l'arabe.",
+          "tip": "Les textes plus longs restent lisibles ; il passe à l’arabe.",
           "sel": "#h-16-1857",
-          "after": 1200
+          "zoom": [10, 386, 370, 284],
+          "seconds": 8.4
         },
         {
           "title": "Arabe",
-          "tip": "En arabe, tout passe de droite à gauche : texte, onglets, barres d'avancement.",
-          "sel": "#L21ar img",
-          "act": "show",
-          "hold": 5000
-        },
-        {
-          "title": "Déposer en arabe",
-          "tip": "Il ouvre le dépôt de sa pièce.",
+          "tip": "Tout passe de droite à gauche. Il dépose sa facture.",
           "sel": "#h-16-1912",
-          "after": 1200
+          "zoom": [10, 146, 370, 310],
+          "seconds": 8.4
         },
         {
           "title": "Alerte en arabe",
-          "tip": "L'alerte de l'IA et ses boutons sont aussi en arabe.",
-          "sel": "#L23ar img",
-          "act": "show"
+          "tip": "Après l’envoi, l’IA signale, en arabe, une facture de plus de 6 mois.",
+          "sel": "#h-16-2102",
+          "act": "show",
+          "zoom": [10, 180, 370, 150],
+          "seconds": 8.4
         }
       ]
     }
-  ],
-  "extra_css": "section.screen[style*=\"width: 390px\"] { zoom: 1.15; }"
+  ]
 }
