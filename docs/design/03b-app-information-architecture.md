@@ -9,7 +9,7 @@ Entrées : [03-information-architecture.md](03-information-architecture.md) (cas
 | Sujet | Décision | Statut | Matrice |
 |---|---|---|---|
 | Rôles dans l'application | Visiteur et usager seulement ; accompagnant et administrateur restent sur le site | validé par Benoît le 2026-12-22 | annexe B.1 |
-| Achat d'un pack (UC12) | Achat intégré, payé par le store (Apple, Google) : SCR-04 et SCR-05 dans l'application | Q11 tranchée par Benoît le 2026-12-22 ; prix à fixer par Ismail | annexe B.2 |
+| Achat d'un pack (UC12) | Aucun achat dans l'application en première version : le pack s'achète sur le site, avec Stripe | Q11 validée par Ismail le 2026-12-25 | annexe B.2 |
 | Lecture des pièces par l'IA | A : SCR-23 montre ce que l'IA a lu, la vérification et quoi corriger ; B « Comprendre un courrier officiel » dans sa propre tâche (nouveau cas, UML d'abord) | validé par Benoît le 2026-12-22 | annexe B.4 |
 | Contenu d'une notification | Discret par défaut, détail activable dans SCR-26 | validé par Benoît le 2026-12-22, poids à valider | annexe B.5 |
 | Documents | Fichiers 03b et 04b, à côté de 03 et 04 | validé par Benoît le 2026-12-22 | annexe B.3 |
@@ -17,10 +17,9 @@ Entrées : [03-information-architecture.md](03-information-architecture.md) (cas
 
 ## 2. Cas d'utilisation servis
 
-- Tous les cas du Visiteur et de l'Usager du § 2 de 03, sauf UC15 (désinscription, reste sur le site : aucun compte, aucun intérêt à ouvrir l'application).
-- UC12 « Acheter un pack » : SCR-04 et SCR-05, paiement par le store. UC13 « Consulter ses achats » : SCR-26 Compte, avec « Restaurer mes achats ».
+- Tous les cas du Visiteur et de l'Usager du § 2 de 03, sauf UC12 (acheter un pack, reste sur le site : Q11) et UC15 (désinscription, reste sur le site : aucun compte, aucun intérêt à ouvrir l'application).
+- UC13 « Consulter ses achats » : SCR-26 Compte, pour les achats faits sur le site. Avec un pack, l'application affiche son statut et la pré-vérification fonctionne ; elle ne montre ni prix du pack ni bouton « Acheter ».
 - P10, P11, P12 (accompagnant, administrateur) : hors application. Un compte de ces rôles qui se connecte voit SCR-59.
-- UC12 : dans l'application, l'acteur secondaire est le store (Apple, Google), pas Stripe.
 - Aucun cas nouveau dans cette étape (« Comprendre un courrier officiel » : ISM-215) : photographier une pièce, recevoir un rappel, se connecter par biométrie sont des moyens de P4, P13 et UC2, pas des buts.
 
 ## 3. Plan des écrans
@@ -51,12 +50,12 @@ Préfixe `SCR-5x` réservé aux écrans propres à l'application. Les autres éc
 | SCR-12 Inscription | « Ouvrez le lien sur ce téléphone » au lieu de « revenez dans cet onglet » |
 | SCR-13, SCR-14, SCR-15 | SCR-14 et SCR-15 s'ouvrent par lien profond (§ 4.3) |
 | SCR-21 Mon dossier | Barre d'onglets native ; bandeau hors ligne (SCR-57) |
-| SCR-04 Pack | Contenu du pack, ce qui reste gratuit, « Acheter », « Restaurer mes achats » |
-| SCR-05 Paiement | Feuille de paiement du store (écran du système), puis « Pack activé » ou « Paiement non effectué » |
-| SCR-22 Dossier | Statut du pack et « Voir le pack » (SCR-04) |
-| SCR-23 Déposer | Deux choix : « Photographier » (SCR-54) et « Choisir un fichier » ; résultat : « Ce que l'IA a lu », vérification, « La corriger » ; état « À corriger » avec quoi faire et « Contester ce contrôle » (6.3 de 03) |
+| SCR-04 Pack | **Hors première version** (Q11). Contenu du pack, ce qui reste gratuit, « Acheter », « Restaurer mes achats » |
+| SCR-05 Paiement | **Hors première version** (Q11). Feuille de paiement du store (écran du système), puis « Pack activé » ou « Paiement non effectué » |
+| SCR-22 Dossier | Statut du pack, sans prix ; « Voir le pack » (SCR-04) hors première version |
+| SCR-23 Déposer | Deux choix : « Photographier » (SCR-54) et « Choisir un fichier » ; résultat : « Ce que l'IA a lu », vérification, « La corriger » ; état « À corriger » avec quoi faire et « Contester ce contrôle » (6.3 de 03). Sans pack : « Déposée, sans pré-vérification » ; « Voir ce que le pack ajoute » et « Ajouter la pré-vérification » (SCR-04) hors première version |
 | SCR-24, SCR-25 | Barre d'onglets native |
-| SCR-26 Compte | Ajouts : biométrie, notifications et leur détail (masqué par défaut, § 5.3) ; pages légales ; mes achats et « Restaurer mes achats » |
+| SCR-26 Compte | Ajouts : biométrie, notifications et leur détail (masqué par défaut, § 5.3) ; pages légales ; mes achats, faits sur le site |
 | SCR-07 Pages légales | Ouvertes dans une vue web intégrée |
 | SCR-91, SCR-92 | SCR-92 seulement si aucune copie locale (sinon SCR-57) |
 
@@ -94,9 +93,6 @@ flowchart LR
   subgraph Usager
     S21[SCR-21 Mon dossier] --> S22[SCR-22 Dossier] --> S23[SCR-23 Déposer]
     S23 --> S53A[SCR-53 Autorisation appareil photo] --> S54[SCR-54 Photographier] --> S23
-    S22 -->|Voir le pack| S04[SCR-04 Pack] --> S05[SCR-05 Paiement par le store] --> S22
-    S05 -.->|non effectué : Réessayer| S04
-    S23 -->|Ajouter la pré-vérification| S04
     S21 -->|Étape suivante| S23
     S21 --> S24[SCR-24 Documents]
     S21 --> S25[SCR-25 Assistant]
@@ -112,12 +108,14 @@ flowchart LR
 
 Au lancement, SCR-58 passe avant tout ; SCR-51 ne s'affiche qu'au premier lancement, SCR-52 au premier lancement et après une déconnexion. Ensuite l'application s'ouvre sur SCR-21 (connecté, après SCR-56 si la biométrie est active) ou sur SCR-01 (visiteur).
 
+SCR-04 et SCR-05, hors première version, ne sont pas sur la carte.
+
 ## 4. Navigation
 
 ### 4.1 Structure
 
 - **Visiteur** : pile d'écrans depuis SCR-01, sans onglets, comme le site ; en-tête avec langue et « Se connecter ».
-- **Usager** : les 4 onglets de A.3 (Mon dossier, Documents, Assistant, Compte) en barre native en bas, visibles sauf sur les écrans ouverts par-dessus un onglet (questionnaire, SCR-04, SCR-05, SCR-23, SCR-53, SCR-54, SCR-55) et pendant la saisie dans l'assistant.
+- **Usager** : les 4 onglets de A.3 (Mon dossier, Documents, Assistant, Compte) en barre native en bas, visibles sauf sur les écrans ouverts par-dessus un onglet (questionnaire, SCR-23, SCR-53, SCR-54, SCR-55) et pendant la saisie dans l'assistant.
 - **Rappels (SCR-55)** : ouverts depuis une icône de cloche dans l'en-tête de SCR-21, avec le nombre de rappels non lus ; pas de cinquième onglet.
 - **Langue** : sélecteur dans l'en-tête pour le visiteur, sauf dans le questionnaire (retour à SCR-03, réponses gardées) ; dans SCR-26 Compte pour l'usager. Écart avec le § 5 de 03 (sélecteur sur chaque écran) : l'en-tête natif est étroit et la langue est déjà choisie au premier lancement.
 - **Arabe** : barre d'onglets, en-tête, flèches et gestes inversés.
@@ -171,7 +169,7 @@ Après une inscription depuis le questionnaire : SCR-12, SCR-15, SCR-11, SCR-56,
 ```mermaid
 flowchart TD
   A[SCR-23 Déposer : pièce attendue] --> B{Choix}
-  B -->|Choisir un fichier| F([Parcours 6.3 de 03])
+  B -->|Choisir un fichier| F[SCR-23 Fichier prêt] -->|Envoyer| G
   B -->|Photographier| P{Autorisation appareil photo ?}
   P -->|jamais demandée| Q[SCR-53 Pré-demande : pourquoi l'appareil photo] --> S{Système}
   S -->|refusée| R[SCR-53 Refusée : ouvrir les réglages, ou choisir un fichier] -.-> B
@@ -184,14 +182,14 @@ flowchart TD
   K -->|oui| E[SCR-54 Aperçu : Ajouter une page ou Utiliser]
   E -->|Ajouter une page| V
   E -->|Utiliser| H[SCR-23 Photo prête]
-  H -->|Envoyer| G([SCR-23 Envoi en cours, puis verdict comme en 6.3])
+  H -->|Envoyer| G([SCR-23 Envoi en cours, puis suite de 6.3 de 03, sans l'offre du pack])
 ```
 
-Profondeur : déposer une pièce manquante par photo prend **6 taps** depuis SCR-21 (« Déposer », « Photographier », déclencheur, « Valider le cadrage », « Utiliser », « Envoyer »), contre 3 par fichier sur le site (6.1 de 03), où l'envoi part dès le choix du fichier ; la première fois, l'autorisation s'y ajoute. La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack : SCR-23 montre alors ce que l'IA a lu (type, nom, adresse, date), la vérification et, si besoin, quoi corriger (annexe B.4).
+Profondeur : déposer une pièce manquante par photo prend **6 taps** depuis SCR-21 (« Déposer », « Photographier », déclencheur, « Valider le cadrage », « Utiliser », « Envoyer »), contre 4 par fichier (« Déposer », « Choisir un fichier », le fichier, « Envoyer ») et 3 sur le site (6.1 de 03), où l'envoi part dès le choix du fichier ; la première photo ajoute l'autorisation. La vérification « lisible » est faite sur le téléphone avant l'envoi ; le verdict de pré-vérification reste celui du serveur, avec pack : SCR-23 montre alors ce que l'IA a lu (type, nom, adresse, date), la vérification et, si besoin, quoi corriger (annexe B.4).
 
 **« La corriger »** : l'usager signale une erreur de lecture ; la valeur est marquée « déclarée par l'usager » et le contrôle passe à « contesté » (M6). Elle ne change pas le verdict à elle seule : il repose sur ce qui est lu dans la pièce.
 
-**Achat du pack** : les pièces déjà déposées sont vérifiées après l'achat ; un rappel (SCR-55) prévient si l'une est à corriger.
+**Achat du pack sur le site** : les pièces déjà déposées sont vérifiées après l'achat ; un rappel (SCR-55) prévient si l'une est à corriger.
 
 ### 5.3 P13 Recevoir un rappel
 
@@ -245,21 +243,21 @@ Même règle que le § 7 de 03 : 1 vu en premier, action principale en gras.
 - SCR-56 : proposition d'activation, déverrouillage, échec.
 - SCR-57 : SCR-21 et SCR-25 hors ligne.
 - SCR-58 : obligatoire, facultative.
-- SCR-04, SCR-05 : pack, feuille du store, pack activé, paiement non effectué.
-- Repris : SCR-21, SCR-22 (statut du pack, « Voir le pack »), SCR-23 (deux choix, résultat « Ce que l'IA a lu », à corriger), SCR-26 (ajouts de l'application), SCR-12 (« Ouvrez le lien sur ce téléphone »), SCR-14 et SCR-15 ouverts par lien profond ; SCR-01, SCR-02, SCR-03, SCR-06, SCR-11, SCR-24, SCR-25 (parcours principaux, cadre natif).
+- SCR-04, SCR-05 : pack, feuille du store, pack activé, paiement non effectué. Dessinés, hors première version (Q11).
+- Repris : SCR-21, SCR-22 (statut du pack ; « Voir le pack », hors première version), SCR-23 (deux choix, résultat « Ce que l'IA a lu », à corriger), SCR-26 (ajouts de l'application), SCR-12 (« Ouvrez le lien sur ce téléphone »), SCR-14 et SCR-15 ouverts par lien profond ; SCR-01, SCR-02, SCR-03, SCR-06, SCR-11, SCR-24, SCR-25 (parcours principaux, cadre natif).
 
 ## 8. Questions ouvertes
 
 | ID | Question | Porteur | Effet ici |
 |---|---|---|---|
-| Q11 | ~~Achat d'un pack dans l'application~~ tranchée le 2026-12-22 : achat intégré. Reste, avant le codage : prix, commission et règles des stores (dont la restauration d'un achat lié à un dossier, et la connexion exigée à côté de Google) ; CGV et renonciation au droit de rétractation, recueillies par IADAF ou par le store ; registre T2 et sous-traitants (Apple, Google) | Ismail | SCR-04, SCR-05, SCR-11 |
-| Q12 | Pile de l'application : `01-discovery.md` dit React Native + Expo (ORGANISATION.md), ISM-133 dit Flutter. Mise de côté le 2026-12-22 : les maquettes d'abord | Kylian, Ismail | aucun sur les wireframes ; change le codage des autorisations et des liens profonds |
-| Q13 | Lecture par l'IA (B.4, option A) : le registre RGPD T7 exclut le nom et note l'OCR désactivé. Avant le codage : registre, AIPD, et DPA avec hébergement UE si l'OCR est chez un fournisseur | Ismail, pôle IA | SCR-23 |
+| Q11 | ~~Achat d'un pack dans l'application~~ tranchée par Ismail le 2026-12-25 : aucun achat dans l'application en première version. Reste, avant le codage : règles d'Apple et de Google sur l'accès, dans l'application, à un contenu acheté sur le site, et sur ce que l'application peut dire du pack à un usager qui n'en a pas ; et, si « Continuer avec Google » est proposé, règle d'Apple sur l'autre moyen de connexion à offrir | Ismail | SCR-11, SCR-22, SCR-23, SCR-25, SCR-26 |
+| Q12 | ~~Pile de l'application~~ tranchée par Ismail le 2026-12-25 : Flutter. `01-discovery.md` et `ORGANISATION.md` disent encore React Native + Expo : à corriger dans une PR à part | Ismail | aucun sur les wireframes |
+| Q13 | Lecture par l'IA (B.4, option A) : le registre RGPD T7 ne retient ni le nom ni l'adresse et note l'OCR désactivé. Avant le codage : registre, AIPD, et DPA avec hébergement UE si l'OCR est chez un fournisseur | Ismail, pôle IA | SCR-23 |
 | Q14 | Notifications : jeton de l'appareil et destinataires (Apple, Google) à inscrire au registre | Ismail | SCR-53, SCR-55 |
 
-Q1 (scène d'usage, dont le choix site ou application, [02 § 8](02-definition.md#8-questions-ouvertes)) et Q10 (contenu du pack, 03 § 9) restent ouvertes : Q1 concerne toute l'application, Q10 concerne SCR-04, SCR-22 et SCR-23. Q2 et Q9 de 03 n'ont plus d'effet sur l'application (rôles hors application).
+Q1 (scène d'usage, dont le choix site ou application, [02 § 8](02-definition.md#8-questions-ouvertes)) et Q10 (contenu du pack, 03 § 9) restent ouvertes : Q1 concerne toute l'application, Q10 concerne SCR-22, SCR-23 et SCR-25 (et SCR-04, hors première version). Q2 et Q9 de 03 n'ont plus d'effet sur l'application (rôles hors application).
 
-## Annexe B. Décisions MCDA (2026-12-22)
+## Annexe B. Décisions MCDA (2026-12-22, B.2 revue le 2026-12-25)
 
 Notes 0–5 × poids, total /500.
 
@@ -281,7 +279,7 @@ Sensibilité : poids « rôles couverts » 10 → 40 (autres × 60/90) : A 380, 
 
 ### B.2 Achat d'un pack
 
-A lien vers le paiement du site, B achat intégré Apple et Google (**retenu** le 2026-12-22, Q11), C aucun achat dans l'application (proposé d'abord). Notes « stores » : estimations, règles à vérifier avant le codage.
+A lien vers le paiement du site, B achat intégré Apple et Google (choisi par Benoît le 2026-12-22, puis écarté), C aucun achat dans l'application (**retenu**, validé par Ismail le 2026-12-25, Q11). Notes « stores » : estimations, règles à vérifier avant le codage.
 
 | Critère | Poids | A | B | C |
 |---|---|---|---|---|
@@ -293,6 +291,8 @@ A lien vers le paiement du site, B achat intégré Apple et Google (**retenu** l
 | **Total** | 100 | 360 | 315 | **380** |
 
 Sensibilité : décision fragile. Poids « parcours » 20 → 40 (autres × 60/80) : B 361, A 345, C 310.
+
+Pourquoi C : pas de commission Apple ou Google, une seule facturation, moins de travail pour la première version. L'achat dans l'application pourra être réétudié ensuite.
 
 ### B.3 Emplacement des documents
 

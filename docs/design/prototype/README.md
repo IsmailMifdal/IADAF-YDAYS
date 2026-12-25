@@ -90,9 +90,11 @@ En haute fidélité (ISM-58, ISM-57), on garde les alias et `walkthrough.json` ;
 
 Prototype des 57 planches de l'application ([04b](../04b-app-wireframes.md), ISM-217). Même page web et même format de fichiers que le site ; tout est dans [app/](app/).
 
+**Achat du pack, hors première version** : le pack s'achète sur le site, avec Stripe (Q11, validée par Ismail le 2026-12-25). Le parcours 4, sa vidéo et les écrans P04, P05store, P05ok et P05ko sont gardés comme trace, sans être une fonctionnalité prévue. « Voir le pack », « Voir ce que le pack ajoute » et « Ajouter la pré-vérification », visibles sur d'autres écrans, sont aussi hors première version ([04b § 4](../04b-app-wireframes.md#4-limites)).
+
 | Support | Lien |
 |---|---|
-| Vidéos | [app/videos/](app/videos/) : parcours 1 (103 s), 2 (71 s), 3 (60 s) et 4 (50 s) ; pas de vidéo pour les parcours 5 à 7 |
+| Vidéos | [app/videos/](app/videos/) : parcours 1 (103 s), 2 (71 s), 3 (60 s) et 4 (50 s, hors première version) ; pas de vidéo pour les parcours 5 à 7 |
 | Figma, page « 60 Prototype » | [prototype, parcours 1](https://www.figma.com/proto/5IKxh0DfIGjinElYLK3TRp?node-id=9-52&starting-point-node-id=9%3A52&page-id=9%3A51) (fichier réservé à l'équipe) |
 | Page web | même serveur qu'au § 1, puis `http://127.0.0.1:8765/?p=app` ; un écran précis : `?p=app&s=U22pack` |
 
@@ -101,7 +103,7 @@ Prototype des 57 planches de l'application ([04b](../04b-app-wireframes.md), ISM
 | L51 | 1. Premier lancement et liste des pièces |
 | N55lock | 2. Rappel et photo d'une pièce (usager avec un pack) |
 | U21 | 3. Usager connecté |
-| U22 | 4. Achat du pack |
+| U22 | 4. Achat du pack (hors première version) |
 | A14 | 5. Mot de passe oublié, par lien profond |
 | M58, M58o | 6 et 7. Mise à jour obligatoire, facultative |
 
@@ -114,13 +116,13 @@ Prototype des 57 planches de l'application ([04b](../04b-app-wireframes.md), ISM
 | Biométrie en échec (B56ko) | le titre de B56 |
 | Appareil photo refusé (C53no), photo floue (C54blur) | le titre de C53 ; la consigne sous l'image de C54crop |
 | Pièce à corriger (U23ko) | le badge « SEMBLE CONFORME » de U23ok |
-| Paiement non effectué (P05ko) | la zone sombre de P05store |
+| Paiement non effectué (P05ko), hors première version | la zone sombre de P05store |
 | Hors ligne (O57), aucun rappel (N55e) | « Bonjour » sur U21 ; le titre de N55 |
 
 **Limites** :
 
 - Un compte neuf a ses propres écrans : A11new, U21new, U22new, U24new, U25new, U26new ; dépôt sans pack : U23n, U23readyn, U23nopack, puis U22dep.
-- Le pack s'achète depuis U22 seulement (sans pack, 3 pièces déjà déposées) : « Voir le pack » ne réagit pas sur U22new et U22dep.
+- Dans le prototype, le pack s'achète depuis U22 seulement (sans pack, 3 pièces déjà déposées) : « Voir le pack » ne réagit pas sur U22new et U22dep.
 - Fin de parcours volontaire, comme au § 3 : « Déposer », la flèche de retour, « Mon dossier » et « Documents » sur U22, U22dep et U22sent ; « Photographier » et « Voir ce que le pack ajoute » sur U23n ; « Ajouter la pré-vérification » sur U23nopack ; « Rappels » sur U21new.
 - Comme au § 3, « Assistant » et « Compte » puis « Mon dossier » ramènent au dossier de départ, pas à l'état après l'action ; depuis U22, c'est un dossier avec un pack.
 - U23ko montre le résultat d'une autre facture, datée du 3 juillet 2026.
