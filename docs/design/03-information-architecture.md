@@ -201,11 +201,11 @@ flowchart TD
   D --> P{Pack acheté ?}
   P -->|non| N([Pièce déposée, sans pré-vérification])
   P -->|oui| F{Verdict}
-  F -->|recevable| B
+  F -->|semble conforme| B
   F -->|à corriger : raison dans sa langue| D
 ```
 
-Profondeur : l'étape suivante est visible **sans tap** à l'arrivée. Déposer une pièce manquante prend **4 taps** : carte « Étape suivante », ouvrir le sélecteur, choisir le fichier, « Envoyer ».
+Profondeur : l'étape suivante est visible **sans tap** à l'arrivée. Déposer une pièce manquante prend **3 taps** : carte « Étape suivante », ouvrir le sélecteur, choisir le fichier. L'envoi part dès que le fichier est choisi.
 
 ### 6.2 P2 Obtenir sa liste de documents
 
@@ -238,7 +238,7 @@ flowchart TD
   D --> P{Pack acheté ?}
   P -->|non| N([Pièce déposée, sans pré-vérification ; offre du pack])
   P -->|oui| E{Pré-vérification}
-  E -->|conforme| F([Pièce recevable, étape mise à jour])
+  E -->|conforme| F([Pièce qui semble conforme, étape mise à jour])
   E -->|alerte : raison et conseil| G{Usager}
   G -->|remplacer| B
   G -->|contester| H([Contrôle contesté, compté dans M6])
@@ -300,7 +300,7 @@ Assistant sans limite avec un pack (A.6, provisoire) ; sans pack, la même limit
 | SCR-15 Confirmer mon adresse | **Confirmer mon adresse** | Résultat, puis Se connecter | Lien expiré : renvoyer |
 | SCR-21 Mon dossier | **Étape suivante** | Dossiers et avancement, échéance la plus proche | Assistant, rappels |
 | SCR-22 Dossier | Étapes et état de chaque pièce, **Déposer** sur la pièce manquante | Échéance, Écouter | Historique, contester |
-| SCR-23 Déposer | Pièce attendue, zone de dépôt, **Envoyer** | Formats et taille acceptés | Ce que vérifie l'IA (avec pack) |
+| SCR-23 Déposer | Pièce attendue, **Choisir un fichier** (envoi immédiat) | Formats et taille acceptés | Ce que vérifie l'IA (avec pack) |
 | SCR-24 Mes documents | Pièces et verdicts, **Déposer** | Filtrer par dossier | Remplacer |
 | SCR-25 Assistant | Fil de réponses, champ de question, **Envoyer** | Règle citée, Écouter | Questions suggérées |
 | SCR-26 Compte | Langue et rappels, **Enregistrer** | Profil, sécurité, achats | Exporter mes données, effacer mon compte, se déconnecter |
