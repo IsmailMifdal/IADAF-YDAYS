@@ -133,7 +133,7 @@ Pour sécuriser Eureka en production :
 
 ## Dépendances
 
-- Spring Boot 4.0.8 (Spring Framework 7)
+- Spring Boot 4.0.10 (Spring Framework 7)
 - Spring Cloud 2025.1.3
 - Netflix Eureka Server
 

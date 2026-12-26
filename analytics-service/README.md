@@ -6,7 +6,7 @@ fiabilité de chaque contrôle.
 
 ## Technologies
 
-- Spring Boot 4.0.8 (Spring Framework 7), Spring Cloud Netflix Eureka
+- Spring Boot 4.0.10 (Spring Framework 7), Spring Cloud Netflix Eureka
 - Spring Security OAuth2 Resource Server : jetons internes HS256 signés par le
   frontend (voir [SECURITY.md](../SECURITY.md#-jetons-internes))
 - PostgreSQL, schéma `analytics`, compte `iadaf_analytics` limité à ce
