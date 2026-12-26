@@ -11,7 +11,7 @@ Entrée : [03-information-architecture.md](03-information-architecture.md) (écr
 - **Contenu réel** : démarche à 7 étapes et 6 pièces sur toutes les planches, libellés complets, dates et tailles de fichier ; prix provisoires notés `XX €` ; aucune donnée personnelle réelle (adresses masquées `a•••@exemple.fr`, bénéficiaires A, B, C).
 - **Une action principale par écran**, au rang 1 du § 7 de 03 : bouton foncé quand c'est un bouton ; sinon un élément de liste, un lien ou un sélecteur (SCR-02, SCR-07, SCR-31, SCR-41, SCR-42). Sur SCR-04 à 1440, chaque offre a son bouton « Choisir ».
 - **Annotations** en cadre pointillé « Note : » : choix provisoires (Q4, Q10) et points ouverts (Q2, Q9).
-- **Vouvoiement** (Q3) et bouton « Écouter » (Q4) : provisoires, en attente d'Ismail.
+- **Vouvoiement** (Q3) et bouton « Écouter » (Q4) : provisoires, accord de principe d'Ismail le 2026-12-21, à confirmer après le questionnaire.
 
 ## 2. Disposition de SCR-21 « Mon dossier »
 
@@ -78,7 +78,7 @@ En arabe, tout passe de droite à gauche : texte aligné à droite, en-tête, on
 - **768 px non dessiné** : la tablette reprend la mise en page ordinateur (barre latérale dès 768 px, § 5 de 03) ; à vérifier en maquette haute fidélité (ISM-58).
 - **Langues** : EN, ES et AR sur les 3 écrans du parcours principal seulement ; les autres écrans sont en français.
 - **Écrans accompagnant et administrateur** : minimum en attendant Q2 et Q9.
-- **Packs et prix** : écrans conformes à la proposition A.6 de 03, provisoire (Q10).
+- **Packs et prix** : écrans conformes à la proposition A.6 de 03, provisoire (Q10), à trancher avec le marketing (ISM-90).
 - **Application mobile** : les planches à 390 px servent de base mobile pour la soutenance. Écrans propres à une application, dessinés dans [04b-app-wireframes.md](04b-app-wireframes.md) (haute fidélité : ISM-57) : appareil photo pour photographier une pièce (SCR-23), notifications de rappel d'échéance, premier lancement avec choix de la langue, demandes d'autorisation (appareil photo, notifications), connexion biométrique, bouton retour d'Android. Le choix site ou application reste ouvert (Q1).
 
 Le prototype cliquable de ces planches et ses vidéos sont dans [prototype/](prototype/README.md) (ISM-213).
