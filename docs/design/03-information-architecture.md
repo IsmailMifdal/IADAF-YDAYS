@@ -2,19 +2,19 @@
 
 Cas d'utilisation, inventaire des contenus, plan des écrans, modèle de navigation, parcours principaux et priorité du contenu par écran du front IADAF (ISM-171, epic PIL-26).
 
-Entrées : [02-definition.md](02-definition.md) (principe directeur, US-1 à US-13, cas provisoires), [01-discovery.md](01-discovery.md), [00-as-built-v2.md](00-as-built-v2.md) (PR #262, #267, #269, à fusionner avant celle-ci), cas d'ISM-107 (PR #196 : `docs/architecture/diagrams/authentication/01a-use-case-account.md`, `01b-use-case-billing-and-consent.md`, spécification `docs/architecture/specs/authentication-use-cases.md`). Étape suivante : wireframes (`04-wireframes.md`, PR suivante).
+Entrées : [02-definition.md](02-definition.md) (principe directeur, US-1 à US-13, cas provisoires), [01-discovery.md](01-discovery.md), [00-as-built-v2.md](00-as-built-v2.md) (PR #262, #267, #269, à fusionner avant la #270), cas d'ISM-107 (PR #196, fermée sans fusion le 2026-12-09, reprise vers `DEV` à confirmer avec Ismail : `docs/architecture/diagrams/authentication/01a-use-case-account.md`, `01b-use-case-billing-and-consent.md`, spécification `docs/architecture/specs/authentication-use-cases.md`). Étape suivante : [04-wireframes.md](04-wireframes.md).
 
 ## 1. Décisions de l'étape
 
 | Sujet | Décision | Statut | Matrice |
 |---|---|---|---|
-| Q3 Registre | Vouvoiement partout | **provisoire**, proposé à Ismail | annexe A.1 |
-| Q4 Audio | Bouton « Écouter » par page, synthèse vocale du navigateur | **provisoire**, proposé à Ismail ; qualité de la voix arabe et envoi éventuel du texte à des voix en ligne à vérifier | annexe A.2 |
-| Q8 Cas d'utilisation | Diagramme du § 2, aligné sur ISM-107 | validé par Benoît le 2026-12-18 ; approbation d'Ismail en revue | — |
-| Navigation | Tableau de bord « Mon dossier » + 4 onglets | validé par Benoît le 2026-12-18 | annexe A.3 |
+| Q3 Registre | Vouvoiement partout | **provisoire** : accord de principe d'Ismail le 2026-12-21, à confirmer après le questionnaire | annexe A.1 |
+| Q4 Audio | Bouton « Écouter » par page, synthèse vocale du navigateur | **provisoire** : accord de principe d'Ismail le 2026-12-21, à confirmer après le questionnaire ; qualité de la voix arabe et envoi éventuel du texte à des voix en ligne à vérifier | annexe A.2 |
+| Q8 Cas d'utilisation | Diagramme du § 2, aligné sur ISM-107 | validé par Benoît le 2026-12-18 ; document approuvé par Ismail en revue de la #270 le 2026-12-21 | — |
+| Navigation | Tableau de bord « Mon dossier » + 4 onglets | validé par Benoît le 2026-12-18, par Ismail le 2026-12-21 | annexe A.3 |
 | Questionnaire | Possible sans compte ; le compte sert à enregistrer le dossier | validé par Benoît le 2026-12-18 | annexe A.4 |
 | Réponses pendant la confirmation de l'e-mail | Gardées dans le navigateur, retrouvées à la connexion dans le même navigateur ; effacées à l'enregistrement, à la déconnexion ou après 7 jours | validé par Benoît le 2026-12-18 | annexe A.5 |
-| Prix | Dossier gratuit (liste, suivi, dépôt) ; le pack ajoute la pré-vérification par IA et l'assistant sans limite | **provisoire**, proposé à Ismail | annexe A.6 |
+| Prix | Dossier gratuit (liste, suivi, dépôt) ; le pack ajoute la pré-vérification par IA et l'assistant sans limite | **provisoire** : à trancher avec le marketing (ISM-90) | annexe A.6 |
 | Q2, Q6, Q9 | Envoyées à Kylian et Ismail | ouvertes (§ 9) | — |
 
 ## 2. Cas d'utilisation
@@ -201,11 +201,11 @@ flowchart TD
   D --> P{Pack acheté ?}
   P -->|non| N([Pièce déposée, sans pré-vérification])
   P -->|oui| F{Verdict}
-  F -->|recevable| B
+  F -->|semble conforme| B
   F -->|à corriger : raison dans sa langue| D
 ```
 
-Profondeur : l'étape suivante est visible **sans tap** à l'arrivée. Déposer une pièce manquante prend **4 taps** : carte « Étape suivante », ouvrir le sélecteur, choisir le fichier, « Envoyer ».
+Profondeur : l'étape suivante est visible **sans tap** à l'arrivée. Déposer une pièce manquante prend **3 taps** : carte « Étape suivante », ouvrir le sélecteur, choisir le fichier. L'envoi part dès que le fichier est choisi.
 
 ### 6.2 P2 Obtenir sa liste de documents
 
@@ -238,7 +238,7 @@ flowchart TD
   D --> P{Pack acheté ?}
   P -->|non| N([Pièce déposée, sans pré-vérification ; offre du pack])
   P -->|oui| E{Pré-vérification}
-  E -->|conforme| F([Pièce recevable, étape mise à jour])
+  E -->|conforme| F([Pièce qui semble conforme, étape mise à jour])
   E -->|alerte : raison et conseil| G{Usager}
   G -->|remplacer| B
   G -->|contester| H([Contrôle contesté, compté dans M6])
@@ -300,7 +300,7 @@ Assistant sans limite avec un pack (A.6, provisoire) ; sans pack, la même limit
 | SCR-15 Confirmer mon adresse | **Confirmer mon adresse** | Résultat, puis Se connecter | Lien expiré : renvoyer |
 | SCR-21 Mon dossier | **Étape suivante** | Dossiers et avancement, échéance la plus proche | Assistant, rappels |
 | SCR-22 Dossier | Étapes et état de chaque pièce, **Déposer** sur la pièce manquante | Échéance, Écouter | Historique, contester |
-| SCR-23 Déposer | Pièce attendue, zone de dépôt, **Envoyer** | Formats et taille acceptés | Ce que vérifie l'IA (avec pack) |
+| SCR-23 Déposer | Pièce attendue, **Choisir un fichier** (envoi immédiat) | Formats et taille acceptés | Ce que vérifie l'IA (avec pack) |
 | SCR-24 Mes documents | Pièces et verdicts, **Déposer** | Filtrer par dossier | Remplacer |
 | SCR-25 Assistant | Fil de réponses, champ de question, **Envoyer** | Règle citée, Écouter | Questions suggérées |
 | SCR-26 Compte | Langue et rappels, **Enregistrer** | Profil, sécurité, achats | Exporter mes données, effacer mon compte, se déconnecter |
@@ -333,11 +333,11 @@ Chemins d'erreur, de vide et d'attente du plan, repris de l'as-built v2 et compl
 | ID | Question | Porteur | Effet ici |
 |---|---|---|---|
 | Q2 | Écrans de l'accompagnant et de l'administrateur au-delà de US-10, US-12, US-13 | Ismail | SCR-31, SCR-32, SCR-4x sont un minimum |
-| Q3 | Registre (proposé : vous) | Ismail | textes des wireframes |
-| Q4 | Audio (proposé : bouton « Écouter », navigateur) | Ismail | emplacement réservé |
+| Q3 | Registre : vouvoiement, à confirmer après le questionnaire | Ismail | textes des wireframes |
+| Q4 | Audio : bouton « Écouter », navigateur, à confirmer après le questionnaire | Ismail | emplacement réservé |
 | Q6 | Porteur des constats Front 9, 15, 22 | Kylian, Ismail | aucun |
 | Q9 | Consentement du bénéficiaire avant que l'accompagnant voie son dossier (RGPD) | Ismail | SCR-32 |
-| Q10 | Prix : dossier gratuit, pack = pré-vérification par IA et assistant sans limite (A.6) | Ismail | SCR-04, SCR-22, SCR-23 |
+| Q10 | Prix : dossier gratuit, pack = pré-vérification par IA et assistant sans limite (A.6) ; à trancher dans ISM-90 | Ismail, marketing | SCR-04, SCR-22, SCR-23 |
 
 ## Annexe A. Décisions MCDA (2026-12-18)
 
