@@ -546,12 +546,12 @@ de démarrer avec une configuration d'authentification incomplète.
 - **Images** : correctifs du système appliqués à la construction
   (`apk upgrade` / `apt-get upgrade`), **aucun service ne tourne en root**,
   npm et yarn retirés de l'image du frontend (inutiles à l'exécution).
-- **Socle à jour** : Spring Boot 4.0.8 / Spring Framework 7 (la 3.2.0 n'était
+- **Socle à jour** : Spring Boot 4.0.10 / Spring Framework 7 (la 3.2.0 n'était
   plus maintenue : 12 failles critiques relevées par Trivy, dont Tomcat ; la
   3.5 ne reçoit plus de correctifs gratuits de Spring Framework 6.2), Spring
   Cloud 2025.1.3, Node 24 LTS (Node 20 est en fin de vie depuis avril 2026).
-  Tomcat, BouncyCastle, FreeMarker, Jackson (2 et 3) et HttpComponents sont
-  épinglés au-dessus des versions du BOM, encore vulnérables (voir `pom.xml`).
+  Tomcat et HttpComponents sont épinglés au-dessus des versions du BOM, encore
+  vulnérables (voir `pom.xml`).
   AI Service : FastAPI 0.142 / Starlette 1.7 ; `torch`, `setuptools` et le
   SDK `openai` épinglés (rien ne « flotte » d'une construction à l'autre).
 - **Moins de dépendances** : LangChain retiré de l'AI Service — il enveloppait

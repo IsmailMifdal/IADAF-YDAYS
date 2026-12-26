@@ -215,7 +215,7 @@ La gateway refuse de démarrer si `INTERNAL_JWT_SECRET` manque ou fait moins de
 
 ## Dépendances
 
-- Spring Boot 4.0.8 (Spring Framework 7)
+- Spring Boot 4.0.10 (Spring Framework 7)
 - Spring Cloud Gateway
 - Spring Cloud Netflix Eureka Client
 
