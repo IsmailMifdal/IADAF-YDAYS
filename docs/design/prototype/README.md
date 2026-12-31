@@ -6,7 +6,7 @@ Prototype des 99 planches basse fidélité (ISM-171) : les mêmes liens dans Fig
 
 | Support | Lien | Pour qui |
 |---|---|---|
-| Vidéos | [videos/](videos/) : une vidéo MP4 par parcours, de 38 à 83 s | Le jury et l'équipe : valider sans rien ouvrir |
+| Vidéos | [videos/](videos/) : une vidéo MP4 par parcours, de 38 à 83 s ; elles montrent encore les 6 documents et les mots d'avant le 2026-12-31 | Le jury et l'équipe : valider sans rien ouvrir |
 | Figma, page « 60 Prototype » | [prototype, parcours 6.1](https://www.figma.com/proto/8ywDkkqBVp7FgEfeAVC1ko?node-id=16-737&starting-point-node-id=16%3A737) ; les autres parcours dans la liste des points de départ | L'équipe : cliquer soi-même (fichier réservé à l'équipe « IADAF ») |
 | Page web | depuis la racine du dépôt : `python3 -m http.server 8765 --bind 127.0.0.1 -d docs/design/prototype`, puis `http://127.0.0.1:8765/?s=U21` | Un essai hors Figma |
 
@@ -51,7 +51,7 @@ Les cases à cocher et les choix ne réagissent pas ; les champs ne servent qu'�
 |---|---|
 | Compte neuf, sans pack | A11new, U21new, U22new, U24empty, U25new, U26new ; dépôt : U23n, puis U22dep |
 | Pack payé (P05ok) | U22paid |
-| Avec un pack, pièce déposée | U21sent, U22sent, U24sent |
+| Avec un pack, document ajouté | U21sent, U22sent, U24sent |
 | Contrôle contesté, titre de séjour remplacé | U22cont, U22idk ; U22fix |
 
 **Limite** : le prototype ne garde rien en mémoire. Depuis ces écrans, « Assistant » et « Compte » ouvrent une version commune, et « Mon dossier » y ramène au dossier de départ, pas à l'état après l'action.
@@ -59,7 +59,7 @@ Les cases à cocher et les choix ne réagissent pas ; les champs ne servent qu'�
 **Fin de parcours volontaire** : pour limiter ces contradictions, ces éléments ne réagissent pas :
 
 - « Choisir un fichier » pour le passeport (U23pass), l'autorisation de travail (U23aut) et sur ordinateur (U23d) ;
-- « Déposer » sur U22paid, U22cont, U22idk et U22fix ;
+- « Ajouter » sur U22paid, U22cont, U22idk et U22fix ;
 - la flèche de retour, « Mon dossier » et « Documents » sur les états intermédiaires du dossier (U22dep, U22paid, U22cont, U22idk, U22fix) ;
 - « Se connecter » sur la version ordinateur de « Vérifiez votre boîte » (A12boxd).
 
@@ -73,7 +73,7 @@ Les réponses de l'assistant en repli (U25fb) et le fichier refusé (U23ref) n'e
 | [hotspots.json](hotspots.json) | Zones cliquables relues dans Figma après le câblage, une par ligne : écran, nœud, x, y, largeur, hauteur, destination, délai en ms |
 | [index.html](index.html) | Page web : lit les deux JSON et les images de `screens/` (ceux de `app/` avec `?p=app`) ; le bouton Retour du navigateur revient à l'écran précédent |
 | [screens/](screens/) | Les 99 planches exportées de la page 60, à l'échelle 1, nommées d'après leur nœud |
-| [walkthrough.json](walkthrough.json) | Script des 6 vidéos : étapes, cibles cliquées, textes, zone agrandie, durée (même format qu'au § 6) |
+| [walkthrough.json](walkthrough.json) | Script des 6 vidéos (textes d'avant le 2026-12-31, comme les vidéos) : étapes, cibles cliquées, textes, zone agrandie, durée (même format qu'au § 6) |
 | [videos/](videos/) | Les 6 vidéos, 1920 × 1080, 30 images/s |
 
 ## 5. Mettre à jour
@@ -82,13 +82,13 @@ Les réponses de l'assistant en repli (U25fb) et le fichier refusé (U23ref) n'e
 2. Modifier `links.json`, recâbler la page 60 et relire les zones dans `hotspots.json`.
 3. Réexporter les planches modifiées dans `screens/`, puis réenregistrer les vidéos concernées.
 
-Le câblage, la relecture des zones et l'enregistrement des vidéos passent par l'outillage personnel de Benoît, non versionné ; les JSON suffisent à les refaire avec un autre outil. Vérifié le 2026-12-23 : 289 liens et 3 délais identiques dans Figma, `links.json` et `hotspots.json`, chaque lien mène au bon écran dans la page web.
+Le câblage, la relecture des zones et l'enregistrement des vidéos passent par l'outillage personnel de Benoît, non versionné ; les JSON suffisent à les refaire avec un autre outil. Vérifié le 2026-12-23 : 289 liens et 3 délais identiques dans Figma, `links.json` et `hotspots.json`, chaque lien mène au bon écran dans la page web. Le 2026-12-31, après le passage aux mots simples et à 7 documents ([04 § 1.1](../04-wireframes.md#11-mots-de-linterface)), les zones ont été relues dans Figma : mêmes liens et mêmes délais, 51 zones déplacées ou agrandies.
 
 En haute fidélité (ISM-58, ISM-57), on garde les alias et `walkthrough.json` ; seuls les écrans, les nœuds et les zones changent.
 
 ## 6. Application mobile
 
-Prototype des 57 planches de l'application ([04b](../04b-app-wireframes.md), ISM-217). Même page web et même format de fichiers que le site ; tout est dans [app/](app/).
+Prototype des 57 planches de l'application ([04b](../04b-app-wireframes.md), ISM-217). Même page web et même format de fichiers que le site ; tout est dans [app/](app/). C'est le premier jet, avec les anciens mots et une liste sans le contrat d'engagement : la version à jour est la page « 62 Prototype — version 22 » de Figma, pas exportée ici ([04b § 6](../04b-app-wireframes.md#6-étude-ux-de-lapplication)).
 
 **Achat du pack, hors première version** : le pack s'achète sur le site, avec Stripe (Q11, validée par Ismail le 2026-12-25). Le parcours 4, sa vidéo et les écrans P04, P05store, P05ok et P05ko sont gardés comme trace, sans être une fonctionnalité prévue. « Voir le pack », « Voir ce que le pack ajoute » et « Ajouter la pré-vérification », visibles sur d'autres écrans, sont aussi hors première version ([04b § 4](../04b-app-wireframes.md#4-limites)).
 

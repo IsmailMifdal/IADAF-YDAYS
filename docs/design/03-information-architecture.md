@@ -95,6 +95,8 @@ Identifiants stables `SCR-<nn>` : 0x public, 1x authentification, 2x usager, 3x 
 
 Mots de l'interface et glossaire (`docs/architecture/glossary.md`) : « démarche » à l'écran = *Pack* du glossaire (le guide d'une démarche) ; « dossier » = *Procedure* (l'instance d'un usager) ; « pack » à l'écran = l'offre payante (UC12). Le glossaire est à compléter en conséquence à l'étape 10 (handoff).
 
+**Mots affichés** : depuis le 2026-12-31, les planches du site disent « document », « Ajouter », « Il manque », « À changer », « contrôle automatique » ([04 § 1.1](04-wireframes.md#11-mots-de-linterface)). Ce document garde les mots d'origine (« pièce », « déposer », « pré-vérification »).
+
 | ID | Écran | UC servis | Route v2 |
 |---|---|---|---|
 | SCR-01 | Accueil (avec le widget de l'assistant) | P1, UC8, UC14 | `/` |
