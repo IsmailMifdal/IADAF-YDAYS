@@ -42,6 +42,8 @@ Préfixe `SCR-5x` réservé aux écrans propres à l'application. Les autres éc
 
 ### 3.2 Écrans repris du site
 
+**Mots affichés** : les planches du site (depuis le 2026-12-31) et la page 62 de l'application disent « document », « Ajouter », « Il manque », « À changer », « contrôle automatique » ([04 § 1.1](04-wireframes.md#11-mots-de-linterface)). Ce document garde les mots d'origine (« pièce », « déposer », « pré-vérification »). L'étude UX a ajouté des parcours et des écrans à l'application : [04b § 6](04b-app-wireframes.md#6-étude-ux-de-lapplication).
+
 | Écran | Ce qui change dans l'application |
 |---|---|
 | SCR-01 Accueil | Pas de pied de page ; lien « Pages légales » en bas de l'écran, car un visiteur ne voit SCR-52 qu'au premier lancement |
