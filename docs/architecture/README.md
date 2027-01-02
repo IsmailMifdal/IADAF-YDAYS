@@ -40,7 +40,8 @@ May 2027. ADR-0002 adds one: a single backend authentication for the web front a
 ## Context (C4 level 1)
 
 Two views: what the code does today, then the target of ADR-0002. Diagram labels are in French,
-like ADR-0002, the authentication spec and most diagrams (`CONTRIBUTING.md` § 9).
+like ADR-0002, the authentication spec and most diagrams: a team rule Ismail approved on
+2026-11-29 (PR #196), which PR #265 adds to `CONTRIBUTING.md` § 9.
 
 ### Today (`DEV`, `c0c70d8`)
 
