@@ -16,7 +16,7 @@ accounts and purchases today (`03e`). The mobile app is drawn only in the target
 | Stakeholder | What the dossier gives them |
 |---|---|
 | Ismail (product owner, tech lead) | Decisions to accept, reject or re-weight, with the arguments on the page. |
-| Backend team (Corentin, Benoît) | The rules every backend PR is reviewed against, and the order of the refactoring steps. |
+| Backend team (Benoît) | The rules every backend PR is reviewed against, and the order of the refactoring steps. |
 | Front team | The backend contracts that change (verdict ownership, error bodies, accounts, purchases and consent: ADR-0002 steps 3 bis, 5 and 6). |
 | Mobile team | The authentication API it calls directly (ADR-0002). |
 | School jury | A justified architecture, not a tour of the code. |
